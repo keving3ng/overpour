@@ -1,0 +1,11 @@
+{
+  "name": "Overpour — Pour-over coffee",
+  "short_name": "Overpour",
+  "description": "A calmer way to brew better coffee.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f0e7",
+  "theme_color": "#f6f0e7",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

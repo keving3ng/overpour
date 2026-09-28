@@ -1,0 +1,12 @@
+name: overpour
+
+services:
+  overpour:
+    image: overpour:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overpour
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
