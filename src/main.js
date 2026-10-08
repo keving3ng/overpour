@@ -65,6 +65,10 @@ let timerBase = 0;
 let notice = '';
 let previewUntil = null;
 
+// A brew is intentionally scoped to the current page session. Old versions
+// persisted it for recovery; discard that state when a new session starts.
+try { localStorage.removeItem(BREW_KEY); } catch { /* Ignore unavailable storage. */ }
+
 function isValidStoredRecipe(recipe) {
   return recipe && typeof recipe.id === 'string' && typeof recipe.name === 'string' && typeof recipe.brewer === 'string' &&
     Number.isFinite(Number(recipe.coffee)) && Number(recipe.coffee) > 0 && Number.isFinite(Number(recipe.water)) && Number(recipe.water) > 0 &&
@@ -104,12 +108,9 @@ function wireNav() {
 function home() {
   const preferredId = readJson(PREFERRED_KEY, 'daily');
   const featured = recipes.find(item => item.id === preferredId) || recipes[0];
-  const savedBrew = readJson(BREW_KEY, null);
-  const canResume = savedBrew && recipes.some(item => item.id === savedBrew.recipeId);
   shell(`
     <header class="home-header"><div class="wordmark"><span class="drop" aria-hidden="true">●</span> overpour</div><span class="offline-label"><i></i> Offline ready</span></header>
     <section class="hero"><h1>Choose a<br><em>recipe.</em></h1></section>
-    ${canResume ? `<button class="resume-card" id="resume"><span><small>BREW IN PROGRESS</small><strong>${esc(recipes.find(item => item.id === savedBrew.recipeId).name)}</strong></span><b>Resume ${fmt(Math.max(0, savedBrew.elapsed || 0))} <span aria-hidden="true">→</span></b></button>` : ''}
     <button class="featured card" data-open="${esc(featured.id)}" aria-label="Open ${esc(featured.name)} recipe"><span class="featured-copy"><span class="eyebrow">FEATURED</span><strong class="featured-title">${esc(featured.name)}</strong><span>${esc(featured.coffee)}g coffee · ${esc(featured.water)}g water · ${esc(featured.time)}</span><span class="start-pill">View recipe <b aria-hidden="true">→</b></span></span><span class="coffee-orb ${esc(featured.color || 'terracotta')}" aria-hidden="true">☕</span></button>
     <section class="library-heading"><div><h2>Recipes</h2></div><button class="text-button" id="see-all">All recipes <span aria-hidden="true">›</span></button></section>
     <section class="recipe-list" aria-label="Recipes">${recipes.slice(0, 4).map(recipeRow).join('')}</section>
@@ -118,7 +119,6 @@ function home() {
   document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
   document.querySelector('#see-all').onclick = library;
   document.querySelector('#more')?.addEventListener('click', library);
-  document.querySelector('#resume')?.addEventListener('click', resumeBrew);
   wireNav();
 }
 
@@ -149,14 +149,12 @@ function selectRecipe(id) {
 }
 
 function detail() {
-  const saved = readJson(BREW_KEY, null);
-  const hasCurrentBrew = saved?.recipeId === currentRecipe.id;
   shell(`<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>${currentRecipe.builtIn ? '<button class="text-button edit-recipe" id="duplicate">Make a copy</button>' : '<button class="text-button edit-recipe" id="edit">Edit recipe</button>'}</header>
     <section class="detail-hero"><div class="coffee-orb large ${esc(currentRecipe.color || 'terracotta')}" aria-hidden="true">☕</div><p class="eyebrow">${esc(currentRecipe.brewer).toUpperCase()}</p><h1>${esc(currentRecipe.name)}</h1></section>
     <section class="metrics" aria-label="Recipe measurements"><div><strong>${esc(currentRecipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(currentRecipe.water)}g</strong><span>WATER</span></div><div><strong>${ratio(currentRecipe)}</strong><span>RATIO</span></div><div><strong>${esc(currentRecipe.time)}</strong><span>TIME</span></div></section>
     ${currentRecipe.prep?.length ? `<section class="recipe-prep"><p class="eyebrow">PREP</p><ul>${currentRecipe.prep.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>` : ''}
     <section class="method"><p class="eyebrow">METHOD</p>${currentRecipe.steps.map((step, i) => `<div class="method-step"><span>${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`).join('')}</section>
-    <div class="sticky-action"><button class="primary-button" id="begin">${hasCurrentBrew ? 'Continue brewing' : 'Brew this recipe'} <span aria-hidden="true">→</span></button><button class="favorite-button" id="favorite">${readJson(PREFERRED_KEY, 'daily') === currentRecipe.id ? '★ Default recipe' : '☆ Set as default'}</button></div>
+    <div class="sticky-action"><button class="primary-button" id="begin">Brew this recipe <span aria-hidden="true">→</span></button><button class="favorite-button" id="favorite">${readJson(PREFERRED_KEY, 'daily') === currentRecipe.id ? '★ Default recipe' : '☆ Set as default'}</button></div>
     ${noticeMarkup()}`, 'detail');
   document.querySelector('.back').onclick = library;
   document.querySelector('#begin').onclick = beginBrew;
@@ -277,28 +275,13 @@ function deleteRecipe(id) {
 }
 
 function beginBrew() {
-  const saved = readJson(BREW_KEY, null);
-  if (saved?.recipeId !== currentRecipe.id) {
-    activeStep = 0; elapsed = 0; running = false;
-    persistBrew();
-  }
-  renderBrew();
-}
-
-function resumeBrew() {
-  const saved = readJson(BREW_KEY, null);
-  const recipe = recipes.find(item => item.id === saved?.recipeId);
-  if (!recipe) return home();
-  currentRecipe = recipe;
-  activeStep = Math.min(saved.activeStep || 0, recipe.steps.length - 1);
-  elapsed = Math.min(saved.elapsed || 0, parseTime(recipe.time));
-  activeStep = Math.max(activeStep, stepIndexAtElapsed(recipe, elapsed));
-  running = false;
+  activeStep = 0; elapsed = 0; running = false;
+  persistBrew();
   renderBrew();
 }
 
 function currentElapsed() {
-  return running ? Math.min(parseTime(currentRecipe.time), timerBase + Math.floor((Date.now() - timerStartedAt) / 1000)) : elapsed;
+  return running ? Math.min(parseTime(currentRecipe.time), timerBase + (Date.now() - timerStartedAt) / 1000) : elapsed;
 }
 
 function stepIndexAtElapsed(recipe, seconds) {
@@ -316,7 +299,7 @@ function visibleStepIndex() {
 }
 
 function persistBrew() {
-  const savedElapsed = currentElapsed();
+  const savedElapsed = Math.floor(currentElapsed());
   const payload = { recipeId: currentRecipe.id, activeStep, elapsed: savedElapsed, running, savedAt: Date.now() };
   try { localStorage.setItem(BREW_KEY, JSON.stringify(payload)); } catch { /* Brewing can continue if storage is full. */ }
 }
@@ -345,6 +328,7 @@ function toggleTimer() {
 }
 
 function tickBrew() {
+  const previousElapsed = elapsed;
   elapsed = currentElapsed();
   const duration = parseTime(currentRecipe.time);
   if (elapsed >= duration) { elapsed = duration; running = false; stopTimer(); previewUntil = null; }
@@ -358,12 +342,12 @@ function tickBrew() {
   if (shownStep !== String(visibleStepIndex())) { persistBrew(); renderBrew(true); return; }
   const timeLabel = document.querySelector('#elapsed');
   const ring = document.querySelector('.progress-ring');
-  if (timeLabel) timeLabel.textContent = fmt(elapsed);
+  if (timeLabel) timeLabel.textContent = fmt(Math.floor(elapsed));
   if (ring) ring.style.setProperty('--progress', `${(elapsed / duration) * 100}%`);
   const phaseCountdown = document.querySelector('#phase-countdown');
   const countdownIndex = visibleStepIndex();
-  if (phaseCountdown && countdownIndex > activeStep) phaseCountdown.textContent = fmt(Math.max(0, currentRecipe.steps[countdownIndex].at - elapsed));
-  persistBrew();
+  if (phaseCountdown && countdownIndex > activeStep) phaseCountdown.textContent = fmt(Math.max(0, Math.floor(currentRecipe.steps[countdownIndex].at - elapsed)));
+  if (Math.floor(elapsed) !== Math.floor(previousElapsed) || stepChanged) persistBrew();
   if (stepChanged || !running) renderBrew(stepChanged);
 }
 
@@ -377,8 +361,8 @@ function renderBrew(animateStep = false) {
   const complete = activeStep === currentRecipe.steps.length - 1;
   const duration = parseTime(currentRecipe.time);
   shell(`<header class="brew-header"><button class="icon-button" id="exit-brew" aria-label="Pause and return to recipe">×</button><div><span>BREWING</span><strong>${esc(currentRecipe.name)}</strong></div><button class="icon-button reset" id="reset" aria-label="Restart brew">↻</button></header>
-    <section class="timer-stage"><div class="progress-ring" style="--progress:${duration ? (elapsed / duration) * 100 : 0}%" role="timer" aria-label="${fmt(elapsed)} elapsed of ${esc(currentRecipe.time)}">${currentRecipe.steps.map((phase, i) => `<i class="phase-marker ${i <= activeStep ? 'phase-done' : ''} ${i === displayIndex ? 'phase-current' : ''}" style="--angle:${duration ? (phase.at / duration) * 360 : 0}deg" aria-hidden="true"></i>`).join('')}<div class="timer-inner"><span>ELAPSED</span><strong id="elapsed">${fmt(elapsed)}</strong><small>of ${esc(currentRecipe.time)}</small></div></div></section>
-    <section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}" aria-live="polite"><div class="step-count">${isUpcoming ? 'UP NEXT' : 'CURRENT PHASE'} <span>· ${String(displayIndex + 1).padStart(2, '0')} / ${String(currentRecipe.steps.length).padStart(2, '0')}</span></div><h1>${esc(displayStep.title)}</h1><div class="water-target"><span>${phaseAmount ? (isUpcoming ? 'GET READY · ADD' : 'ADD THIS PHASE') : 'NO POUR · LET IT DRAIN'}</span><strong>${phaseAmount ? `+${phaseAmount}<small>g</small>` : '—'}</strong><b>POUR TO ${esc(displayStep.target)}g TOTAL</b></div><div class="step-meta"><span>${isUpcoming ? `STARTS IN <span id="phase-countdown">${fmt(Math.max(0, displayStep.at - elapsed))}</span>` : `STARTED ${fmt(displayStep.at)}`}</span><b>AT ${fmt(displayStep.at)}</b></div><p>${esc(displayStep.note)}</p></section>
+    <section class="timer-stage"><div class="progress-ring" style="--progress:${duration ? (elapsed / duration) * 100 : 0}%" role="timer" aria-label="${fmt(Math.floor(elapsed))} elapsed of ${esc(currentRecipe.time)}">${currentRecipe.steps.map((phase, i) => `<i class="phase-marker ${i <= activeStep ? 'phase-done' : ''} ${i === displayIndex ? 'phase-current' : ''}" style="--angle:${duration ? (phase.at / duration) * 360 : 0}deg" aria-hidden="true"></i>`).join('')}<div class="timer-inner"><span>ELAPSED</span><strong id="elapsed">${fmt(Math.floor(elapsed))}</strong><small>of ${esc(currentRecipe.time)}</small></div></div></section>
+    <section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}" aria-live="polite"><div class="step-count">${isUpcoming ? 'UP NEXT' : 'CURRENT PHASE'} <span>· ${String(displayIndex + 1).padStart(2, '0')} / ${String(currentRecipe.steps.length).padStart(2, '0')}</span></div><h1>${esc(displayStep.title)}</h1><div class="water-target"><span>GOAL TOTAL</span><strong>${esc(displayStep.target)}<small>g</small></strong><b>${phaseAmount ? `+${phaseAmount}g TO ADD THIS PHASE` : 'NO ADDITIONAL POUR'}</b></div><div class="step-meta"><span>${isUpcoming ? `STARTS IN <span id="phase-countdown">${fmt(Math.max(0, Math.floor(displayStep.at - elapsed)))}</span>` : `STARTED ${fmt(displayStep.at)}`}</span><b>AT ${fmt(displayStep.at)}</b></div><p>${esc(displayStep.note)}</p></section>
     <section class="step-dots" aria-label="Step ${displayIndex + 1} of ${currentRecipe.steps.length}">${currentRecipe.steps.map((_, i) => `<i class="${i === displayIndex ? 'active' : i < activeStep ? 'done' : ''}" aria-hidden="true"></i>`).join('')}</section>
     <p class="timer-hint">${isUpcoming ? 'Next pour is coming up. Get your kettle ready.' : 'Steps advance automatically.'}</p>
     <div class="brew-controls"><button class="secondary-button" id="prev" ${activeStep === 0 ? 'disabled' : ''}>Back</button><button class="timer-button" id="timer" aria-label="${running ? 'Pause timer' : 'Start timer'}">${running ? 'Ⅱ' : '▶'}</button><button class="secondary-button" id="next" aria-label="${complete ? 'Finish brew' : 'Skip step'}">${complete ? 'Finish' : 'Skip'}</button></div>`, 'brew');
@@ -406,7 +390,7 @@ function renderBrew(animateStep = false) {
   };
   if (running) {
     timerBase = elapsed; timerStartedAt = Date.now();
-    timerId = setInterval(tickBrew, 1000);
+    timerId = setInterval(tickBrew, 50);
   }
 }
 
@@ -417,22 +401,6 @@ function finish() {
   document.querySelector('#home').onclick = home;
 }
 
-function restoreBrew() {
-  const saved = readJson(BREW_KEY, null);
-  if (!saved) return;
-  const recipe = recipes.find(item => item.id === saved.recipeId);
-  if (!recipe) { clearBrew(); return; }
-  const elapsedBeforePause = Math.max(0, Number(saved.elapsed) || 0);
-  const interruption = saved.running ? Math.floor(Math.max(0, Date.now() - (Number(saved.savedAt) || Date.now())) / 1000) : 0;
-  currentRecipe = recipe;
-  activeStep = Math.min(Math.max(0, Number(saved.activeStep) || 0), recipe.steps.length - 1);
-  elapsed = Math.min(parseTime(recipe.time), elapsedBeforePause + interruption);
-  activeStep = Math.max(activeStep, stepIndexAtElapsed(recipe, elapsed));
-  running = false;
-  persistBrew();
-}
-
-restoreBrew();
 home();
 
 document.addEventListener('visibilitychange', () => {
