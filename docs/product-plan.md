@@ -19,7 +19,7 @@ Brew history is intentionally out of scope for the first milestone. The History 
 
 ## V1 implementation
 
-- Home and Library screens show three built-in recipes and local custom recipes. A user can choose a go-to recipe.
+- Home and Library screens show built-in recipes and local custom recipes. A user can choose a go-to recipe.
 - Recipe details include coffee dose, water amount, ratio, total time, timed step targets, and instructions.
 - Users can create, edit, duplicate built-ins, and delete custom recipes. Inputs are validated before saving.
 - The guided brew timer can be paused, resumed, reset, and moved through manually without resetting elapsed time during the current page session. Leaving or reopening the app starts a fresh brew session.

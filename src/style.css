@@ -18,3 +18,5 @@
 .step-upcoming .water-target{background:#fbefe5}
 .step-meta{margin-top:13px}
 @media(max-width:360px){.progress-ring .phase-marker{transform:rotate(var(--angle)) translateY(-90px)}.water-target>strong{font-size:56px}}
+.detail-hero>p.recipe-description{max-width:370px;margin:12px auto 0;line-height:1.55}
+#recipe-form>.form-card+.form-card{margin-top:12px}

@@ -4,38 +4,59 @@ const STORAGE_KEY = 'overpour.recipes.v1';
 const BREW_KEY = 'overpour.brew.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const builtInRecipes = [
-  { id: 'daily', name: 'Daily V60', brewer: 'V60 · CAFEC T90', coffee: 18, water: 300, time: '3:46', color: 'terracotta', builtIn: true, prep: ['Water: 96°C', 'Grind: coarse · DF54 at 90', 'Tetsu Kasuya 4:6 · 70/50 split', 'Pour when the bed drains'], steps: [
-    { title: 'Pour 1 · Bloom', at: 0, note: 'Pour to 70g for a brighter cup.', target: 70 },
-    { title: 'Pour 2', at: 45, note: 'When the bed drains, pour to 120g (50g more).', target: 120 },
-    { title: 'Pour 3', at: 80, note: 'When the bed drains, pour to 180g.', target: 180 },
-    { title: 'Pour 4', at: 120, note: 'When the bed drains, pour to 240g.', target: 240 },
-    { title: 'Pour 5', at: 170, note: 'When the bed drains, pour to 300g.', target: 300 },
-    { title: 'Drawdown', at: 226, note: 'Finish when the bed drains.', target: 300 }
+  { id: 'daily', name: 'Tetsu Kasuya 4:6', brewer: 'HARIO V60 · Tetsu Kasuya', coffee: 20, water: 300, time: '3:30', color: 'terracotta', builtIn: true, description: 'The 2016 World Brewers Cup champion’s 4:6 method. A smaller first pour than second is the sweeter-leaning starting point; reversing them shifts the balance toward acidity. Coarse grounds and five pours divide the rest for strength.', prep: ['Water: 92°C', 'Grind: coarse', 'Use a V60; let the bed drain between pours'], steps: [
+    { title: 'Pour 1 · Bloom', at: 0, note: 'Pour to 50g. This smaller first pour is the sweeter-leaning 4:6 balance.', target: 50 },
+    { title: 'Pour 2', at: 45, note: 'Pour to 120g, completing the first 40% of the water.', target: 120 },
+    { title: 'Pour 3', at: 90, note: 'Pour to 180g. The remaining 60% is split into three equal pours.', target: 180 },
+    { title: 'Pour 4', at: 130, note: 'Pour to 240g.', target: 240 },
+    { title: 'Pour 5', at: 160, note: 'Pour to 300g, then let the bed drain.', target: 300 },
+    { title: 'Drawdown', at: 210, note: 'Remove the dripper when the brew finishes draining, around 3:30.', target: 300 }
   ] },
-  { id: 'clean', name: 'Clean & Sweet', brewer: 'Kalita Wave', coffee: 20, water: 320, time: '3:15', color: 'gold', builtIn: true, steps: [
-    { title: 'Bloom', at: 40, note: 'Pour 60g of water and stir to wet the grounds.', target: 60 },
-    { title: 'First pour', at: 80, note: 'Pour to 160g, keeping the bed level.', target: 160 },
-    { title: 'Second pour', at: 120, note: 'Pour to 240g in small circles.', target: 240 },
-    { title: 'Finish', at: 195, note: 'Pour the remaining water to 320g. Let it draw down.', target: 320 }
+  { id: 'clean', name: 'Clean & Sweet', brewer: 'Kalita Wave', coffee: 20, water: 320, time: '3:15', color: 'gold', builtIn: true, description: 'A steady, four-pour 1:16 recipe for a balanced, easy-drinking cup. The flat-bottom Wave and level bed make this a forgiving everyday brew; the flavor will still depend on the coffee and grind.', prep: ['Grind: medium'], steps: [
+    { title: 'Bloom', at: 0, note: 'Pour to 60g and gently stir to wet all the grounds.', target: 60 },
+    { title: 'First pour', at: 40, note: 'Pour to 160g, keeping the bed level.', target: 160 },
+    { title: 'Second pour', at: 80, note: 'Pour to 240g in small circles.', target: 240 },
+    { title: 'Finish', at: 120, note: 'Pour the remaining water to 320g, then let it draw down.', target: 320 },
+    { title: 'Drawdown', at: 195, note: 'Let the bed drain. A total brew around 3:15 is a starting point.', target: 320 }
   ] },
-  { id: 'bright', name: 'Bright Morning', brewer: 'Origami', coffee: 15, water: 250, time: '2:30', color: 'sage', builtIn: true, steps: [
-    { title: 'Bloom', at: 30, note: 'Pour 45g of water over the grounds.', target: 45 },
-    { title: 'Pour', at: 80, note: 'Pour steadily to 150g. Keep the water below the rim.', target: 150 },
-    { title: 'Finish', at: 150, note: 'Add the final 100g then allow the coffee to draw down.', target: 250 }
+  { id: 'bright', name: 'Bright Morning', brewer: 'Origami dripper', coffee: 15, water: 250, time: '2:30', color: 'sage', builtIn: true, description: 'A compact 1:16.7 recipe with a small bloom and two pours. Try it with a light, washed coffee when you want its brighter fruit and acidity to stand out.', prep: ['Grind: medium-fine', 'Rinse the filter and preheat the dripper'], steps: [
+    { title: 'Bloom', at: 0, note: 'Pour to 45g and wet all the grounds.', target: 45 },
+    { title: 'Main pour', at: 45, note: 'Pour steadily to 150g, keeping the water below the rim.', target: 150 },
+    { title: 'Finish', at: 75, note: 'Pour the remaining water to 250g, then allow the coffee to draw down.', target: 250 },
+    { title: 'Drawdown', at: 150, note: 'Let the bed drain. Adjust grind to reach a similar total time.', target: 250 }
   ] },
-  { id: 'v60-20-300', name: 'V60 20:300', brewer: 'V60', coffee: 20, water: 300, time: '3:45', color: 'gold', builtIn: true, steps: [
-    { title: 'Pour 1', at: 0, note: 'Pour to 70g. A larger first pour brings out acidity.', target: 70 },
-    { title: 'Pour 2', at: 45, note: 'Pour to 120g. This first 40% sets sweetness and brightness.', target: 120 },
-    { title: 'Pour 3', at: 90, note: 'Pour to 210g. Large, steady pours build body and strength.', target: 210 },
-    { title: 'Pour 4', at: 135, note: 'Pour to 300g in two large pours for a tea-like cup.', target: 300 },
-    { title: 'Drawdown', at: 225, note: 'Let the coffee drain.', target: 300 }
+  { id: 'v60-30-500', name: 'James Hoffmann V60', brewer: 'HARIO V60 · James Hoffmann', coffee: 30, water: 500, time: '3:30', color: 'gold', builtIn: true, description: 'James Hoffmann’s HARIO-published V60 recipe uses a bloom swirl, two main pours, then a gentle stir and final swirl to level the bed for an even finish. A clear, balanced baseline for a two-cup brew.', prep: ['Water: 97°C (especially useful for light roasts)', 'Grind: fine-medium', 'Rinse filter; make a shallow well in the coffee'], steps: [
+    { title: 'Bloom', at: 0, note: 'Pour to 60g, then swirl the brewer to evenly saturate the coffee. Bloom for up to 45 seconds.', target: 60 },
+    { title: 'First pour', at: 45, note: 'Pour to 300g by 1:15, with gentle agitation.', target: 300 },
+    { title: 'Finish pour', at: 75, note: 'Pour gently to 500g by 1:45, keeping the cone topped up.', target: 500 },
+    { title: 'Stir', at: 105, note: 'Stir once in each direction to release grounds from the filter wall.', target: 500 },
+    { title: 'Final swirl', at: 120, note: 'Give the dripper a gentle swirl to level the bed.', target: 500 },
+    { title: 'Drawdown', at: 150, note: 'Let it finish draining; around 3:30 is a useful reference, not a hard rule.', target: 500 }
   ] },
-  { id: 'v60-15-250', name: 'V60 15:250', brewer: 'V60', coffee: 15, water: 250, time: '2:30', color: 'sage', builtIn: true, prep: ['Grind: medium-fine', 'Use very hot water, especially for light roasts', 'Rinse filter with just-boiled water to remove paper taste and preheat the cone', 'Make a small well in the grounds'], steps: [
+  { id: 'v60-15-250', name: 'Small-batch V60', brewer: 'HARIO V60', coffee: 15, water: 250, time: '2:30', color: 'sage', builtIn: true, description: 'A smaller, simple pulse-pour V60 for one cup. The short sequence and medium-fine grind give you a quick starting point; grind finer or coarser to suit the coffee and your drawdown.', prep: ['Grind: medium-fine', 'Use hot water, especially for light roasts', 'Rinse the filter and preheat the cone', 'Make a small well in the grounds'], steps: [
     { title: 'Bloom', at: 0, note: 'Pour to 30g, then swirl until evenly mixed.', target: 30 },
     { title: 'Pour 2', at: 45, note: 'Pour to 150g over about 30 seconds.', target: 150 },
-    { title: 'Pour 3', at: 75, note: 'Pour to 250g over 30 seconds, a little slower.', target: 250 },
+    { title: 'Pour 3', at: 75, note: 'Pour to 250g over about 30 seconds, a little slower.', target: 250 },
     { title: 'Stir', at: 105, note: 'Stir clockwise, then anticlockwise. Swirl during drawdown to level the bed.', target: 250 },
     { title: 'Drawdown', at: 150, note: 'Let the coffee drain.', target: 250 }
+  ] },
+  { id: 'chemex-45-750', name: 'Chemex · 2–3 servings', brewer: 'Chemex · Counter Culture Coffee', coffee: 45, water: 750, time: '5:00', color: 'terracotta', builtIn: true, description: 'Counter Culture Coffee’s 1:17 Chemex recipe, sized for a small group (their guide calls it two 12 oz cups). Medium-coarse grounds and a 30-second bloom; repeated pours keep the bed evenly wet. The thick Chemex filter makes a particularly clear, light-bodied cup.', prep: ['Water: 200°F / 93°C', 'Grind: medium-coarse', 'Rinse the filter thoroughly and discard rinse water', 'Use a 6-cup Chemex or larger'], steps: [
+    { title: 'Bloom', at: 0, note: 'Pour to 100g, wetting all the grounds.', target: 100 },
+    { title: 'Pour 2', at: 30, note: 'Pour in circles to 200g.', target: 200 },
+    { title: 'Pour 3', at: 60, note: 'Pour to 300g; try to keep the water level steady.', target: 300 },
+    { title: 'Pour 4', at: 90, note: 'Pour to 450g.', target: 450 },
+    { title: 'Pour 5', at: 120, note: 'Pour to 600g.', target: 600 },
+    { title: 'Finish pour', at: 150, note: 'Pour to 750g, then let the bed drain.', target: 750 },
+    { title: 'Drawdown', at: 180, note: 'Aim for a total brew time around 4–5 minutes; adjust grind if it runs much faster or slower.', target: 750 }
+  ] },
+  { id: 'chemex-60-1000', name: 'Chemex · 4 servings', brewer: 'Chemex · Counter Culture ratio, scaled', coffee: 60, water: 1000, time: '5:30', color: 'gold', builtIn: true, description: 'A one-litre group batch scaled from Counter Culture Coffee’s 1:17 Chemex recipe. The pour pattern is adapted for a larger bed, with a coarse grind as a practical starting point. Expect a clean, light-bodied cup from the thick Chemex filter; this larger dose may drain more slowly.', prep: ['Water: 200°F / 93°C', 'Grind: medium-coarse to coarse', 'Rinse the filter thoroughly and discard rinse water', 'Use an 8-cup Chemex or larger'], steps: [
+    { title: 'Bloom', at: 0, note: 'Pour to 130g, wetting all the grounds.', target: 130 },
+    { title: 'Pour 2', at: 30, note: 'Pour to 260g.', target: 260 },
+    { title: 'Pour 3', at: 60, note: 'Pour to 400g; keep the water level controlled.', target: 400 },
+    { title: 'Pour 4', at: 90, note: 'Pour to 600g.', target: 600 },
+    { title: 'Pour 5', at: 120, note: 'Pour to 800g.', target: 800 },
+    { title: 'Finish pour', at: 150, note: 'Pour to 1000g, then let the bed drain.', target: 1000 },
+    { title: 'Drawdown', at: 210, note: 'A larger bed can take longer to drain. Use taste and flow to adjust grind on the next brew.', target: 1000 }
   ] }
 ];
 
@@ -73,6 +94,7 @@ function isValidStoredRecipe(recipe) {
   return recipe && typeof recipe.id === 'string' && typeof recipe.name === 'string' && typeof recipe.brewer === 'string' &&
     Number.isFinite(Number(recipe.coffee)) && Number(recipe.coffee) > 0 && Number.isFinite(Number(recipe.water)) && Number(recipe.water) > 0 &&
     Number.isFinite(parseTime(recipe.time)) && Array.isArray(recipe.steps) && recipe.steps.length > 0 &&
+    (recipe.description === undefined || typeof recipe.description === 'string') &&
     (recipe.prep === undefined || Array.isArray(recipe.prep) && recipe.prep.every(note => typeof note === 'string')) &&
     recipe.steps.every(step => step && typeof step.title === 'string' && typeof step.note === 'string' && Number.isFinite(Number(step.at)) && Number.isFinite(Number(step.target)));
 }
@@ -150,7 +172,7 @@ function selectRecipe(id) {
 
 function detail() {
   shell(`<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>${currentRecipe.builtIn ? '<button class="text-button edit-recipe" id="duplicate">Make a copy</button>' : '<button class="text-button edit-recipe" id="edit">Edit recipe</button>'}</header>
-    <section class="detail-hero"><div class="coffee-orb large ${esc(currentRecipe.color || 'terracotta')}" aria-hidden="true">☕</div><p class="eyebrow">${esc(currentRecipe.brewer).toUpperCase()}</p><h1>${esc(currentRecipe.name)}</h1></section>
+    <section class="detail-hero"><div class="coffee-orb large ${esc(currentRecipe.color || 'terracotta')}" aria-hidden="true">☕</div><p class="eyebrow">${esc(currentRecipe.brewer).toUpperCase()}</p><h1>${esc(currentRecipe.name)}</h1>${currentRecipe.description ? `<p class="recipe-description">${esc(currentRecipe.description)}</p>` : ''}</section>
     <section class="metrics" aria-label="Recipe measurements"><div><strong>${esc(currentRecipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(currentRecipe.water)}g</strong><span>WATER</span></div><div><strong>${ratio(currentRecipe)}</strong><span>RATIO</span></div><div><strong>${esc(currentRecipe.time)}</strong><span>TIME</span></div></section>
     ${currentRecipe.prep?.length ? `<section class="recipe-prep"><p class="eyebrow">PREP</p><ul>${currentRecipe.prep.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>` : ''}
     <section class="method"><p class="eyebrow">METHOD</p>${currentRecipe.steps.map((step, i) => `<div class="method-step"><span>${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`).join('')}</section>
@@ -176,7 +198,7 @@ function editorStep(step = { title: '', at: 0, note: '', target: '' }, index = 0
 
 function recipeEditor(id = null, duplicate = false) {
   const found = recipes.find(item => item.id === id);
-  const source = found || { name: '', brewer: '', coffee: '', water: '', time: '3:00', prep: [], steps: [{ title: 'Bloom', at: 45, note: '', target: '' }, { title: 'Finish', at: 180, note: '', target: '' }] };
+  const source = found || { name: '', brewer: '', coffee: '', water: '', time: '3:00', description: '', prep: [], steps: [{ title: 'Bloom', at: 45, note: '', target: '' }, { title: 'Finish', at: 180, note: '', target: '' }] };
   const editing = Boolean(found && !found.builtIn && !duplicate);
   const initial = found?.builtIn || duplicate ? { ...source, id: '', name: `${source.name} copy` } : source;
   setNotice('');
@@ -188,6 +210,7 @@ function recipeEditor(id = null, duplicate = false) {
       <div class="field-pair"><label>Coffee (g)<input name="coffee" type="number" min="1" max="100" step="0.1" required value="${esc(initial.coffee)}" placeholder="18"></label><label>Water (g)<input name="water" type="number" min="1" max="2000" step="1" required value="${esc(initial.water)}" placeholder="300"></label></div>
       <label>Total brew time<input name="time" required inputmode="numeric" pattern="\\d{1,2}:[0-5]\\d" value="${esc(initial.time)}" placeholder="2:45" aria-describedby="time-help"></label>
       <p class="field-help" id="time-help">Use minutes and seconds, like 2:45.</p></section>
+      <section class="form-card"><label>Flavor and method notes (optional)<textarea name="description" rows="3" maxlength="260" placeholder="What does this method aim to highlight?">${esc(initial.description || '')}</textarea></label></section>
       <section class="form-card prep-editor"><label>Prep notes (optional)<textarea name="prep" rows="3" maxlength="400">${esc((initial.prep || []).join('\n'))}</textarea></label></section>
       <section class="steps-editor"><div class="section-heading"><div><h2>Steps</h2></div><span>Set time and water target</span></div><div id="step-list">${initial.steps.map(editorStep).join('')}</div><button class="secondary-button add-step" id="add-step" type="button">＋ Add a step</button></section>
       <p class="form-error" id="form-error" role="alert"></p>
@@ -229,6 +252,7 @@ function saveRecipe(event, id) {
   const coffee = Number(data.get('coffee'));
   const water = Number(data.get('water'));
   const time = String(data.get('time') || '').trim();
+  const description = String(data.get('description') || '').trim();
   const prep = String(data.get('prep') || '').split('\n').map(note => note.trim()).filter(Boolean);
   const totalSeconds = parseTime(time);
   const titles = data.getAll('stepTitle').map(value => String(value).trim());
@@ -249,7 +273,7 @@ function saveRecipe(event, id) {
     setFormError('Water targets must rise through the recipe and the last step must reach the full water amount.'); return;
   }
   const newId = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const recipe = { id: id || `custom-${newId}`, name, brewer, coffee, water, time, prep, color: id ? recipes.find(item => item.id === id)?.color || 'terracotta' : ['terracotta', 'gold', 'sage'][customRecipes.length % 3], steps: titles.map((title, index) => ({ title, at: stepTimes[index], note: notes[index], target: targets[index] })) };
+  const recipe = { id: id || `custom-${newId}`, name, brewer, coffee, water, time, description, prep, color: id ? recipes.find(item => item.id === id)?.color || 'terracotta' : ['terracotta', 'gold', 'sage'][customRecipes.length % 3], steps: titles.map((title, index) => ({ title, at: stepTimes[index], note: notes[index], target: targets[index] })) };
   const previous = customRecipes;
   customRecipes = id ? customRecipes.map(item => item.id === id ? recipe : item) : [...customRecipes, recipe];
   if (!persistRecipes()) { customRecipes = previous; setFormError('Could not save recipes on this device. Check available storage and try again.'); return; }
