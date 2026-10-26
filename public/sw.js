@@ -1,4 +1,4 @@
-const CACHE_NAME = 'overpour-shell-v5';
+const CACHE_NAME = 'overpour-shell-v6';
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', event => {
@@ -36,7 +36,8 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
-        const response = await fetch(request);
+        // Bypass the HTTP cache; Cache Storage still supplies offline fallback.
+        const response = await fetch(request, { cache: 'no-store' });
         if (response.ok) await cache.put('/', response.clone());
         return response;
       } catch {
