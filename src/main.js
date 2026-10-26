@@ -149,14 +149,26 @@ function recipeRow(recipe, index = recipes.indexOf(recipe)) {
 }
 
 function library() {
+  const portionSizes = [...new Set(recipes.map(recipe => Number(recipe.water)).filter(value => Number.isFinite(value) && value > 0))].sort((a, b) => a - b);
   shell(`<header class="page-header"><button class="icon-button" id="back" aria-label="Back">←</button><div><h1>Library</h1></div><span></span></header>
     <p class="page-intro">Recipes save on this device and work offline.</p>
     <button class="primary-button create-recipe" id="create">＋ Create a recipe</button>
-    <section class="library-group"><p class="eyebrow">ALL RECIPES · ${recipes.length}</p><div class="recipe-list">${recipes.map(recipeRow).join('')}</div></section>
+    <section class="library-filters" aria-label="Filter recipes"><label for="portion-filter">PORTION SIZE</label><select id="portion-filter"><option value="all">Any amount</option>${portionSizes.map(size => `<option value="${size}">${size} ml</option>`).join('')}</select></section>
+    <section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p><div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div><p class="empty-filter" id="empty-filter" hidden>No recipes for this portion size.</p></section>
     ${noticeMarkup()}${nav('library')}`, 'library');
   document.querySelector('#back').onclick = home;
   document.querySelector('#create').onclick = () => recipeEditor();
-  document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
+  const filter = document.querySelector('#portion-filter');
+  const applyFilter = () => {
+    const size = filter.value === 'all' ? null : Number(filter.value);
+    const matching = size === null ? recipes : recipes.filter(recipe => Number(recipe.water) === size);
+    document.querySelector('#library-count').textContent = `${size === null ? 'ALL RECIPES' : `${size} ML`} · ${matching.length}`;
+    document.querySelector('#library-results').innerHTML = matching.map(recipeRow).join('');
+    document.querySelector('#empty-filter').hidden = matching.length > 0;
+    document.querySelectorAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
+  };
+  filter.addEventListener('change', applyFilter);
+  document.querySelectorAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
   wireNav();
 }
 

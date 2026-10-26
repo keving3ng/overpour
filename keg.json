@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "service": "overpour",
+  "prepare": ["npm", "run", "build"],
+  "include": ["Dockerfile", "dist"],
+  "requirements": {
+    "container_port": 8080,
+    "health_path": "/",
+    "persistent": false
+  }
+}

@@ -20,3 +20,4 @@
 @media(max-width:360px){.progress-ring .phase-marker{transform:rotate(var(--angle)) translateY(-90px)}.water-target>strong{font-size:56px}}
 .detail-hero>p.recipe-description{max-width:370px;margin:12px auto 0;line-height:1.55}
 #recipe-form>.form-card+.form-card{margin-top:12px}
+.library-filters{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:13px 14px;margin:0 0 22px;border:1px solid var(--line);border-radius:13px;background:var(--paper)}.library-filters label{font:500 10px 'DM Mono',ui-monospace,monospace;letter-spacing:1px;color:#65766d}.library-filters select{min-height:40px;max-width:180px;padding:0 34px 0 12px;border:1px solid var(--line);border-radius:9px;background:#fffdf9;color:var(--ink);font:12px 'DM Sans',system-ui,sans-serif}.empty-filter{padding:28px 8px;text-align:center;color:var(--muted);font-size:13px}
