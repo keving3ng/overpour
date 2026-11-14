@@ -2,10 +2,12 @@
   "name": "overpour",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test tests/overpour.test.js",
     "homelab:deploy": "npm run build && ../jonas-config/scripts/keg launch",
     "homelab:status": "../jonas-config/scripts/keg status overpour",
     "homelab:logs": "../jonas-config/scripts/keg logs overpour"
