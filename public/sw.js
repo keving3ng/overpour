@@ -1,5 +1,5 @@
-const CACHE_NAME = 'overpour-shell-v6';
-const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'overpour-shell-v7';
+const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
