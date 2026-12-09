@@ -1,8 +1,16 @@
 {
   "schema_version": 1,
   "service": "overpour",
-  "prepare": ["npm", "run", "build"],
-  "include": ["Dockerfile", "nginx.conf", "dist"],
+  "prepare": [
+    "npm",
+    "run",
+    "release:prepare"
+  ],
+  "include": [
+    "Dockerfile",
+    "nginx.conf",
+    "dist"
+  ],
   "requirements": {
     "container_port": 8080,
     "health_path": "/",

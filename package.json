@@ -9,9 +9,10 @@
     "preview": "vite preview",
     "test": "node --test \"tests/**/*.test.js\"",
     "lint": "eslint .",
-    "homelab:deploy": "../jonas-config/scripts/keg deploy",
+    "homelab:deploy": "node scripts/check-release-source.mjs && ../jonas-config/scripts/keg deploy",
     "homelab:status": "../jonas-config/scripts/keg status overpour",
-    "homelab:logs": "../jonas-config/scripts/keg logs overpour"
+    "homelab:logs": "../jonas-config/scripts/keg logs overpour",
+    "release:prepare": "node scripts/check-release-source.mjs && npm run build && node scripts/write-version.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
