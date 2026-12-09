@@ -374,7 +374,7 @@ test('custom recipe validation and editor save enforce rising water targets and 
   );
 });
 
-test('brew timer state machine handles start, 10s phase preview, automatic step advance, pause, skip, back, reset, and completion', () => {
+test('brew timer state machine handles start countdown, 10s phase preview, automatic step advance, pause, resume, reset, and completion', () => {
   const h = createHarness();
   h.actions.selectRecipe('daily'); // Tetsu Kasuya 4:6: steps at 0 (50g), 45 (120g), 90 (180g), 130 (240g), 160 (300g), 210 (300g)
   h.actions.beginBrew();
@@ -385,10 +385,20 @@ test('brew timer state machine handles start, 10s phase preview, automatic step 
   assert.equal(state.activeStep, 0);
   assert.match(h.getHtml(), /\+50g TO ADD THIS PHASE/);
 
-  // Start timer
-  h.click('#timer');
+  // Start overlay is shown and pause is disabled before the brew starts
+  assert.match(h.getHtml(), /class="timer-start"/);
+  assert.match(h.getHtml(), /class="pause-button[^"]*"[^>]*disabled/);
+
+  // Tapping Start runs a 3-step countdown, then the timer begins
+  h.click('#timer-start');
+  assert.equal(h.getState().running, false);
+  assert.match(h.getHtml(), /GET READY/);
+  assert.equal(h.intervals.size, 1);
+  for (let tick = 0; tick < 3; tick++) [...h.intervals.values()].forEach(fn => fn());
   state = h.getState();
   assert.equal(state.running, true);
+  assert.doesNotMatch(h.getHtml(), /class="timer-start"/);
+  assert.match(h.getHtml(), /Pause timer/);
   assert.equal(h.intervals.size, 1);
 
   // Advance to 36s: within 10s PHASE_PREVIEW_SECONDS window of step 1 (at 45s)
@@ -410,20 +420,17 @@ test('brew timer state machine handles start, 10s phase preview, automatic step 
 
   // Pause timer at 50s
   h.advanceTime(5);
-  h.click('#timer');
+  h.click('#pause');
   state = h.getState();
   assert.equal(state.running, false);
   assert.equal(state.elapsed, 50);
   assert.equal(h.intervals.size, 0);
 
-  // Manual skip and back navigation
-  h.click('#next');
-  assert.equal(h.getState().activeStep, 2);
-  h.click('#prev');
-  assert.equal(h.getState().activeStep, 1);
+  assert.match(h.getHtml(), /Timer paused/);
+  assert.match(h.getHtml(), /Resume timer/);
 
   // Resume timer and advance to total brew duration (210s)
-  h.click('#timer');
+  h.click('#pause');
   assert.equal(h.getState().running, true);
   h.advanceTime(165); // 50 + 165 = 215s, capped at 210s
   h.actions.tickBrew();
@@ -432,6 +439,7 @@ test('brew timer state machine handles start, 10s phase preview, automatic step 
   assert.equal(state.running, false);
   assert.equal(state.activeStep, 5); // Final Drawdown step (300g -> 300g, no additional pour)
   assert.match(h.getHtml(), /NO ADDITIONAL POUR/);
+  assert.match(h.getHtml(), /Brew complete/);
 
   // Reset brew timer
   h.click('#reset');

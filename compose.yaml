@@ -1,4 +1,5 @@
-name: overpour
+# Local reference only. Jonas is owned by keg-config; use npm run homelab:deploy.
+name: overpour-local
 
 services:
   overpour:
@@ -6,7 +7,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: overpour
+    container_name: overpour-local
     restart: unless-stopped
     ports:
       - "8081:8080"

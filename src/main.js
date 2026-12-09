@@ -83,8 +83,12 @@ let running = false;
 let timerId;
 let timerStartedAt = 0;
 let timerBase = 0;
+let startCountdown = null;
+let startCountdownId;
 let notice = '';
 let previewUntil = null;
+let currentPage = '';
+const prefersReducedMotion = () => Boolean(globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // A brew is intentionally scoped to the current page session. Old versions
 // persisted it for recovery; discard that state when a new session starts.
@@ -112,7 +116,13 @@ function persistRecipes() {
 function setNotice(message) { notice = message; }
 function noticeMarkup() { return notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ''; }
 function shell(content, page = 'home') {
-  app.innerHTML = `<main class="phone ${page}">${content}</main>`;
+  if (page !== 'brew') {
+    cancelCountdown();
+    stopTimer();
+  }
+  const enterClass = page !== currentPage ? ' page-enter' : '';
+  currentPage = page;
+  app.innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
 }
 
 function nav(active) {
@@ -162,10 +172,14 @@ function library() {
   const applyFilter = () => {
     const size = filter.value === 'all' ? null : Number(filter.value);
     const matching = size === null ? recipes : recipes.filter(recipe => Number(recipe.water) === size);
+    const results = document.querySelector('#library-results');
     document.querySelector('#library-count').textContent = `${size === null ? 'ALL RECIPES' : `${size} ML`} · ${matching.length}`;
-    document.querySelector('#library-results').innerHTML = matching.map(recipeRow).join('');
+    results.innerHTML = matching.map(recipeRow).join('');
     document.querySelector('#empty-filter').hidden = matching.length > 0;
     document.querySelectorAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
+    if (!prefersReducedMotion()) {
+      results.animate?.([{ opacity: 0.45, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 160, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
   };
   filter.addEventListener('change', applyFilter);
   document.querySelectorAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
@@ -235,6 +249,9 @@ function recipeEditor(id = null, duplicate = false) {
     if (list.children.length >= 8) { setFormError('A recipe can have up to 8 steps.'); return; }
     list.insertAdjacentHTML('beforeend', editorStep({ title: '', at: '', note: '', target: '' }, list.children.length));
     renumberEditorSteps();
+    if (!prefersReducedMotion()) {
+      list.lastElementChild?.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
   };
   document.querySelector('#step-list').addEventListener('click', event => {
     const button = event.target.closest('.remove-step');
@@ -311,7 +328,8 @@ function deleteRecipe(id) {
 }
 
 function beginBrew() {
-  activeStep = 0; elapsed = 0; running = false;
+  cancelCountdown(); stopTimer();
+  activeStep = 0; elapsed = 0; running = false; previewUntil = null;
   persistBrew();
   renderBrew();
 }
@@ -341,8 +359,15 @@ function persistBrew() {
 }
 
 function clearBrew() {
-  stopTimer(); elapsed = 0; activeStep = 0; running = false; previewUntil = null;
+  cancelCountdown(); stopTimer();
+  elapsed = 0; activeStep = 0; running = false; previewUntil = null;
   try { localStorage.removeItem(BREW_KEY); } catch { /* Ignore unavailable storage. */ }
+}
+
+function cancelCountdown() {
+  if (startCountdownId) clearInterval(startCountdownId);
+  startCountdownId = undefined;
+  startCountdown = null;
 }
 
 function stopTimer() {
@@ -351,6 +376,7 @@ function stopTimer() {
 }
 
 function toggleTimer() {
+  cancelCountdown();
   let stepChanged = false;
   if (running) {
     elapsed = currentElapsed(); running = false; stopTimer(); persistBrew();
@@ -359,8 +385,40 @@ function toggleTimer() {
     if (timedStep > activeStep) { activeStep = timedStep; stepChanged = true; }
     previewUntil = null;
     timerBase = elapsed; timerStartedAt = Date.now(); running = true;
+    persistBrew();
   }
   renderBrew(stepChanged);
+}
+
+function startWithCountdown() {
+  if (running || startCountdown !== null || elapsed > 0) return;
+  startCountdown = 3;
+  renderBrew();
+  startCountdownId = setInterval(() => {
+    if (currentPage !== 'brew' || startCountdown === null) {
+      cancelCountdown();
+      return;
+    }
+    if (startCountdown > 1) { startCountdown--; renderBrew(); return; }
+    cancelCountdown();
+    toggleTimer();
+  }, 700);
+}
+
+function exitBrew() {
+  cancelCountdown();
+  if (running) { elapsed = currentElapsed(); running = false; }
+  stopTimer();
+  persistBrew();
+  detail();
+}
+
+function resetBrew() {
+  cancelCountdown();
+  elapsed = 0; activeStep = 0; running = false; previewUntil = null;
+  stopTimer();
+  persistBrew();
+  renderBrew();
 }
 
 function tickBrew() {
@@ -394,47 +452,39 @@ function renderBrew(animateStep = false) {
   const previousTarget = displayIndex > 0 ? Number(currentRecipe.steps[displayIndex - 1].target) : 0;
   const phaseAmount = Math.max(0, Number(displayStep.target) - previousTarget);
   const isUpcoming = displayIndex > activeStep;
-  const complete = activeStep === currentRecipe.steps.length - 1;
   const duration = parseTime(currentRecipe.time);
-  shell(`<header class="brew-header"><button class="icon-button" id="exit-brew" aria-label="Pause and return to recipe">×</button><div><span>BREWING</span><strong>${esc(currentRecipe.name)}</strong></div><button class="icon-button reset" id="reset" aria-label="Restart brew">↻</button></header>
-    <section class="timer-stage"><div class="progress-ring" style="--progress:${duration ? (elapsed / duration) * 100 : 0}%" role="timer" aria-label="${fmt(Math.floor(elapsed))} elapsed of ${esc(currentRecipe.time)}">${currentRecipe.steps.map((phase, i) => `<i class="phase-marker ${i <= activeStep ? 'phase-done' : ''} ${i === displayIndex ? 'phase-current' : ''}" style="--angle:${duration ? (phase.at / duration) * 360 : 0}deg" aria-hidden="true"></i>`).join('')}<div class="timer-inner"><span>ELAPSED</span><strong id="elapsed">${fmt(Math.floor(elapsed))}</strong><small>of ${esc(currentRecipe.time)}</small></div></div></section>
+  const isUnstarted = !running && startCountdown === null && elapsed === 0;
+  const isCountingDown = startCountdown !== null;
+  const isPaused = !running && startCountdown === null && elapsed > 0 && elapsed < duration;
+  const isComplete = !running && startCountdown === null && duration > 0 && elapsed >= duration;
+  shell(`<header class="brew-header"><button class="icon-button" id="exit-brew" type="button" aria-label="Return to recipe">×</button><div><span>BREWING</span><strong>${esc(currentRecipe.name)}</strong></div><button class="icon-button reset" id="reset" type="button" aria-label="Restart brew">↻</button></header>
+    <section class="timer-stage"><div class="progress-ring ${isUnstarted ? 'is-unstarted' : ''} ${isCountingDown ? 'is-counting' : ''} ${running ? 'is-running' : ''} ${isPaused ? 'is-paused' : ''}" style="--progress:${duration ? (elapsed / duration) * 100 : 0}%" role="timer" aria-label="${fmt(Math.floor(elapsed))} elapsed of ${esc(currentRecipe.time)}">${currentRecipe.steps.map((phase, i) => `<i class="phase-marker ${i <= activeStep ? 'phase-done' : ''} ${i === displayIndex ? 'phase-current' : ''}" style="--angle:${duration ? (phase.at / duration) * 360 : 0}deg" aria-hidden="true"></i>`).join('')}${isUnstarted ? '<button class="timer-start" id="timer-start" type="button" aria-label="Start brew timer">Start</button>' : ''}<div class="timer-inner ${isCountingDown ? 'is-counting' : ''}"><span>${running ? 'ELAPSED' : isCountingDown ? 'GET READY' : isComplete ? 'COMPLETE' : isPaused ? 'PAUSED' : 'BREW TIMER'}</span><strong id="elapsed">${isCountingDown ? startCountdown : fmt(Math.floor(elapsed))}</strong><small>${isCountingDown ? 'starting shortly' : `of ${esc(currentRecipe.time)}`}</small></div></div></section>
     <section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}" aria-live="polite"><div class="step-count">${isUpcoming ? 'UP NEXT' : 'CURRENT PHASE'} <span>· ${String(displayIndex + 1).padStart(2, '0')} / ${String(currentRecipe.steps.length).padStart(2, '0')}</span></div><h1>${esc(displayStep.title)}</h1><div class="water-target"><span>GOAL TOTAL</span><strong>${esc(displayStep.target)}<small>g</small></strong><b>${phaseAmount ? `+${phaseAmount}g TO ADD THIS PHASE` : 'NO ADDITIONAL POUR'}</b></div><div class="step-meta"><span>${isUpcoming ? `STARTS IN <span id="phase-countdown">${fmt(Math.max(0, Math.floor(displayStep.at - elapsed)))}</span>` : `STARTED ${fmt(displayStep.at)}`}</span><b>AT ${fmt(displayStep.at)}</b></div><p>${esc(displayStep.note)}</p></section>
     <section class="step-dots" aria-label="Step ${displayIndex + 1} of ${currentRecipe.steps.length}">${currentRecipe.steps.map((_, i) => `<i class="${i === displayIndex ? 'active' : i < activeStep ? 'done' : ''}" aria-hidden="true"></i>`).join('')}</section>
     <p class="timer-hint">${isUpcoming ? 'Next pour is coming up. Get your kettle ready.' : 'Steps advance automatically.'}</p>
-    <div class="brew-controls"><button class="secondary-button" id="prev" ${activeStep === 0 ? 'disabled' : ''}>Back</button><button class="timer-button" id="timer" aria-label="${running ? 'Pause timer' : 'Start timer'}">${running ? 'Ⅱ' : '▶'}</button><button class="secondary-button" id="next" aria-label="${complete ? 'Finish brew' : 'Skip step'}">${complete ? 'Finish' : 'Skip'}</button></div>`, 'brew');
-  if (animateStep && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.querySelectorAll('.step-card, .step-dots').forEach((element, index) => element.animate(
-      [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 240, delay: index * 35, easing: 'cubic-bezier(.2,.8,.2,1)' }
-    ));
-  }
-  document.querySelector('#exit-brew').onclick = () => { if (running) { elapsed = currentElapsed(); running = false; } stopTimer(); persistBrew(); detail(); };
-  document.querySelector('#reset').onclick = () => { elapsed = 0; activeStep = 0; running = false; previewUntil = null; stopTimer(); persistBrew(); renderBrew(); };
-  document.querySelector('#timer').onclick = toggleTimer;
-  document.querySelector('#prev').onclick = () => {
-    if (activeStep > 0) {
-      if (running) {
-        const timedStep = stepIndexAtElapsed(currentRecipe, elapsed);
-        previewUntil = currentRecipe.steps.find((step, index) => index > timedStep && step.at > elapsed)?.at ?? parseTime(currentRecipe.time);
-      }
-      activeStep--; persistBrew(); renderBrew(true);
+    <div class="brew-controls"><span class="timer-status" role="status" aria-live="polite">${running ? 'Timer running' : isCountingDown ? `Starting in ${startCountdown}…` : isComplete ? 'Brew complete' : isPaused ? 'Timer paused' : 'Tap Start to begin'}</span><button class="pause-button ${running ? 'is-running' : ''} ${isPaused ? 'is-paused' : ''}" id="pause" type="button" aria-label="${running ? 'Pause timer' : 'Resume timer'}" ${!running && !isPaused ? 'disabled' : ''}><span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button></div>`, 'brew');
+  if (!prefersReducedMotion()) {
+    if (animateStep) {
+      document.querySelectorAll('.step-card, .step-dots').forEach((element, index) => element.animate?.(
+        [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 240, delay: index * 35, easing: 'cubic-bezier(.22,1,.36,1)' }
+      ));
     }
-  };
-  document.querySelector('#next').onclick = () => {
-    if (complete) finish();
-    else { activeStep++; previewUntil = null; persistBrew(); renderBrew(true); }
-  };
+    if (isCountingDown) {
+      document.querySelector('#elapsed')?.animate?.(
+        [{ opacity: 0.72, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }],
+        { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' }
+      );
+    }
+  }
+  document.querySelector('#exit-brew').onclick = exitBrew;
+  document.querySelector('#reset').onclick = resetBrew;
+  document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
+  document.querySelector('#pause').onclick = () => { if (running || isPaused) toggleTimer(); };
   if (running) {
     timerBase = elapsed; timerStartedAt = Date.now();
     timerId = setInterval(tickBrew, 50);
   }
-}
-
-function finish() {
-  elapsed = currentElapsed(); running = false; stopTimer();
-  try { localStorage.removeItem(BREW_KEY); } catch { /* Ignore unavailable storage. */ }
-  shell(`<section class="finish"><div class="finish-cup" aria-hidden="true">☕</div><h1>Enjoy your<br><em>coffee.</em></h1><button class="primary-button" id="home">Back to recipes</button></section>`, 'finish');
-  document.querySelector('#home').onclick = home;
 }
 
 home();

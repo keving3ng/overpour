@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "node --test \"tests/**/*.test.js\"",
     "lint": "eslint .",
-    "homelab:deploy": "npm run build && ../jonas-config/scripts/keg launch",
+    "homelab:deploy": "../jonas-config/scripts/keg deploy",
     "homelab:status": "../jonas-config/scripts/keg status overpour",
     "homelab:logs": "../jonas-config/scripts/keg logs overpour"
   },
