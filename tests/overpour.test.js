@@ -449,6 +449,33 @@ test('brew timer state machine handles start countdown, 10s phase preview, autom
   assert.equal(state.running, false);
 });
 
+test('leaving the brew screen during the 3-2-1 countdown never starts the timer later', () => {
+  const h = createHarness();
+  h.actions.selectRecipe('daily');
+  h.actions.beginBrew();
+
+  h.click('#timer-start');
+  assert.match(h.getHtml(), /GET READY/);
+  assert.equal(h.intervals.size, 1);
+
+  // One countdown tick, then the user leaves via the close button.
+  [...h.intervals.values()].forEach(fn => fn());
+  h.click('#exit-brew');
+
+  // The countdown interval must be gone immediately, not merely harmless later.
+  assert.equal(h.intervals.size, 0);
+
+  // Even if a stale countdown callback were to fire, with time passing, the timer must not start.
+  for (let tick = 0; tick < 5; tick++) {
+    h.advanceTime(1);
+    [...h.intervals.values()].forEach(fn => fn());
+  }
+  const state = h.getState();
+  assert.equal(state.running, false);
+  assert.equal(state.elapsed, 0);
+  assert.equal(h.intervals.size, 0);
+});
+
 test('library portion filter derives sorted positive water amounts and filters recipe list', () => {
   const h = createHarness();
   h.actions.library();
