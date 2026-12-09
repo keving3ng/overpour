@@ -3,7 +3,7 @@
 Overpour is deployed on Jonas through the Keg control plane in the adjacent
 `jonas-config` repository. Its primary private URL remains
 [https://overpour.keglab.dev](https://overpour.keglab.dev), with LAN fallback
-[http://192.168.0.126:8081](http://192.168.0.126:8081).
+`http://<your-server>:8081`.
 
 ## Deploy and inspect
 
