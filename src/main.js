@@ -1,8 +1,58 @@
 import './style.css';
 
+/**
+ * @typedef {object} Step
+ * @property {string} title
+ * @property {number} at Seconds from the start of the brew.
+ * @property {string} note
+ * @property {number} target Cumulative water in grams.
+ */
+/**
+ * @typedef {object} Recipe
+ * @property {string} id
+ * @property {string} name
+ * @property {string} brewer
+ * @property {number} coffee Grams of coffee.
+ * @property {number} water Grams of water.
+ * @property {string} time Total brew time as m:ss.
+ * @property {string} [color]
+ * @property {boolean} [builtIn]
+ * @property {string} [description]
+ * @property {string[]} [prep]
+ * @property {Step[]} steps
+ */
+/**
+ * @typedef {object} EditorStepDraft
+ * @property {string} title
+ * @property {number | ''} at
+ * @property {string} note
+ * @property {number | ''} target
+ */
+/**
+ * @typedef {object} RecipeDraft
+ * @property {string} name
+ * @property {string} brewer
+ * @property {number | ''} coffee
+ * @property {number | ''} water
+ * @property {string} time
+ * @property {string} description
+ * @property {string[]} prep
+ * @property {Array<Step | EditorStepDraft>} steps
+ * @property {string} [id]
+ */
+/**
+ * @typedef {object} BrewState
+ * @property {number} activeStep
+ * @property {number} elapsed Seconds already brewed when not running.
+ * @property {boolean} running
+ * @property {number | null} startCountdown Seconds left in the 3-2-1 start countdown, or null.
+ * @property {number | null} previewUntil Elapsed second until which the next step is previewed, or null.
+ */
+
 const STORAGE_KEY = 'overpour.recipes.v1';
 const BREW_KEY = 'overpour.brew.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
+/** @type {Recipe[]} */
 const builtInRecipes = [
   { id: 'daily', name: 'Tetsu Kasuya 4:6', brewer: 'HARIO V60 · Tetsu Kasuya', coffee: 20, water: 300, time: '3:30', color: 'terracotta', builtIn: true, description: 'The 2016 World Brewers Cup champion’s 4:6 method. A smaller first pour than second is the sweeter-leaning starting point; reversing them shifts the balance toward acidity. Coarse grounds and five pours divide the rest for strength.', prep: ['Water: 92°C', 'Grind: coarse', 'Use a V60; let the bed drain between pours'], steps: [
     { title: 'Pour 1 · Bloom', at: 0, note: 'Pour to 50g. This smaller first pour is the sweeter-leaning 4:6 balance.', target: 50 },
@@ -60,32 +110,96 @@ const builtInRecipes = [
   ] }
 ];
 
-const app = document.querySelector('#app');
+/**
+ * @template T
+ * @param {T[]} items
+ * @param {number} index
+ * @returns {T}
+ */
+function itemAt(items, index) {
+  const item = items[index];
+  if (item === undefined) throw new Error(`No item at index ${index}`);
+  return item;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+function isRecord(value) {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * @template {HTMLElement} [T=HTMLElement]
+ * @param {string} selector
+ * @returns {T}
+ */
+function requireElement(selector) {
+  const found = document.querySelector(selector);
+  if (!found) throw new Error(`Missing element: ${selector}`);
+  return /** @type {T} */ (found);
+}
+
+/**
+ * @param {string} selector
+ * @returns {HTMLElement | null}
+ */
+function optionalElement(selector) {
+  return /** @type {HTMLElement | null} */ (document.querySelector(selector));
+}
+
+/**
+ * @param {string} selector
+ * @returns {HTMLElement[]}
+ */
+function queryAll(selector) {
+  return /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll(selector)));
+}
+
+const app = requireElement('#app');
+/** @param {unknown} value @returns {number} */
 const parseTime = value => {
   const match = /^(\d{1,2}):([0-5]\d)$/.exec(String(value).trim());
   return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
 };
+/** @param {number} seconds @returns {string} */
 const fmt = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+/** @type {Record<string, string>} */
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** @param {unknown} value @returns {string} */
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char);
+/** @param {Recipe} recipe @returns {string} */
 const ratio = recipe => `1:${(Number(recipe.water) / Number(recipe.coffee)).toFixed(1).replace(/\.0$/, '')}`;
+/**
+ * @param {string} key
+ * @param {unknown} fallback
+ * @returns {unknown}
+ */
 const readJson = (key, fallback) => {
   try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
   catch { return fallback; }
 };
-let customRecipes = readJson(STORAGE_KEY, []);
-if (!Array.isArray(customRecipes)) customRecipes = [];
-customRecipes = customRecipes.filter(isValidStoredRecipe);
+const storedRecipes = readJson(STORAGE_KEY, []);
+/** @type {Recipe[]} */
+let customRecipes = Array.isArray(storedRecipes) ? storedRecipes.filter(isValidStoredRecipe) : [];
+/** @type {Recipe[]} */
 let recipes = [...builtInRecipes, ...customRecipes.filter(isValidStoredRecipe).map(recipe => ({ ...recipe, builtIn: false }))];
-let currentRecipe = recipes[0];
+/** @type {Recipe} */
+let currentRecipe = itemAt(builtInRecipes, 0);
 let activeStep = 0;
 let elapsed = 0;
 let running = false;
+/** @type {ReturnType<typeof setInterval> | undefined} */
 let timerId;
 let timerStartedAt = 0;
 let timerBase = 0;
+/** @type {number | null} */
 let startCountdown = null;
+/** @type {ReturnType<typeof setInterval> | undefined} */
 let startCountdownId;
 let notice = '';
+/** @type {number | null} */
 let previewUntil = null;
 let currentPage = '';
 const prefersReducedMotion = () => Boolean(globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -94,13 +208,20 @@ const prefersReducedMotion = () => Boolean(globalThis.window?.matchMedia?.('(pre
 // persisted it for recovery; discard that state when a new session starts.
 try { localStorage.removeItem(BREW_KEY); } catch { /* Ignore unavailable storage. */ }
 
+/**
+ * @param {unknown} recipe
+ * @returns {recipe is Recipe}
+ */
 function isValidStoredRecipe(recipe) {
-  return recipe && typeof recipe.id === 'string' && typeof recipe.name === 'string' && typeof recipe.brewer === 'string' &&
+  if (!isRecord(recipe)) return false;
+  const { steps, prep, description } = recipe;
+  return typeof recipe.id === 'string' && typeof recipe.name === 'string' && typeof recipe.brewer === 'string' &&
     Number.isFinite(Number(recipe.coffee)) && Number(recipe.coffee) > 0 && Number.isFinite(Number(recipe.water)) && Number(recipe.water) > 0 &&
-    Number.isFinite(parseTime(recipe.time)) && Array.isArray(recipe.steps) && recipe.steps.length > 0 &&
-    (recipe.description === undefined || typeof recipe.description === 'string') &&
-    (recipe.prep === undefined || Array.isArray(recipe.prep) && recipe.prep.every(note => typeof note === 'string')) &&
-    recipe.steps.every(step => step && typeof step.title === 'string' && typeof step.note === 'string' && Number.isFinite(Number(step.at)) && Number.isFinite(Number(step.target)));
+    Number.isFinite(parseTime(recipe.time)) && Array.isArray(steps) && steps.length > 0 &&
+    (description === undefined || typeof description === 'string') &&
+    (prep === undefined || Array.isArray(prep) && prep.every(note => typeof note === 'string')) &&
+    steps.every(step => isRecord(step) && typeof step.title === 'string' && typeof step.note === 'string' &&
+      Number.isFinite(Number(step.at)) && Number.isFinite(Number(step.target)));
 }
 
 function persistRecipes() {
@@ -113,8 +234,10 @@ function persistRecipes() {
   }
 }
 
+/** @param {string} message */
 function setNotice(message) { notice = message; }
 function noticeMarkup() { return notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ''; }
+/** @param {string} content @param {string} [page] */
 function shell(content, page = 'home') {
   if (page !== 'brew') {
     cancelCountdown();
@@ -125,6 +248,7 @@ function shell(content, page = 'home') {
   app.innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
 }
 
+/** @param {string} active @returns {string} */
 function nav(active) {
   return `<nav class="bottom-nav" aria-label="Main navigation">
     <button class="${active === 'home' ? 'nav-active' : ''}" data-nav="home" aria-current="${active === 'home' ? 'page' : 'false'}"><span aria-hidden="true">⌂</span>Home</button>
@@ -133,13 +257,13 @@ function nav(active) {
 }
 
 function wireNav() {
-  document.querySelectorAll('[data-nav="home"]').forEach(button => button.addEventListener('click', () => { setNotice(''); home(); }));
-  document.querySelectorAll('[data-nav="library"]').forEach(button => button.addEventListener('click', () => { setNotice(''); library(); }));
+  queryAll('[data-nav="home"]').forEach(button => button.addEventListener('click', () => { setNotice(''); home(); }));
+  queryAll('[data-nav="library"]').forEach(button => button.addEventListener('click', () => { setNotice(''); library(); }));
 }
 
 function home() {
   const preferredId = readJson(PREFERRED_KEY, 'daily');
-  const featured = recipes.find(item => item.id === preferredId) || recipes[0];
+  const featured = recipes.find(item => item.id === preferredId) || itemAt(recipes, 0);
   shell(`
     <header class="home-header"><div class="wordmark"><span class="drop" aria-hidden="true">●</span> overpour</div><span class="offline-label"><i></i> Offline ready</span></header>
     <section class="hero"><h1>Choose a<br><em>recipe.</em></h1></section>
@@ -148,12 +272,13 @@ function home() {
     <section class="recipe-list" aria-label="Recipes">${recipes.slice(0, 4).map(recipeRow).join('')}</section>
     ${recipes.length > 4 ? `<button class="text-button more-recipes" id="more">See all ${recipes.length} recipes →</button>` : ''}
     ${noticeMarkup()}${nav('home')}`, 'home');
-  document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
-  document.querySelector('#see-all').onclick = library;
+  queryAll('[data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open ?? '')));
+  requireElement('#see-all').onclick = library;
   document.querySelector('#more')?.addEventListener('click', library);
   wireNav();
 }
 
+/** @param {Recipe} recipe @param {number} [index] @returns {string} */
 function recipeRow(recipe, index = recipes.indexOf(recipe)) {
   return `<button class="recipe-row" data-open="${esc(recipe.id)}"><span class="number">${String(index + 1).padStart(2, '0')}</span><span class="row-main"><strong>${esc(recipe.name)}</strong><small>${esc(recipe.brewer)} · ${ratio(recipe)}${recipe.builtIn ? '' : ' · CUSTOM'}</small></span><span class="row-time">${esc(recipe.time)}</span><span class="chev" aria-hidden="true">›</span></button>`;
 }
@@ -166,33 +291,40 @@ function library() {
     <section class="library-filters" aria-label="Filter recipes"><label for="portion-filter">PORTION SIZE</label><select id="portion-filter"><option value="all">Any amount</option>${portionSizes.map(size => `<option value="${size}">${size} ml</option>`).join('')}</select></section>
     <section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p><div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div><p class="empty-filter" id="empty-filter" hidden>No recipes for this portion size.</p></section>
     ${noticeMarkup()}${nav('library')}`, 'library');
-  document.querySelector('#back').onclick = home;
-  document.querySelector('#create').onclick = () => recipeEditor();
-  const filter = document.querySelector('#portion-filter');
+  requireElement('#back').onclick = home;
+  requireElement('#create').onclick = () => recipeEditor();
+  /** @type {HTMLSelectElement} */
+  const filter = requireElement('#portion-filter');
   const applyFilter = () => {
     const size = filter.value === 'all' ? null : Number(filter.value);
     const matching = size === null ? recipes : recipes.filter(recipe => Number(recipe.water) === size);
-    const results = document.querySelector('#library-results');
-    document.querySelector('#library-count').textContent = `${size === null ? 'ALL RECIPES' : `${size} ML`} · ${matching.length}`;
+    const results = requireElement('#library-results');
+    requireElement('#library-count').textContent = `${size === null ? 'ALL RECIPES' : `${size} ML`} · ${matching.length}`;
     results.innerHTML = matching.map(recipeRow).join('');
-    document.querySelector('#empty-filter').hidden = matching.length > 0;
-    document.querySelectorAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
+    requireElement('#empty-filter').hidden = matching.length > 0;
+    queryAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open ?? '')));
     if (!prefersReducedMotion()) {
       results.animate?.([{ opacity: 0.45, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 160, easing: 'cubic-bezier(.22,1,.36,1)' });
     }
   };
   filter.addEventListener('change', applyFilter);
-  document.querySelectorAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open)));
+  queryAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open ?? '')));
   wireNav();
 }
 
+/** @returns {unknown} */
+function savedBrewRecipeId() {
+  const saved = readJson(BREW_KEY, null);
+  return isRecord(saved) ? saved.recipeId : undefined;
+}
+
+/** @param {string} id */
 function selectRecipe(id) {
   setNotice('');
   const selected = recipes.find(item => item.id === id);
   if (!selected) return library();
   currentRecipe = selected;
-  const saved = readJson(BREW_KEY, null);
-  if (!saved || saved.recipeId !== currentRecipe.id) clearBrew();
+  if (savedBrewRecipeId() !== currentRecipe.id) clearBrew();
   detail();
 }
 
@@ -204,16 +336,17 @@ function detail() {
     <section class="method"><p class="eyebrow">METHOD</p>${currentRecipe.steps.map((step, i) => `<div class="method-step"><span>${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`).join('')}</section>
     <div class="sticky-action"><button class="primary-button" id="begin">Brew this recipe <span aria-hidden="true">→</span></button><button class="favorite-button" id="favorite">${readJson(PREFERRED_KEY, 'daily') === currentRecipe.id ? '★ Default recipe' : '☆ Set as default'}</button></div>
     ${noticeMarkup()}`, 'detail');
-  document.querySelector('.back').onclick = library;
-  document.querySelector('#begin').onclick = beginBrew;
+  requireElement('.back').onclick = library;
+  requireElement('#begin').onclick = beginBrew;
   document.querySelector('#duplicate')?.addEventListener('click', () => recipeEditor(currentRecipe.id, true));
   document.querySelector('#edit')?.addEventListener('click', () => recipeEditor(currentRecipe.id));
-  document.querySelector('#favorite').onclick = () => {
+  requireElement('#favorite').onclick = () => {
     try { localStorage.setItem(PREFERRED_KEY, JSON.stringify(currentRecipe.id)); detail(); }
     catch { setNotice('Could not save default recipe.'); detail(); }
   };
 }
 
+/** @param {Step | EditorStepDraft} [step] @param {number} [index] @returns {string} */
 function editorStep(step = { title: '', at: 0, note: '', target: '' }, index = 0) {
   return `<fieldset class="editor-step" data-step="${index}"><legend>Step ${index + 1}</legend><button class="remove-step" type="button" aria-label="Remove step ${index + 1}" ${index === 0 ? 'disabled' : ''}>Remove</button>
     <label>Step name<input name="stepTitle" maxlength="40" required value="${esc(step.title)}" placeholder="Bloom"></label>
@@ -222,10 +355,13 @@ function editorStep(step = { title: '', at: 0, note: '', target: '' }, index = 0
   </fieldset>`;
 }
 
+/** @param {string | null} [id] @param {boolean} [duplicate] */
 function recipeEditor(id = null, duplicate = false) {
   const found = recipes.find(item => item.id === id);
+  /** @type {Recipe | RecipeDraft} */
   const source = found || { name: '', brewer: '', coffee: '', water: '', time: '3:00', description: '', prep: [], steps: [{ title: 'Bloom', at: 45, note: '', target: '' }, { title: 'Finish', at: 180, note: '', target: '' }] };
   const editing = Boolean(found && !found.builtIn && !duplicate);
+  /** @type {Recipe | RecipeDraft} */
   const initial = found?.builtIn || duplicate ? { ...source, id: '', name: `${source.name} copy` } : source;
   setNotice('');
   shell(`<header class="page-header"><button class="icon-button" id="cancel" aria-label="Cancel">×</button><div><h1>${editing ? 'Edit recipe' : 'New recipe'}</h1></div><span></span></header>
@@ -243,9 +379,9 @@ function recipeEditor(id = null, duplicate = false) {
       <button class="primary-button save-recipe" type="submit">${editing ? 'Save changes' : 'Save recipe'}</button>
       ${editing ? '<button class="delete-recipe" id="delete-recipe" type="button">Delete this recipe</button>' : ''}
     </form>${noticeMarkup()}`, 'editor');
-  document.querySelector('#cancel').onclick = () => found && !found.builtIn ? selectRecipe(found.id) : library();
-  document.querySelector('#add-step').onclick = () => {
-    const list = document.querySelector('#step-list');
+  requireElement('#cancel').onclick = () => found && !found.builtIn ? selectRecipe(found.id) : library();
+  requireElement('#add-step').onclick = () => {
+    const list = requireElement('#step-list');
     if (list.children.length >= 8) { setFormError('A recipe can have up to 8 steps.'); return; }
     list.insertAdjacentHTML('beforeend', editorStep({ title: '', at: '', note: '', target: '' }, list.children.length));
     renumberEditorSteps();
@@ -253,28 +389,35 @@ function recipeEditor(id = null, duplicate = false) {
       list.lastElementChild?.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
     }
   };
-  document.querySelector('#step-list').addEventListener('click', event => {
-    const button = event.target.closest('.remove-step');
-    if (button && document.querySelectorAll('.editor-step').length > 1) { button.closest('.editor-step').remove(); renumberEditorSteps(); }
+  requireElement('#step-list').addEventListener('click', event => {
+    const target = event.target;
+    const button = target instanceof Element ? target.closest('.remove-step') : null;
+    if (button && queryAll('.editor-step').length > 1) { button.closest('.editor-step')?.remove(); renumberEditorSteps(); }
   });
-  document.querySelector('#recipe-form').addEventListener('submit', event => saveRecipe(event, editing ? found.id : null));
-  document.querySelector('#delete-recipe')?.addEventListener('click', () => deleteRecipe(found.id));
+  const editedId = editing && found ? found.id : null;
+  requireElement('#recipe-form').addEventListener('submit', event => saveRecipe(event, editedId));
+  document.querySelector('#delete-recipe')?.addEventListener('click', () => { if (editedId) deleteRecipe(editedId); });
 }
 
 function renumberEditorSteps() {
-  document.querySelectorAll('.editor-step').forEach((step, index) => {
-    step.dataset.step = index;
-    step.querySelector('legend').textContent = `Step ${index + 1}`;
-    step.querySelector('.remove-step').setAttribute('aria-label', `Remove step ${index + 1}`);
-    step.querySelector('.remove-step').disabled = index === 0;
+  queryAll('.editor-step').forEach((step, index) => {
+    step.dataset.step = String(index);
+    const legend = step.querySelector('legend');
+    if (legend) legend.textContent = `Step ${index + 1}`;
+    const removeButton = /** @type {HTMLButtonElement | null} */ (step.querySelector('.remove-step'));
+    if (!removeButton) return;
+    removeButton.setAttribute('aria-label', `Remove step ${index + 1}`);
+    removeButton.disabled = index === 0;
   });
 }
 
+/** @param {string} message */
 function setFormError(message) { const element = document.querySelector('#form-error'); if (element) element.textContent = message; }
 
+/** @param {Event} event @param {string | null} id */
 function saveRecipe(event, id) {
   event.preventDefault();
-  const form = event.currentTarget;
+  const form = /** @type {HTMLFormElement} */ (event.currentTarget);
   const data = new FormData(form);
   const name = String(data.get('name') || '').trim();
   const brewer = String(data.get('brewer') || '').trim();
@@ -291,27 +434,31 @@ function saveRecipe(event, id) {
   if (!name || !brewer || !Number.isFinite(coffee) || coffee <= 0 || !Number.isFinite(water) || water <= 0 || !Number.isFinite(totalSeconds) || totalSeconds < 30) {
     setFormError('Add a name, brewer, positive coffee and water amounts, and a valid total time of at least 0:30.'); return;
   }
-  if (titles.length < 1 || titles.length > 8 || titles.some((title, i) => !title || !notes[i] || !Number.isFinite(targets[i]) || targets[i] <= 0 || targets[i] > water || !Number.isFinite(parseTime(times[i])))) {
+  if (titles.length < 1 || titles.length > 8 || titles.some((title, i) => {
+    const target = targets[i] ?? NaN;
+    return !title || !notes[i] || !Number.isFinite(target) || target <= 0 || target > water || !Number.isFinite(parseTime(times[i]));
+  })) {
     setFormError('Complete each step with a name, instruction, time, and water target no greater than the recipe water amount.'); return;
   }
   const stepTimes = times.map(parseTime);
-  if (stepTimes.some((value, index) => (index ? value <= stepTimes[index - 1] : value < 0) || value > totalSeconds)) {
+  if (stepTimes.some((value, index) => (index ? value <= (stepTimes[index - 1] ?? NaN) : value < 0) || value > totalSeconds)) {
     setFormError('Step times must increase and stay within the total brew time.'); return;
   }
-  if (targets.some((value, index) => value < (index ? targets[index - 1] : 0)) || targets.at(-1) !== water) {
+  if (targets.some((value, index) => value < (index ? targets[index - 1] ?? NaN : 0)) || targets.at(-1) !== water) {
     setFormError('Water targets must rise through the recipe and the last step must reach the full water amount.'); return;
   }
   const newId = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const recipe = { id: id || `custom-${newId}`, name, brewer, coffee, water, time, description, prep, color: id ? recipes.find(item => item.id === id)?.color || 'terracotta' : ['terracotta', 'gold', 'sage'][customRecipes.length % 3], steps: titles.map((title, index) => ({ title, at: stepTimes[index], note: notes[index], target: targets[index] })) };
+  const recipe = { id: id || `custom-${newId}`, name, brewer, coffee, water, time, description, prep, color: id ? recipes.find(item => item.id === id)?.color || 'terracotta' : ['terracotta', 'gold', 'sage'][customRecipes.length % 3] ?? 'terracotta', steps: titles.map((title, index) => ({ title, at: stepTimes[index] ?? 0, note: notes[index] ?? '', target: targets[index] ?? 0 })) };
   const previous = customRecipes;
   customRecipes = id ? customRecipes.map(item => item.id === id ? recipe : item) : [...customRecipes, recipe];
   if (!persistRecipes()) { customRecipes = previous; setFormError('Could not save recipes on this device. Check available storage and try again.'); return; }
-  if (readJson(BREW_KEY, null)?.recipeId === recipe.id) clearBrew();
-  currentRecipe = recipes.find(item => item.id === recipe.id);
+  if (savedBrewRecipeId() === recipe.id) clearBrew();
+  currentRecipe = recipes.find(item => item.id === recipe.id) ?? currentRecipe;
   setNotice('Recipe saved on this device.');
   detail();
 }
 
+/** @param {string} id */
 function deleteRecipe(id) {
   const recipe = recipes.find(item => item.id === id);
   if (!recipe || recipe.builtIn) return;
@@ -322,7 +469,7 @@ function deleteRecipe(id) {
   if (readJson(PREFERRED_KEY, 'daily') === id) {
     try { localStorage.setItem(PREFERRED_KEY, JSON.stringify('daily')); } catch { /* The built-in default remains the fallback. */ }
   }
-  if (readJson(BREW_KEY, null)?.recipeId === id) clearBrew();
+  if (savedBrewRecipeId() === id) clearBrew();
   setNotice(`${recipe.name} deleted.`);
   library();
 }
@@ -338,9 +485,10 @@ function currentElapsed() {
   return running ? Math.min(parseTime(currentRecipe.time), timerBase + (Date.now() - timerStartedAt) / 1000) : elapsed;
 }
 
+/** @param {Recipe} recipe @param {number} seconds @returns {number} */
 function stepIndexAtElapsed(recipe, seconds) {
   let index = 0;
-  while (index + 1 < recipe.steps.length && recipe.steps[index + 1].at <= seconds) index++;
+  while (index + 1 < recipe.steps.length && itemAt(recipe.steps, index + 1).at <= seconds) index++;
   return index;
 }
 
@@ -348,7 +496,7 @@ const PHASE_PREVIEW_SECONDS = 10;
 function visibleStepIndex() {
   const timedIndex = stepIndexAtElapsed(currentRecipe, elapsed);
   const nextIndex = timedIndex + 1;
-  if (running && nextIndex < currentRecipe.steps.length && currentRecipe.steps[nextIndex].at - elapsed <= PHASE_PREVIEW_SECONDS) return nextIndex;
+  if (running && nextIndex < currentRecipe.steps.length && itemAt(currentRecipe.steps, nextIndex).at - elapsed <= PHASE_PREVIEW_SECONDS) return nextIndex;
   return activeStep;
 }
 
@@ -432,15 +580,15 @@ function tickBrew() {
     const timedStep = stepIndexAtElapsed(currentRecipe, elapsed);
     if (timedStep > activeStep) { activeStep = timedStep; stepChanged = true; }
   }
-  const shownStep = document.querySelector('.step-card')?.dataset.step;
+  const shownStep = optionalElement('.step-card')?.dataset.step;
   if (shownStep !== String(visibleStepIndex())) { persistBrew(); renderBrew(true); return; }
   const timeLabel = document.querySelector('#elapsed');
-  const ring = document.querySelector('.progress-ring');
+  const ring = optionalElement('.progress-ring');
   if (timeLabel) timeLabel.textContent = fmt(Math.floor(elapsed));
   if (ring) ring.style.setProperty('--progress', `${(elapsed / duration) * 100}%`);
   const phaseCountdown = document.querySelector('#phase-countdown');
   const countdownIndex = visibleStepIndex();
-  if (phaseCountdown && countdownIndex > activeStep) phaseCountdown.textContent = fmt(Math.max(0, Math.floor(currentRecipe.steps[countdownIndex].at - elapsed)));
+  if (phaseCountdown && countdownIndex > activeStep) phaseCountdown.textContent = fmt(Math.max(0, Math.floor(itemAt(currentRecipe.steps, countdownIndex).at - elapsed)));
   if (Math.floor(elapsed) !== Math.floor(previousElapsed) || stepChanged) persistBrew();
   if (stepChanged || !running) renderBrew(stepChanged);
 }
@@ -448,8 +596,8 @@ function tickBrew() {
 function renderBrew(animateStep = false) {
   stopTimer();
   const displayIndex = visibleStepIndex();
-  const displayStep = currentRecipe.steps[displayIndex];
-  const previousTarget = displayIndex > 0 ? Number(currentRecipe.steps[displayIndex - 1].target) : 0;
+  const displayStep = itemAt(currentRecipe.steps, displayIndex);
+  const previousTarget = displayIndex > 0 ? Number(itemAt(currentRecipe.steps, displayIndex - 1).target) : 0;
   const phaseAmount = Math.max(0, Number(displayStep.target) - previousTarget);
   const isUpcoming = displayIndex > activeStep;
   const duration = parseTime(currentRecipe.time);
@@ -477,10 +625,10 @@ function renderBrew(animateStep = false) {
       );
     }
   }
-  document.querySelector('#exit-brew').onclick = exitBrew;
-  document.querySelector('#reset').onclick = resetBrew;
+  requireElement('#exit-brew').onclick = exitBrew;
+  requireElement('#reset').onclick = resetBrew;
   document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
-  document.querySelector('#pause').onclick = () => { if (running || isPaused) toggleTimer(); };
+  requireElement('#pause').onclick = () => { if (running || isPaused) toggleTimer(); };
   if (running) {
     timerBase = elapsed; timerStartedAt = Date.now();
     timerId = setInterval(tickBrew, 50);

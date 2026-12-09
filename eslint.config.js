@@ -6,7 +6,29 @@ const SWALLOWED_CATCH_MESSAGE =
 const LOCAL_STORAGE_MESSAGE = 'Use the storage module (src/storage.js); do not call localStorage directly. Cleanup: POUR-17.';
 const TIMER_MESSAGE = 'Timers live in the brew-timer module with a single stop(); do not add timers in views. Cleanup: POUR-18.';
 const MAGIC_NUMBER_MESSAGE = 'Name this value as a constant at the top of the module. Cleanup: POUR-18.';
+const TYPE_SUPPRESSION_MESSAGE = 'Fix the type (add a JSDoc type or narrow) instead of suppressing.';
+const TYPE_SUPPRESSION_PATTERN = /@ts-(?:ignore|expect-error|nocheck)|\{\s*(?:any|\*)\s*\}/;
 const MAX_LINE_LENGTH = 160;
+
+// Bans type-check suppressions and JSDoc `any` (`@type {any}`, `@param {any}`, `{*}`), which would defeat `npm run typecheck`.
+const localPlugin = {
+  rules: {
+    'no-type-suppression': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        return {
+          Program() {
+            for (const comment of context.sourceCode.getAllComments()) {
+              if (TYPE_SUPPRESSION_PATTERN.test(comment.value)) {
+                context.report({ loc: comment.loc, message: TYPE_SUPPRESSION_MESSAGE });
+              }
+            }
+          },
+        };
+      },
+    },
+  },
+};
 const MAX_NESTING_DEPTH = 2;
 
 // Rules that fail on today's code are at "warn" until their cleanup ticket lands
@@ -30,7 +52,9 @@ export default [
   },
   {
     files: ['src/**/*.js', 'public/sw.js'],
+    plugins: { local: localPlugin },
     rules: {
+      'local/no-type-suppression': 'error',
       eqeqeq: 'error',
       'no-unused-vars': 'error',
       'max-len': ['error', { code: MAX_LINE_LENGTH, ignoreUrls: true, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true }],
