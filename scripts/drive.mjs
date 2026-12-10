@@ -80,6 +80,8 @@ const FLOWS = {
     await page.getByLabel(PORTION_FILTER).selectOption('500');
     assert.equal(await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).count(), 1);
     assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
+    // POUR-40: each row shows its coffee and water amounts.
+    assert.match((await page.locator('#library-results .recipe-row').textContent()) ?? '', /30g : 500g/);
     assert.match((await page.locator('#library-count').textContent()) ?? '', /500 ML · 1/);
     // Combining filters: 500 ml with 15 g of coffee matches nothing.
     await page.getByLabel(COFFEE_FILTER).selectOption('15');
