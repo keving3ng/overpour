@@ -1,4 +1,4 @@
-# Local reference only. Jonas is owned by keg-config; use npm run homelab:deploy.
+# Local reference only.
 name: overpour-local
 
 services:
