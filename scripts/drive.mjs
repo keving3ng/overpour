@@ -190,6 +190,14 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).click();
     assert.equal(await page.getByLabel('Coffee dose (g)').inputValue(), '30');
+    // POUR-39: a copy of a scaled recipe keeps the scaled amounts.
+    await page.getByLabel('Coffee dose (g)').fill('15');
+    await page.getByRole('button', { name: 'Make a copy' }).click();
+    await page.getByRole('heading', { name: 'New recipe' }).waitFor();
+    assert.equal(await page.getByLabel('Recipe name').inputValue(), `${HOFFMANN_RECIPE} copy`);
+    assert.equal(await page.getByRole('spinbutton', { name: 'Coffee (g)', exact: true }).inputValue(), '15');
+    assert.equal(await page.getByRole('spinbutton', { name: 'Water (g)', exact: true }).inputValue(), '250');
+    await snap('copy-of-scaled');
   },
 
   async 'brew-start-pause-reset'(page, snap) {
