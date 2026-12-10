@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
   COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown,
-  elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, visibleStepIndex,
+  elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -127,4 +127,17 @@ test('the screen is held awake during the start countdown and while running, and
     ['left the screen', leaveBrew(running, recipe, START + MS), false],
   ];
   for (const [name, state, expected] of cases) assert.equal(shouldHoldWakeLock(state), expected, name);
+});
+
+test('a brew buzzes briefly when a step starts and longer when it finishes, and is silent between (POUR-37)', () => {
+  const running = runningBrew();
+  const cases = [
+    ['mid step', 10, null],
+    ['next step starts at 0:45', 45, STEP_VIBRATION_MS],
+    ['brew reaches its total time', 999, COMPLETE_VIBRATION_MS],
+  ];
+  for (const [name, seconds, expected] of cases) {
+    const { state, stepChanged } = tick(running, recipe, START + seconds * MS);
+    assert.equal(vibrationForTick(running, state, stepChanged), expected, name);
+  }
 });

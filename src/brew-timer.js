@@ -11,6 +11,8 @@ export const COUNTDOWN_STEP_MS = 700;
 export const START_COUNTDOWN_SECONDS = 3;
 export const PHASE_PREVIEW_SECONDS = 10;
 const MS_PER_SECOND = 1000;
+export const STEP_VIBRATION_MS = 200;
+export const COMPLETE_VIBRATION_MS = 700;
 
 /** @returns {BrewState} */
 export function createBrewState() {
@@ -120,6 +122,18 @@ export function tick(state, recipe, nowMs) {
     activeStep: stepChanged ? timedStep : state.activeStep,
   };
   return { state: next, stepChanged };
+}
+
+/**
+ * How long to vibrate after a tick: a long buzz when the brew just finished, a short one when a new step just started, otherwise none.
+ * @param {BrewState} before
+ * @param {BrewState} after
+ * @param {boolean} stepChanged
+ * @returns {number | null}
+ */
+export function vibrationForTick(before, after, stepChanged) {
+  if (before.running && !after.running) return COMPLETE_VIBRATION_MS;
+  return stepChanged ? STEP_VIBRATION_MS : null;
 }
 
 /**
