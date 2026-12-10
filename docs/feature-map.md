@@ -17,6 +17,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Each recipe row shows its brewer, `30g : 500g` coffee and water, and ratio
 - Select `PORTION SIZE` (options `Any amount`, then one per distinct water amount, such as `500 ml`)
 - Select `COFFEE WEIGHT` (options `Any amount`, then one per distinct dose, such as `30 g`)
+- Both selects are remembered on the device and restored when the Library opens; `Any amount` clears them
 - Empty state `No recipes match these filters.`
 - Button `Create a recipe`
 

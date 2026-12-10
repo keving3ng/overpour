@@ -15,3 +15,24 @@ export function sortedPositiveUnique(values) {
 export function filterRecipes(list, water, coffee) {
   return list.filter(recipe => (water === null || Number(recipe.water) === water) && (coffee === null || Number(recipe.coffee) === coffee));
 }
+
+/**
+ * @typedef {object} LibraryFilters
+ * @property {number | null} water Exact water amount to show, or null for any.
+ * @property {number | null} coffee Exact coffee dose to show, or null for any.
+ */
+
+/** @param {unknown} value @returns {number | null} */
+function positiveAmountOrNull(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Reads saved library filters, treating anything that is not a positive number as "any".
+ * @param {unknown} stored
+ * @returns {LibraryFilters}
+ */
+export function parseStoredFilters(stored) {
+  const fields = typeof stored === 'object' && stored !== null ? /** @type {Record<string, unknown>} */ (stored) : {};
+  return { water: positiveAmountOrNull(fields.water), coffee: positiveAmountOrNull(fields.coffee) };
+}

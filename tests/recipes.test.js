@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filterRecipes, sortedPositiveUnique } from '../src/recipe-filter.js';
+import { filterRecipes, parseStoredFilters, sortedPositiveUnique } from '../src/recipe-filter.js';
 import { builtInRecipes } from '../src/recipes.js';
 import { isValidStoredRecipe, parseTime } from '../src/recipe-validation.js';
 
@@ -46,4 +46,17 @@ test('library filter options are the sorted distinct positive amounts, and filte
   for (const [water, coffee, expected] of cases) {
     assert.equal(filterRecipes(builtInRecipes, water, coffee).length, expected, `water ${water}, coffee ${coffee}`);
   }
+});
+
+test('POUR-42 saved library filters keep positive numbers and treat anything else as any', () => {
+  const cases = [
+    [{ water: 500, coffee: 30 }, { water: 500, coffee: 30 }],
+    [{ water: 500 }, { water: 500, coffee: null }],
+    [{ water: '500', coffee: -1 }, { water: null, coffee: null }],
+    [{ water: 0, coffee: Number.NaN }, { water: null, coffee: null }],
+    [null, { water: null, coffee: null }],
+    [undefined, { water: null, coffee: null }],
+    ['500', { water: null, coffee: null }],
+  ];
+  for (const [stored, expected] of cases) assert.deepEqual(parseStoredFilters(stored), expected, JSON.stringify(stored));
 });

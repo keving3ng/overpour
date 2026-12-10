@@ -4,6 +4,7 @@
 const RECIPES_KEY = 'overpour.recipes.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const SOUND_KEY = 'overpour.sound.v1';
+const FILTERS_KEY = 'overpour.filters.v1';
 // Older versions saved the brew in progress under this key. Brews are session-scoped now; it is only ever removed.
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
 
@@ -97,6 +98,19 @@ export function loadSoundEnabled() {
  */
 export function saveSoundEnabled(enabled) {
   return writeJson(SOUND_KEY, enabled);
+}
+
+/** @returns {LoadResult<unknown>} The saved library filters as stored (undefined when none), for the caller to validate. */
+export function loadLibraryFilters() {
+  return readJson(FILTERS_KEY);
+}
+
+/**
+ * @param {unknown} filters
+ * @returns {SaveResult}
+ */
+export function saveLibraryFilters(filters) {
+  return writeJson(FILTERS_KEY, filters);
 }
 
 /** One-time cleanup of the brew state that older versions persisted. @returns {SaveResult} */

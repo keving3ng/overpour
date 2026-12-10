@@ -6,6 +6,7 @@ import { nav, wireNav } from './nav.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { saveLibraryFilterChoice, savedLibraryFilters } from '../settings-store.js';
 
 const FILTER_FADE_FROM_OPACITY = 0.45;
 const FILTER_SLIDE_PX = 4;
@@ -25,11 +26,35 @@ function selectedAmount(select) {
   return select.value === 'all' ? null : Number(select.value);
 }
 
+/** @returns {{ portionSelect: HTMLSelectElement, coffeeSelect: HTMLSelectElement }} */
+function filterSelects() {
+  return { portionSelect: requireElement('#portion-filter'), coffeeSelect: requireElement('#coffee-filter') };
+}
+
+/** Selects `amount` in a filter when it is one of the options; otherwise leaves "any". @param {HTMLSelectElement} select @param {number | null} amount */
+function restoreSelection(select, amount) {
+  if (amount === null) return;
+  const option = Array.from(select.options).find(candidate => Number(candidate.value) === amount);
+  if (option) select.value = option.value;
+}
+
+/** Puts back the filters last chosen on this device and shows the matching recipes. */
+function restoreFilters() {
+  const saved = savedLibraryFilters();
+  const { portionSelect, coffeeSelect } = filterSelects();
+  restoreSelection(portionSelect, saved.water);
+  restoreSelection(coffeeSelect, saved.coffee);
+  if (portionSelect.value !== 'all' || coffeeSelect.value !== 'all') applyFilters();
+}
+
+function onFilterChange() {
+  applyFilters();
+  const { portionSelect, coffeeSelect } = filterSelects();
+  saveLibraryFilterChoice({ water: selectedAmount(portionSelect), coffee: selectedAmount(coffeeSelect) });
+}
+
 function applyFilters() {
-  /** @type {HTMLSelectElement} */
-  const portionSelect = requireElement('#portion-filter');
-  /** @type {HTMLSelectElement} */
-  const coffeeSelect = requireElement('#coffee-filter');
+  const { portionSelect, coffeeSelect } = filterSelects();
   const size = selectedAmount(portionSelect);
   const dose = selectedAmount(coffeeSelect);
   const matching = filterRecipes(appState.recipes, size, dose);
@@ -61,8 +86,9 @@ export function renderLibrary() {
   ].join(''), 'library');
   requireElement('#back').onclick = routes().home;
   requireElement('#create').onclick = () => routes().editor();
-  requireElement('#portion-filter').addEventListener('change', applyFilters);
-  requireElement('#coffee-filter').addEventListener('change', applyFilters);
+  requireElement('#portion-filter').addEventListener('change', onFilterChange);
+  requireElement('#coffee-filter').addEventListener('change', onFilterChange);
   wireRecipeButtons();
+  restoreFilters();
   wireNav();
 }
