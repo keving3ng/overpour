@@ -1,0 +1,252 @@
+// Drives the built app in a real browser through named flows and saves a screenshot of each flow at two viewport sizes.
+// Usage: `npm run e2e` (builds, serves `vite preview`, runs every flow) or `BASE_URL=https://overpour.keglab.dev npm run drive`.
+// Screen and control names are listed in docs/feature-map.md; tests/feature-map.test.js keeps the two in step.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from '@playwright/test';
+import { preview } from 'vite';
+
+const PREVIEW_PORT = 4173;
+const ARTIFACT_DIR = 'artifacts';
+const ACTION_TIMEOUT_MS = 5000;
+const VIEWPORTS = [
+  { name: '390x844', width: 390, height: 844 },
+  { name: '1280x800', width: 1280, height: 800 },
+];
+
+// Fake-clock timings, in milliseconds. The start countdown ticks every 700 ms and starts the timer on its third tick.
+const COUNTDOWN_SETTLE_MS = 2200;
+const RUNNING_SAMPLE_MS = 5000;
+const SECONDS_TO_MS = 1000;
+const CLOCK_START_MS = 60_000;
+const BREW_SECONDS = 210;
+
+const PORTION_FILTER = 'PORTION SIZE';
+const COFFEE_FILTER = 'COFFEE WEIGHT';
+const HOFFMANN_RECIPE = 'James Hoffmann V60';
+const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
+
+/** @param {import('@playwright/test').Page} page */
+async function openApp(page) {
+  await page.goto(process.env.BASE_URL ?? `http://127.0.0.1:${PREVIEW_PORT}/`);
+  await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} recipeName */
+async function openRecipeFromLibrary(page, recipeName) {
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.getByRole('button', { name: new RegExp(recipeName) }).click();
+  await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function startBrewScreen(page) {
+  await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+  await page.getByRole('button', { name: /Brew this recipe/ }).click();
+  await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertBrewControlsAreTheTimerControls(page) {
+  // POUR-3: a Start button over the ring and a Pause control; the old Back and Skip buttons are gone.
+  await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
+  assert.equal(await page.locator('#prev').count(), 0, 'the old Back button (#prev) must not exist');
+  assert.equal(await page.getByRole('button', { name: /^(Back|Skip|Previous|Next)/ }).count(), 0, 'no Back or Skip control on the brew screen');
+  assert.equal(await page.getByRole('button', { name: 'Resume timer' }).isDisabled(), true, 'the pause control is disabled before the brew starts');
+  assert.equal(await page.getByText('Tap Start to begin').count(), 1);
+}
+
+/** Saves an extra screenshot of the current screen, named after the flow, a label and the viewport. @typedef {(label: string) => Promise<void>} Snap */
+/** @type {Record<string, (page: import('@playwright/test').Page, snap: Snap) => Promise<void>>} */
+const FLOWS = {
+  async home(page) {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Open Tetsu Kasuya 4:6 recipe' }).waitFor();
+    await page.getByRole('button', { name: /All recipes/ }).waitFor();
+    await page.getByRole('button', { name: 'Home' }).waitFor();
+    await page.getByRole('button', { name: 'Library' }).waitFor();
+    assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 1);
+  },
+
+  async 'library-filter'(page) {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    assert.equal(await page.getByLabel(PORTION_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
+    assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
+    assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: '30 g' }).count(), 1);
+    await page.getByLabel(PORTION_FILTER).selectOption('500');
+    assert.equal(await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).count(), 1);
+    assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
+    assert.match((await page.locator('#library-count').textContent()) ?? '', /500 ML · 1/);
+    // Combining filters: 500 ml with 15 g of coffee matches nothing.
+    await page.getByLabel(COFFEE_FILTER).selectOption('15');
+    await page.getByText('No recipes match these filters.').waitFor();
+    await page.getByLabel(COFFEE_FILTER).selectOption('30');
+    assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
+    await page.getByLabel(PORTION_FILTER).selectOption('all');
+    await page.getByLabel(COFFEE_FILTER).selectOption('all');
+    assert.ok((await page.locator('#library-results .recipe-row').count()) > 1);
+  },
+
+  async detail(page) {
+    await openApp(page);
+    await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
+    await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
+    await page.getByRole('region', { name: 'Recipe measurements' }).waitFor();
+    await page.getByRole('button', { name: 'Make a copy' }).waitFor();
+    await page.getByRole('button', { name: '☆ Set as default' }).click();
+    await page.getByRole('button', { name: '★ Default recipe' }).waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+  },
+
+  async 'editor-create-validate-save-delete'(page, snap) {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('button', { name: /Create a recipe/ }).click();
+    await page.getByRole('heading', { name: 'New recipe' }).waitFor();
+    // Validation: saving an empty form shows the form error and creates nothing.
+    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await page.getByRole('alert').filter({ hasText: 'Add a name, brewer' }).waitFor();
+    await snap('validation-error');
+    await page.getByLabel('Recipe name').fill('Driver V60');
+    await page.getByLabel('Brewer').fill('V60');
+    await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
+    await page.getByLabel('Water (g)', { exact: true }).fill('250');
+    await page.getByLabel('Total brew time').fill('2:30');
+    const names = page.getByLabel('Step name');
+    const times = page.getByLabel('At elapsed time');
+    const targets = page.getByLabel('Target water (g)');
+    const notes = page.getByLabel('What to do');
+    await names.nth(0).fill('Bloom');
+    await times.nth(0).fill('0:00');
+    await targets.nth(0).fill('50');
+    await notes.nth(0).fill('Wet all the grounds.');
+    await names.nth(1).fill('Finish');
+    await times.nth(1).fill('1:00');
+    await targets.nth(1).fill('250');
+    await notes.nth(1).fill('Pour to 250g and let it drain.');
+    await page.getByRole('button', { name: /Add a step/ }).click();
+    assert.equal(await page.locator('.editor-step').count(), 3);
+    await page.getByRole('button', { name: 'Remove step 3' }).click();
+    assert.equal(await page.locator('.editor-step').count(), 2);
+    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await page.getByRole('heading', { name: 'Driver V60' }).waitFor();
+    await page.getByText('Recipe saved on this device.').waitFor();
+    await snap('saved');
+    // Edit it, then delete it.
+    await page.getByRole('button', { name: 'Edit recipe' }).click();
+    await page.getByRole('heading', { name: 'Edit recipe' }).waitFor();
+    await page.getByLabel('Brewer').fill('V60 02');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByText('V60 02').first().waitFor();
+    await page.getByRole('button', { name: 'Edit recipe' }).click();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Delete this recipe' }).click();
+    await page.getByText('Driver V60 deleted.').waitFor();
+    assert.equal(await page.getByRole('button', { name: /Driver V60/ }).count(), 0);
+  },
+
+  async 'brew-start-pause-reset'(page, snap) {
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await assertBrewControlsAreTheTimerControls(page);
+    await snap('unstarted');
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.getByText('GET READY').waitFor();
+    await snap('countdown');
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.getByText('Timer running').waitFor();
+    await page.clock.runFor(RUNNING_SAMPLE_MS);
+    assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[4-6]$/);
+    await snap('running');
+    await page.getByRole('button', { name: 'Pause timer' }).click();
+    await page.getByText('Timer paused').waitFor();
+    await page.getByRole('button', { name: 'Resume timer' }).waitFor();
+    await snap('paused');
+    await page.getByRole('button', { name: 'Restart brew' }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
+    await page.getByText('Tap Start to begin').waitFor();
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  },
+
+  async 'brew-finish'(page, snap) {
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+    await page.getByText('Brew complete').waitFor();
+    assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
+    await snap('complete');
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  },
+};
+
+/** @param {string} flowName @param {{ name: string, width: number, height: number }} viewport @param {import('@playwright/test').Browser} browser */
+async function runFlow(flowName, viewport, browser) {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  });
+  context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  const page = await context.newPage();
+  try {
+    const flow = FLOWS[flowName];
+    assert.ok(flow, `Unknown flow ${flowName}`);
+    /** @type {Snap} */
+    const snap = async label => {
+      await page.screenshot({ path: path.join(ARTIFACT_DIR, `${flowName}-${label}-${viewport.name}.png`) });
+    };
+    await flow(page, snap);
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, `${flowName}-${viewport.name}.png`) });
+  } finally {
+    await context.close();
+  }
+}
+
+/** @returns {Promise<{ close: () => Promise<void> } | null>} */
+async function startPreviewUnlessBaseUrlIsSet() {
+  if (process.env.BASE_URL) return null;
+  return preview({ preview: { port: PREVIEW_PORT, strictPort: true, host: '127.0.0.1' } });
+}
+
+async function main() {
+  fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
+  const requested = process.argv.slice(2);
+  const flowNames = requested.length > 0 ? requested : Object.keys(FLOWS);
+  const server = await startPreviewUnlessBaseUrlIsSet();
+  const browser = await chromium.launch();
+  const failures = [];
+  try {
+    for (const flowName of flowNames) {
+      for (const viewport of VIEWPORTS) {
+        try {
+          await runFlow(flowName, viewport, browser);
+          console.log(`PASS ${flowName} ${viewport.name}`);
+        } catch (error) {
+          failures.push(`${flowName} ${viewport.name}`);
+          console.error(`FAIL ${flowName} ${viewport.name}\n${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+    if (server) await server.close();
+  }
+  if (failures.length > 0) {
+    console.error(`${failures.length} flow run(s) failed: ${failures.join(', ')}`);
+    process.exitCode = 1;
+  }
+}
+
+await main();
