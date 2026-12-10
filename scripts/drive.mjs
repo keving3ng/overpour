@@ -70,7 +70,7 @@ const FLOWS = {
     assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 1);
   },
 
-  async 'library-filter'(page) {
+  async 'library-filter'(page, snap) {
     await openApp(page);
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
@@ -88,9 +88,24 @@ const FLOWS = {
     await page.getByText('No recipes match these filters.').waitFor();
     await page.getByLabel(COFFEE_FILTER).selectOption('30');
     assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
+    // POUR-42: the filters survive opening a recipe and coming back, and a reload.
+    await snap('filtered');
+    await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    assert.equal(await page.getByLabel(PORTION_FILTER).inputValue(), '500');
+    assert.equal(await page.getByLabel(COFFEE_FILTER).inputValue(), '30');
+    assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
+    await page.reload();
+    await page.getByRole('button', { name: 'Library' }).click();
+    assert.equal(await page.getByLabel(PORTION_FILTER).inputValue(), '500');
+    assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
     await page.getByLabel(PORTION_FILTER).selectOption('all');
     await page.getByLabel(COFFEE_FILTER).selectOption('all');
     assert.ok((await page.locator('#library-results .recipe-row').count()) > 1);
+    await page.reload();
+    await page.getByRole('button', { name: 'Library' }).click();
+    assert.equal(await page.getByLabel(PORTION_FILTER).inputValue(), 'all', 'choosing Any amount clears the saved filter');
   },
 
   async detail(page) {

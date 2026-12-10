@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
-import { saveSoundCues, soundCuesEnabled } from '../src/settings-store.js';
+import { saveLibraryFilterChoice, savedLibraryFilters, saveSoundCues, soundCuesEnabled } from '../src/settings-store.js';
 
 const SOUND_KEY = 'overpour.sound.v1';
 
@@ -37,4 +37,14 @@ test('POUR-41 a junk saved value or unreadable storage means sound stays off, an
   storage.broken = true;
   assert.equal(soundCuesEnabled(), false);
   assert.equal(saveSoundCues(true), false);
+});
+
+test('POUR-42 library filters are remembered, and unreadable storage means no filters', () => {
+  const storage = installStorage({});
+  assert.deepEqual(savedLibraryFilters(), { water: null, coffee: null });
+  assert.equal(saveLibraryFilterChoice({ water: 500, coffee: null }), true);
+  assert.deepEqual(savedLibraryFilters(), { water: 500, coffee: null });
+  storage.broken = true;
+  assert.deepEqual(savedLibraryFilters(), { water: null, coffee: null });
+  assert.equal(saveLibraryFilterChoice({ water: 250, coffee: 15 }), false);
 });
