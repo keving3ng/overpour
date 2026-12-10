@@ -28,3 +28,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 - Screens live in `src/views/` and reach each other only through `views/routes.js`. Lint fails if a domain module imports from `src/views/` or uses `document`, `window` or a timer.
 - All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
 - Name numbers (durations, limits) as constants; lint rejects magic numbers and lines over 160 characters.
+
+## Post-release smoke check
+
+After `keg deploy`, run `npm run smoke -- https://overpour.keglab.dev` from a checkout of the released commit and paste its output into the ticket Proof. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live.
