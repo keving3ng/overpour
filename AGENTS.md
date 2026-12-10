@@ -31,4 +31,6 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 
 ## Post-release smoke check
 
+`npm run homelab:deploy` runs it automatically after `keg deploy` and exits non-zero if it fails (a failed check means the release is not healthy: keep the ticket in progress). Paste the evidence block and the `RESULT` line into the ticket's `record_delivery` evidence. To run it by hand:
+
 After `keg deploy`, run `npm run smoke -- https://overpour.keglab.dev` from a checkout of the released commit and paste its output into the ticket Proof. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live.

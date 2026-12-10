@@ -4,7 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { formatEvidence, runSmoke } from '../scripts/smoke.mjs';
+import { formatEvidence, parseArgs, runSmoke } from '../scripts/smoke.mjs';
 
 const SHA = 'a'.repeat(40);
 const ASSET = '/assets/index-TEST.js';
@@ -84,4 +84,18 @@ test('a failing brew flow fails the run and the evidence says FAIL', async () =>
   const { url, outcome } = await smoke({}, failingFlows);
   assert.equal(outcome.ok, false);
   assert.match(formatEvidence(url, outcome), /RESULT: FAIL/);
+});
+
+test('homelab:deploy runs the smoke check after keg deploy, and the chain stops on its failure', () => {
+  const { scripts } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const steps = scripts['homelab:deploy'].split(' && ');
+  assert.ok(steps.findIndex(step => step.includes('keg deploy')) < steps.indexOf('npm run homelab:smoke'), 'smoke must come after keg deploy');
+  assert.equal(steps.at(-1), 'npm run homelab:smoke', 'smoke must be the last step so its exit code is the deploy exit code');
+});
+
+test('arguments: the url alone, and the url with --sha in either order', () => {
+  assert.deepEqual(parseArgs(['https://x.test']), { url: 'https://x.test', sha: undefined });
+  assert.deepEqual(parseArgs(['https://x.test', '--sha', 'abc']), { url: 'https://x.test', sha: 'abc' });
+  assert.deepEqual(parseArgs(['--sha', 'abc', 'https://x.test']), { url: 'https://x.test', sha: 'abc' });
+  assert.throws(() => parseArgs([]), /Usage/);
 });
