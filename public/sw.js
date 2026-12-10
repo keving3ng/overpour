@@ -15,7 +15,10 @@ worker.addEventListener('install', event => {
       try {
         const response = await fetch(asset, { cache: 'reload' });
         if (response.ok) await cache.put(asset, response);
-      } catch { /* A failed optional asset can be fetched on the next online visit. */ }
+      } catch (error) {
+        // Optional asset: it is fetched on the next online visit, so log and keep installing.
+        console.warn(`Could not precache ${asset}`, error);
+      }
     }
     await worker.skipWaiting();
   })());

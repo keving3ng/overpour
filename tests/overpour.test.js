@@ -7,9 +7,12 @@ import vm from 'node:vm';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAIN_JS_PATH = path.resolve(__dirname, '../src/main.js');
+const STORAGE_JS_PATH = path.resolve(__dirname, '../src/storage.js');
+const LEGACY_BREW_KEY = 'overpour.brew.v1';
 
-function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_000 } = {}) {
+function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_000, legacyBrew = null, storageFails = false } = {}) {
   let currentNow = now;
+  let storageUnavailable = storageFails;
   const intervals = new Map();
   let nextIntervalId = 1;
 
@@ -19,6 +22,10 @@ function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_00
   }
   if (preferred !== null) {
     storage.set('overpour.preferred.v1', JSON.stringify(preferred));
+  }
+
+  if (legacyBrew !== null) {
+    storage.set(LEGACY_BREW_KEY, JSON.stringify(legacyBrew));
   }
 
   let appHtml = '';
@@ -157,9 +164,18 @@ function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_00
     Date: { now: () => currentNow },
     globalThis: { crypto: { randomUUID: () => 'test-uuid-1' } },
     localStorage: {
-      getItem: key => (storage.has(key) ? storage.get(key) : null),
-      setItem: (key, val) => storage.set(key, String(val)),
-      removeItem: key => storage.delete(key),
+      getItem: key => {
+        if (storageUnavailable) throw new Error('storage unavailable');
+        return storage.has(key) ? storage.get(key) : null;
+      },
+      setItem: (key, val) => {
+        if (storageUnavailable) throw new Error('storage unavailable');
+        storage.set(key, String(val));
+      },
+      removeItem: key => {
+        if (storageUnavailable) throw new Error('storage unavailable');
+        storage.delete(key);
+      },
     },
     setInterval: fn => {
       const id = nextIntervalId++;
@@ -196,12 +212,16 @@ function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_00
     },
   };
 
+  // The sandbox runs one classic script, so the storage module is inlined ahead of main.js with its import and export keywords removed.
+  const storageCode = fs.readFileSync(STORAGE_JS_PATH, 'utf8').replace(/^export\s+/gm, '');
   const rawCode = fs.readFileSync(MAIN_JS_PATH, 'utf8');
   const transformed = rawCode
     .replace(/^import\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/storage\.js['"];?\s*$/gm, '')
     .replace(/export\s*\{[\s\S]*?\};?\s*$/, '');
 
-  const instrumented = `${transformed}
+  const instrumented = `${storageCode}
+${transformed}
 globalThis.__exports = {
   builtInRecipes,
   parseTime,
@@ -257,6 +277,9 @@ globalThis.__exports = {
     },
     advanceTime: seconds => {
       currentNow += seconds * 1000;
+    },
+    setStorageUnavailable: flag => {
+      storageUnavailable = flag;
     },
   };
 }
@@ -543,4 +566,55 @@ test('POUR-25 recipe detail credits and links its published source', () => {
 
   h.actions.selectRecipe('daily');
   assert.doesNotMatch(h.getHtml(), />SOURCE</);
+});
+
+test('POUR-17 brew progress is never written to storage and the legacy brew key is removed on load', () => {
+  const h = createHarness({ legacyBrew: { recipeId: 'daily', activeStep: 2, elapsed: 90, running: false, savedAt: 1 } });
+  assert.equal(h.storage.has(LEGACY_BREW_KEY), false);
+
+  h.actions.selectRecipe('daily');
+  h.actions.beginBrew();
+  h.click('#timer-start');
+  [...h.intervals.values()].forEach(fn => fn());
+  [...h.intervals.values()].forEach(fn => fn());
+  [...h.intervals.values()].forEach(fn => fn());
+  h.advanceTime(5);
+  h.actions.tickBrew();
+  h.click('#pause');
+  h.click('#reset');
+  h.click('#exit-brew');
+
+  assert.equal(h.storage.has(LEGACY_BREW_KEY), false);
+  assert.deepEqual([...h.storage.keys()].sort(), ['overpour.preferred.v1', 'overpour.recipes.v1']);
+});
+
+test('POUR-17 unreadable storage on load tells the user and the built-in recipes still work', () => {
+  const h = createHarness({ storageFails: true });
+  assert.match(h.getHtml(), /role="status">Could not read saved recipes on this device/);
+  assert.equal(h.getState().customRecipes.length, 0);
+  assert.equal(h.getState().recipes.length, h.builtInRecipes.length);
+});
+
+test('POUR-17 a failed default-recipe save tells the user and keeps the old default', () => {
+  const h = createHarness();
+  h.actions.selectRecipe('clean');
+  h.setStorageUnavailable(true);
+  h.click('#favorite');
+  assert.match(h.getHtml(), /role="status">Could not save default recipe\./);
+  assert.equal(JSON.parse(h.storage.get('overpour.preferred.v1')), 'daily');
+});
+
+test('POUR-17 a failed recipe save keeps the previous list and shows the storage error', () => {
+  const h = createHarness({ storedRecipes: [] });
+  h.actions.library();
+  h.click('#create');
+  h.setStorageUnavailable(true);
+  const form = {
+    name: 'Fails V60', brewer: 'V60', coffee: '18', water: '300', time: '3:00', description: '', prep: '',
+    stepTitle: ['Bloom', 'Pour'], stepAt: ['0:00', '0:45'], stepTarget: ['50', '300'], stepNote: ['Wet', 'Pour'],
+  };
+  h.actions.saveRecipe({ preventDefault() {}, currentTarget: { data: form } }, null);
+  assert.equal(h.getState().customRecipes.length, 0);
+  assert.equal(h.storage.get('overpour.recipes.v1'), '[]');
+  assert.match(h.getFieldValue('#form-error:text'), /Could not save recipes on this device/);
 });
