@@ -480,9 +480,10 @@ test('library portion filter derives sorted positive water amounts and filters r
   const h = createHarness();
   h.actions.library();
 
-  const html = h.getHtml();
+  const portionSelect = /<select id="portion-filter">([\s\S]*?)<\/select>/.exec(h.getHtml());
+  assert.ok(portionSelect, 'portion filter select is rendered');
   // Built-in water amounts: 250, 300, 320, 500, 750, 1000
-  const options = [...html.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(m => ({
+  const options = [...portionSelect[1].matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(m => ({
     value: m[1],
     label: m[2],
   }));
@@ -510,4 +511,27 @@ test('library portion filter derives sorted positive water amounts and filters r
   h.setSelectValue('#portion-filter', 'all');
   assert.equal(h.getFieldValue('#library-count:text'), 'ALL RECIPES · 7');
   assert.equal(h.getFieldValue('#empty-filter:hidden'), true);
+});
+
+test('POUR-11 library coffee weight filter lists doses, filters alone and combines with portion size', () => {
+  const h = createHarness();
+  h.actions.library();
+
+  const coffeeSelect = /<select id="coffee-filter">([\s\S]*?)<\/select>/.exec(h.getHtml());
+  assert.ok(coffeeSelect, 'coffee filter select is rendered');
+  const options = [...coffeeSelect[1].matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(options, [['all', 'Any amount'], ['15', '15 g'], ['20', '20 g'], ['30', '30 g'], ['45', '45 g'], ['60', '60 g']]);
+
+  const cases = [
+    { water: 'all', coffee: '20', count: '20 G · 2', emptyHidden: true },
+    { water: '250', coffee: '15', count: '250 ML · 15 G · 2', emptyHidden: true },
+    { water: '300', coffee: '15', count: '300 ML · 15 G · 0', emptyHidden: false },
+    { water: 'all', coffee: 'all', count: 'ALL RECIPES · 7', emptyHidden: true },
+  ];
+  for (const { water, coffee, count, emptyHidden } of cases) {
+    h.setSelectValue('#portion-filter', water);
+    h.setSelectValue('#coffee-filter', coffee);
+    assert.equal(h.getFieldValue('#library-count:text'), count);
+    assert.equal(h.getFieldValue('#empty-filter:hidden'), emptyHidden);
+  }
 });

@@ -283,23 +283,38 @@ function recipeRow(recipe, index = recipes.indexOf(recipe)) {
   return `<button class="recipe-row" data-open="${esc(recipe.id)}"><span class="number">${String(index + 1).padStart(2, '0')}</span><span class="row-main"><strong>${esc(recipe.name)}</strong><small>${esc(recipe.brewer)} · ${ratio(recipe)}${recipe.builtIn ? '' : ' · CUSTOM'}</small></span><span class="row-time">${esc(recipe.time)}</span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 
+/** @param {Array<number | string>} values @returns {number[]} */
+function sortedPositiveUnique(values) {
+  return [...new Set(values.map(Number).filter(value => Number.isFinite(value) && value > 0))].sort((a, b) => a - b);
+}
+
+/** @param {Recipe[]} list @param {number | null} water @param {number | null} coffee @returns {Recipe[]} */
+function filterRecipes(list, water, coffee) {
+  return list.filter(recipe => (water === null || Number(recipe.water) === water) && (coffee === null || Number(recipe.coffee) === coffee));
+}
+
 function library() {
-  const portionSizes = [...new Set(recipes.map(recipe => Number(recipe.water)).filter(value => Number.isFinite(value) && value > 0))].sort((a, b) => a - b);
+  const portionSizes = sortedPositiveUnique(recipes.map(recipe => recipe.water));
+  const coffeeDoses = sortedPositiveUnique(recipes.map(recipe => recipe.coffee));
   shell(`<header class="page-header"><button class="icon-button" id="back" aria-label="Back">←</button><div><h1>Library</h1></div><span></span></header>
     <p class="page-intro">Recipes save on this device and work offline.</p>
     <button class="primary-button create-recipe" id="create">＋ Create a recipe</button>
-    <section class="library-filters" aria-label="Filter recipes"><label for="portion-filter">PORTION SIZE</label><select id="portion-filter"><option value="all">Any amount</option>${portionSizes.map(size => `<option value="${size}">${size} ml</option>`).join('')}</select></section>
-    <section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p><div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div><p class="empty-filter" id="empty-filter" hidden>No recipes for this portion size.</p></section>
+    <section class="library-filters" aria-label="Filter recipes"><div class="filter-field"><label for="portion-filter">PORTION SIZE</label><select id="portion-filter"><option value="all">Any amount</option>${portionSizes.map(size => `<option value="${size}">${size} ml</option>`).join('')}</select></div><div class="filter-field"><label for="coffee-filter">COFFEE WEIGHT</label><select id="coffee-filter"><option value="all">Any amount</option>${coffeeDoses.map(dose => `<option value="${dose}">${dose} g</option>`).join('')}</select></div></section>
+    <section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p><div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div><p class="empty-filter" id="empty-filter" hidden>No recipes match these filters.</p></section>
     ${noticeMarkup()}${nav('library')}`, 'library');
   requireElement('#back').onclick = home;
   requireElement('#create').onclick = () => recipeEditor();
   /** @type {HTMLSelectElement} */
   const filter = requireElement('#portion-filter');
+  /** @type {HTMLSelectElement} */
+  const coffeeFilter = requireElement('#coffee-filter');
   const applyFilter = () => {
     const size = filter.value === 'all' ? null : Number(filter.value);
-    const matching = size === null ? recipes : recipes.filter(recipe => Number(recipe.water) === size);
+    const dose = coffeeFilter.value === 'all' ? null : Number(coffeeFilter.value);
+    const matching = filterRecipes(recipes, size, dose);
     const results = requireElement('#library-results');
-    requireElement('#library-count').textContent = `${size === null ? 'ALL RECIPES' : `${size} ML`} · ${matching.length}`;
+    const activeLabels = [size === null ? '' : `${size} ML`, dose === null ? '' : `${dose} G`].filter(Boolean);
+    requireElement('#library-count').textContent = `${activeLabels.length ? activeLabels.join(' · ') : 'ALL RECIPES'} · ${matching.length}`;
     results.innerHTML = matching.map(recipeRow).join('');
     requireElement('#empty-filter').hidden = matching.length > 0;
     queryAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open ?? '')));
@@ -308,6 +323,7 @@ function library() {
     }
   };
   filter.addEventListener('change', applyFilter);
+  coffeeFilter.addEventListener('change', applyFilter);
   queryAll('#library-results [data-open]').forEach(button => button.addEventListener('click', () => selectRecipe(button.dataset.open ?? '')));
   wireNav();
 }
