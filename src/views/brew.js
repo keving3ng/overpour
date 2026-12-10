@@ -9,6 +9,7 @@ import { esc, optionalElement, requireElement } from './dom.js';
 import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUpIn } from './motion.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { syncWakeLock } from './wake-lock.js';
 
 /** @typedef {import('../types.js').BrewState} BrewState */
 /** @typedef {import('../types.js').Recipe} Recipe */
@@ -164,6 +165,7 @@ function renderBrew(animateStep = false) {
     appState.brew = rebaseRun(brew, Date.now());
     appState.intervals.startTicking(tickBrew);
   }
+  syncWakeLock();
 }
 
 export function beginBrew() {
@@ -206,6 +208,7 @@ function exitBrew() {
   appState.intervals.stopCountdown();
   appState.brew = leaveBrew(appState.brew, appState.currentRecipe, Date.now());
   appState.intervals.stopTicking();
+  syncWakeLock();
   routes().detail();
 }
 
@@ -247,4 +250,5 @@ export function handleVisibilityChange() {
   if (document.visibilityState === 'hidden' && appState.brew.running) {
     appState.brew = syncElapsed(appState.brew, appState.currentRecipe, Date.now());
   }
+  if (document.visibilityState === 'visible' && appState.page === 'brew') syncWakeLock();
 }

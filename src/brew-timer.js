@@ -55,6 +55,11 @@ export function canStartCountdown(state) {
   return !state.running && state.startCountdown === null && state.elapsed === 0;
 }
 
+/** The screen should stay on while the start countdown or the timer is running. @param {BrewState} state @returns {boolean} */
+export function shouldHoldWakeLock(state) {
+  return state.running || state.startCountdown !== null;
+}
+
 /** @param {BrewState} state @returns {BrewState} */
 export function beginCountdown(state) {
   return { ...state, startCountdown: START_COUNTDOWN_SECONDS };
