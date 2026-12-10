@@ -27,6 +27,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Brew this recipe`
 - Button `☆ Set as default`, which becomes `★ Default recipe`
 - Button `Back`
+- Source credit link `@dailycafeclub` on recipes published by someone else (Chad Wong V60); recipes without a source show none
 
 ## Editor (flow: `editor-create-validate-save-delete`)
 
@@ -47,6 +48,8 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Restart brew`
 - Button `Return to recipe`
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
+
+- Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
 
 ## Finish (flow: `brew-finish`)
 

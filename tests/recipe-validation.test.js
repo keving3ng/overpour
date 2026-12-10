@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  FORM_ERROR_RECIPE_FIELDS, FORM_ERROR_STEP_FIELDS, FORM_ERROR_STEP_TIMES, FORM_ERROR_WATER_TARGETS,
+  fmt, isValidStoredRecipe, parseTime, ratio, validateRecipeForm,
+} from '../src/recipe-validation.js';
+
+const VALID_FORM = {
+  name: 'Test V60', brewer: 'V60', coffee: 18, water: 300, time: '3:00', description: 'Sweet and clean', prep: ['Rinse filter', '93C water'],
+  stepTitles: ['Bloom', 'Main Pour', 'Drawdown'], stepTimes: ['0:00', '0:45', '1:45'], stepTargets: [50, 300, 300],
+  stepNotes: ['Swirl gently', 'Pour in circles', 'Let drain'],
+};
+
+test('times parse and format as m:ss, and ratios print to one decimal without a trailing .0', () => {
+  const parses = [['3:30', 210], ['0:45', 45], [' 12:05 ', 725], ['3:65', NaN], ['3:5', NaN], ['invalid', NaN], ['', NaN]];
+  for (const [text, seconds] of parses) assert.equal(parseTime(text), seconds, text);
+  assert.equal(fmt(210), '3:30');
+  assert.equal(fmt(45), '0:45');
+  assert.equal(fmt(0), '0:00');
+  assert.equal(ratio({ coffee: 20, water: 300 }), '1:15');
+  assert.equal(ratio({ coffee: 15, water: 250 }), '1:16.7');
+});
+
+test('a valid form returns the cleaned recipe fields with steps in seconds', () => {
+  const result = validateRecipeForm(VALID_FORM);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.ok && result.value.steps, [
+    { title: 'Bloom', at: 0, note: 'Swirl gently', target: 50 },
+    { title: 'Main Pour', at: 45, note: 'Pour in circles', target: 300 },
+    { title: 'Drawdown', at: 105, note: 'Let drain', target: 300 },
+  ]);
+  assert.deepEqual(result.ok && result.value.prep, ['Rinse filter', '93C water']);
+});
+
+test('the form is rejected with the message to show when a field, step, time or water target is wrong', () => {
+  const rejected = [
+    ['blank name', { name: '' }, FORM_ERROR_RECIPE_FIELDS],
+    ['blank brewer', { brewer: '' }, FORM_ERROR_RECIPE_FIELDS],
+    ['zero coffee', { coffee: 0 }, FORM_ERROR_RECIPE_FIELDS],
+    ['non-numeric water', { water: NaN }, FORM_ERROR_RECIPE_FIELDS],
+    ['total time under 0:30', { time: '0:29' }, FORM_ERROR_RECIPE_FIELDS],
+    ['no steps', { stepTitles: [], stepTimes: [], stepTargets: [], stepNotes: [] }, FORM_ERROR_STEP_FIELDS],
+    ['more than 8 steps', manySteps(9), FORM_ERROR_STEP_FIELDS],
+    ['blank step note', { stepNotes: ['Swirl gently', '', 'Let drain'] }, FORM_ERROR_STEP_FIELDS],
+    ['step target above the recipe water', { stepTargets: [50, 400, 400] }, FORM_ERROR_STEP_FIELDS],
+    ['unparseable step time', { stepTimes: ['0:00', 'soon', '1:45'] }, FORM_ERROR_STEP_FIELDS],
+    ['step times that do not increase', { stepTimes: ['0:00', '0:45', '0:45'] }, FORM_ERROR_STEP_TIMES],
+    ['step after the total time', { stepTimes: ['0:00', '0:45', '3:01'] }, FORM_ERROR_STEP_TIMES],
+    ['water targets that fall', { stepTargets: [50, 300, 250] }, FORM_ERROR_WATER_TARGETS],
+    ['last target short of the full water', { stepTargets: [50, 200, 250] }, FORM_ERROR_WATER_TARGETS],
+  ];
+  for (const [label, change, message] of rejected) {
+    assert.deepEqual(validateRecipeForm({ ...VALID_FORM, ...change }), { ok: false, message }, label);
+  }
+});
+
+test('eight steps, the most a recipe may have, are accepted', () => {
+  assert.equal(validateRecipeForm({ ...VALID_FORM, ...manySteps(8) }).ok, true);
+});
+
+test('stored recipes from older versions are accepted only when every required field is well formed', () => {
+  const stored = { id: 'a', name: 'A', brewer: 'B', coffee: 15, water: 250, time: '2:30', steps: [{ title: 'Bloom', at: 0, note: 'Wet', target: 250 }] };
+  assert.equal(isValidStoredRecipe(stored), true);
+  const invalid = [
+    null, 'text', { ...stored, id: 7 }, { ...stored, coffee: 0 }, { ...stored, time: 'long' }, { ...stored, steps: [] },
+    { ...stored, steps: [{ title: 'Bloom', at: 'soon', note: 'Wet', target: 250 }] }, { ...stored, prep: [1] }, { ...stored, description: 5 },
+  ];
+  for (const recipe of invalid) assert.equal(isValidStoredRecipe(recipe), false, JSON.stringify(recipe));
+});
+
+/** A form with `count` evenly spaced steps whose targets rise to the full water amount. */
+function manySteps(count) {
+  const indexes = [...Array(count).keys()];
+  return {
+    stepTitles: indexes.map(index => `Step ${index + 1}`),
+    stepTimes: indexes.map(index => `0:${String(index * 5).padStart(2, '0')}`),
+    stepTargets: indexes.map(index => (index === count - 1 ? 300 : 30 + index)),
+    stepNotes: indexes.map(() => 'Pour'),
+  };
+}

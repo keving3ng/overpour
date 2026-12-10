@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import test, { mock } from 'node:test';
+import {
+  COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown,
+  elapsedAt, leaveBrew, rebaseRun, stepIndexAtElapsed, syncElapsed, tick, toggleRun, visibleStepIndex,
+} from '../src/brew-timer.js';
+import { builtInRecipes } from '../src/recipes.js';
+
+const START = 1_000_000;
+const MS = 1000;
+// Tetsu Kasuya 4:6: steps at 0, 45, 90, 130, 160 and 210 s (the last is the drawdown), 210 s in all.
+const recipe = builtInRecipes[0];
+if (!recipe) throw new Error('The first built-in recipe is missing');
+
+/** A brew that started running at START. */
+function runningBrew() {
+  return toggleRun(createBrewState(), recipe, START).state;
+}
+
+test('each step starts exactly at its time, and the last step holds to the end', () => {
+  const boundaries = [[0, 0], [44.9, 0], [45, 1], [89, 1], [90, 2], [129.9, 2], [130, 3], [160, 4], [209, 4], [210, 5], [9999, 5]];
+  for (const [seconds, step] of boundaries) assert.equal(stepIndexAtElapsed(recipe, seconds), step, `${seconds} s`);
+});
+
+test('the next step is previewed during the 10 s before it starts, only while running', () => {
+  const at = elapsed => ({ ...createBrewState(), running: true, elapsed });
+  assert.equal(visibleStepIndex(at(34), recipe), 0);
+  assert.equal(visibleStepIndex(at(35), recipe), 1);
+  assert.equal(visibleStepIndex({ ...at(36), running: false }, recipe), 0);
+  assert.equal(visibleStepIndex({ ...at(205), activeStep: 4 }, recipe), 5);
+  assert.equal(visibleStepIndex({ ...at(215), activeStep: 5 }, recipe), 5);
+});
+
+test('a brew starts after the 3-2-1 countdown, advances through steps, pauses, resumes and finishes at the recipe time', () => {
+  let state = createBrewState();
+  assert.equal(canStartCountdown(state), true);
+  state = beginCountdown(state);
+  assert.equal(state.startCountdown, 3);
+  assert.equal(canStartCountdown(state), false);
+  state = decrementCountdown(decrementCountdown(state));
+  assert.equal(state.startCountdown, 1);
+
+  const started = toggleRun(state, recipe, START);
+  assert.equal(started.state.running, true);
+  assert.equal(started.state.startCountdown, null);
+
+  const preview = tick(started.state, recipe, START + 36 * MS);
+  assert.equal(preview.state.activeStep, 0);
+  assert.equal(visibleStepIndex(preview.state, recipe), 1);
+
+  const stepOne = tick(preview.state, recipe, START + 45 * MS);
+  assert.deepEqual([stepOne.state.activeStep, stepOne.stepChanged], [1, true]);
+
+  const paused = toggleRun(stepOne.state, recipe, START + 50 * MS);
+  assert.deepEqual([paused.state.running, paused.state.elapsed], [false, 50]);
+  assert.equal(canStartCountdown(paused.state), false);
+
+  const resumed = toggleRun(paused.state, recipe, START + 60 * MS);
+  const finished = tick(resumed.state, recipe, START + 60 * MS + 500 * MS);
+  assert.deepEqual([finished.state.running, finished.state.elapsed, finished.state.activeStep], [false, 210, 5]);
+});
+
+test('elapsed time comes from the clock while running, capped at the recipe time, and is frozen otherwise', () => {
+  const running = runningBrew();
+  assert.equal(elapsedAt(running, recipe, START + 12 * MS), 12);
+  assert.equal(elapsedAt(running, recipe, START + 9999 * MS), 210);
+  assert.equal(elapsedAt({ ...running, running: false, elapsed: 7 }, recipe, START + 99 * MS), 7);
+  // Re-basing (as the page does when hidden) keeps the same elapsed time but restarts the clock from now.
+  const rebased = syncElapsed(running, recipe, START + 20 * MS);
+  assert.deepEqual([rebased.elapsed, rebased.runBase, rebased.runStartedAt], [20, 20, START + 20 * MS]);
+  assert.equal(elapsedAt(rebaseRun(rebased, START + 30 * MS), recipe, START + 35 * MS), 25);
+});
+
+test('POUR-3 leaving the brew during the 3-2-1 countdown cancels it, so no start can follow', () => {
+  const counting = decrementCountdown(beginCountdown(createBrewState()));
+  const left = leaveBrew(counting, recipe, START);
+  assert.equal(left.startCountdown, null);
+  assert.equal(left.running, false);
+  assert.equal(left.elapsed, 0);
+  assert.equal(cancelStartCountdown(counting).startCountdown, null);
+  // Leaving mid-brew freezes the elapsed time instead.
+  assert.deepEqual([leaveBrew(runningBrew(), recipe, START + 20 * MS).elapsed, leaveBrew(runningBrew(), recipe, START).running], [20, false]);
+});
+
+test('POUR-3 stopping the intervals during the countdown means its callback never fires again', () => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  try {
+    const intervals = createBrewIntervals();
+    let steps = 0;
+    intervals.startCountdown(() => { steps += 1; });
+    mock.timers.tick(COUNTDOWN_STEP_MS * 2);
+    assert.equal(steps, 2);
+    intervals.stopAll();
+    mock.timers.tick(COUNTDOWN_STEP_MS * 10);
+    assert.equal(steps, 2);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('starting the countdown or the tick again replaces the running interval instead of adding a second one', () => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  try {
+    const intervals = createBrewIntervals();
+    let ticks = 0;
+    intervals.startTicking(() => { ticks += 1; });
+    intervals.startTicking(() => { ticks += 1; });
+    mock.timers.tick(TICK_MS * 4);
+    assert.equal(ticks, 4);
+    intervals.stopTicking();
+    mock.timers.tick(TICK_MS * 4);
+    assert.equal(ticks, 4);
+  } finally {
+    mock.timers.reset();
+  }
+});

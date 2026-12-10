@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import test, { afterEach, beforeEach } from 'node:test';
+import { appState } from '../src/app-state.js';
+import { loadSavedRecipes, persistRecipes, preferredRecipeId, savePreferredRecipeId } from '../src/recipe-store.js';
+import { builtInRecipes, DEFAULT_RECIPE_ID } from '../src/recipes.js';
+
+const RECIPES_KEY = 'overpour.recipes.v1';
+const PREFERRED_KEY = 'overpour.preferred.v1';
+const LEGACY_BREW_KEY = 'overpour.brew.v1';
+const CUSTOM_RECIPE = {
+  id: 'custom-1', name: 'Mine', brewer: 'V60', coffee: 15, water: 250, time: '2:30', steps: [{ title: 'Pour', at: 0, note: 'Pour', target: 250 }],
+};
+
+/** Installs a stand-in for the browser's localStorage whose every call throws once `broken` is set. */
+function installStorage(initial) {
+  const values = new Map(Object.entries(initial));
+  const failIfBroken = () => {
+    if (storage.broken) throw new Error('storage unavailable');
+  };
+  const storage = {
+    values,
+    broken: false,
+    getItem(key) { failIfBroken(); return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { failIfBroken(); values.set(key, String(value)); },
+    removeItem(key) { failIfBroken(); values.delete(key); },
+  };
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true });
+  return storage;
+}
+
+beforeEach(() => {
+  appState.customRecipes = [];
+  appState.recipes = [...builtInRecipes];
+  appState.notice = '';
+});
+
+afterEach(() => {
+  delete globalThis.localStorage;
+});
+
+test('saved recipes load, invalid ones are dropped, and the old saved-brew key is removed on load', () => {
+  const storage = installStorage({
+    [RECIPES_KEY]: JSON.stringify([CUSTOM_RECIPE, { id: 'broken' }]),
+    [LEGACY_BREW_KEY]: JSON.stringify({ recipeId: 'daily', elapsed: 90 }),
+  });
+  loadSavedRecipes();
+  assert.deepEqual(appState.customRecipes.map(recipe => recipe.id), ['custom-1']);
+  assert.equal(appState.recipes.at(-1)?.id, 'custom-1');
+  assert.equal(appState.recipes.at(-1)?.builtIn, false);
+  assert.equal(appState.notice, '');
+  assert.equal(storage.values.has(LEGACY_BREW_KEY), false);
+});
+
+test('POUR-17 unreadable storage on load tells the user and the built-in recipes still work', () => {
+  const storage = installStorage({});
+  storage.broken = true;
+  loadSavedRecipes();
+  assert.match(appState.notice, /^Could not read saved recipes on this device/);
+  assert.equal(appState.customRecipes.length, 0);
+  assert.equal(appState.recipes.length, builtInRecipes.length);
+});
+
+test('POUR-17 a failed recipe save reports failure and leaves the recipe list as it was', () => {
+  const storage = installStorage({ [RECIPES_KEY]: '[]' });
+  appState.customRecipes = [CUSTOM_RECIPE];
+  storage.broken = true;
+  assert.equal(persistRecipes(), false);
+  assert.equal(appState.recipes.length, builtInRecipes.length);
+  storage.broken = false;
+  assert.equal(persistRecipes(), true);
+  assert.equal(appState.recipes.length, builtInRecipes.length + 1);
+  assert.equal(JSON.parse(storage.values.get(RECIPES_KEY) ?? '[]').length, 1);
+});
+
+test('POUR-17 the default recipe falls back to the built-in one and tells the user when storage is unreadable', () => {
+  const storage = installStorage({ [PREFERRED_KEY]: JSON.stringify('clean') });
+  assert.equal(preferredRecipeId(), 'clean');
+  assert.equal(savePreferredRecipeId('bright'), true);
+  assert.equal(preferredRecipeId(), 'bright');
+
+  storage.broken = true;
+  assert.equal(preferredRecipeId(), DEFAULT_RECIPE_ID);
+  assert.equal(appState.notice, 'Could not read your default recipe on this device.');
+  // An existing notice is not overwritten.
+  appState.notice = 'Recipe saved on this device.';
+  preferredRecipeId();
+  assert.equal(appState.notice, 'Recipe saved on this device.');
+  assert.equal(savePreferredRecipeId('clean'), false);
+});
