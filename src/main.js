@@ -19,7 +19,13 @@ import './style.css';
  * @property {boolean} [builtIn]
  * @property {string} [description]
  * @property {string[]} [prep]
+ * @property {RecipeSource} [source] Who published the recipe and where.
  * @property {Step[]} steps
+ */
+/**
+ * @typedef {object} RecipeSource
+ * @property {string} author
+ * @property {string} url
  */
 /**
  * @typedef {object} EditorStepDraft
@@ -107,6 +113,10 @@ const builtInRecipes = [
     { title: 'Pour 5', at: 120, note: 'Pour to 800g.', target: 800 },
     { title: 'Finish pour', at: 150, note: 'Pour to 1000g, then let the bed drain.', target: 1000 },
     { title: 'Drawdown', at: 210, note: 'A larger bed can take longer to drain. Use taste and flow to adjust grind on the next brew.', target: 1000 }
+  ] },
+  { id: 'v60-chad-wong', name: 'Chad Wong V60', brewer: 'HARIO V60 · Chad Wong', coffee: 15, water: 250, time: '2:15', color: 'sage', builtIn: true, description: 'Chad Wong’s 2017 World Brewers Cup–winning V60 recipe: a 30g spiral bloom, then a single centre pour to 250g.', prep: ['Water: 93°C', 'Equipment: glass V60 (Hario), gooseneck kettle (Fellow), filter press (Codale Workshop), grinder (Comandante)'], source: { author: '@dailycafeclub', url: 'https://www.instagram.com/p/Dgpa6FTMmjD/' }, steps: [
+    { title: 'Bloom', at: 0, note: 'Spiral pour to 30g.', target: 30 },
+    { title: 'Centre pour', at: 30, note: 'Pour to 250g in the centre, then let it drain. Target drawdown time: 2:00–2:15.', target: 250 }
   ] }
 ];
 
@@ -349,6 +359,7 @@ function detail() {
     <section class="detail-hero"><div class="coffee-orb large ${esc(currentRecipe.color || 'terracotta')}" aria-hidden="true">☕</div><p class="eyebrow">${esc(currentRecipe.brewer).toUpperCase()}</p><h1>${esc(currentRecipe.name)}</h1>${currentRecipe.description ? `<p class="recipe-description">${esc(currentRecipe.description)}</p>` : ''}</section>
     <section class="metrics" aria-label="Recipe measurements"><div><strong>${esc(currentRecipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(currentRecipe.water)}g</strong><span>WATER</span></div><div><strong>${ratio(currentRecipe)}</strong><span>RATIO</span></div><div><strong>${esc(currentRecipe.time)}</strong><span>TIME</span></div></section>
     ${currentRecipe.prep?.length ? `<section class="recipe-prep"><p class="eyebrow">PREP</p><ul>${currentRecipe.prep.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>` : ''}
+    ${currentRecipe.source ? `<section class="recipe-prep recipe-source"><p class="eyebrow">SOURCE</p><ul><li>Posted by <a href="${esc(currentRecipe.source.url)}" target="_blank" rel="noopener noreferrer">${esc(currentRecipe.source.author)}</a></li></ul></section>` : ''}
     <section class="method"><p class="eyebrow">METHOD</p>${currentRecipe.steps.map((step, i) => `<div class="method-step"><span>${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`).join('')}</section>
     <div class="sticky-action"><button class="primary-button" id="begin">Brew this recipe <span aria-hidden="true">→</span></button><button class="favorite-button" id="favorite">${readJson(PREFERRED_KEY, 'daily') === currentRecipe.id ? '★ Default recipe' : '☆ Set as default'}</button></div>
     ${noticeMarkup()}`, 'detail');

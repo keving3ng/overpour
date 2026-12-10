@@ -263,7 +263,7 @@ globalThis.__exports = {
 
 test('built-in recipes and coffee/water ratio calculations maintain valid invariants', () => {
   const h = createHarness();
-  assert.equal(h.builtInRecipes.length, 7);
+  assert.equal(h.builtInRecipes.length, 8);
 
   for (const recipe of h.builtInRecipes) {
     assert.equal(h.isValidStoredRecipe(recipe), true, `Invalid built-in recipe: ${recipe.id}`);
@@ -497,9 +497,9 @@ test('library portion filter derives sorted positive water amounts and filters r
     { value: '1000', label: '1000 ml' },
   ]);
 
-  // Filter to 250 ml (2 built-in recipes: bright & v60-15-250)
+  // Filter to 250 ml (3 built-in recipes: bright, v60-15-250 & v60-chad-wong)
   h.setSelectValue('#portion-filter', '250');
-  assert.equal(h.getFieldValue('#library-count:text'), '250 ML · 2');
+  assert.equal(h.getFieldValue('#library-count:text'), '250 ML · 3');
   assert.equal(h.getFieldValue('#empty-filter:hidden'), true);
 
   // Filter to non-existent portion size shows empty state
@@ -509,7 +509,7 @@ test('library portion filter derives sorted positive water amounts and filters r
 
   // Reset to all
   h.setSelectValue('#portion-filter', 'all');
-  assert.equal(h.getFieldValue('#library-count:text'), 'ALL RECIPES · 7');
+  assert.equal(h.getFieldValue('#library-count:text'), 'ALL RECIPES · 8');
   assert.equal(h.getFieldValue('#empty-filter:hidden'), true);
 });
 
@@ -524,9 +524,9 @@ test('POUR-11 library coffee weight filter lists doses, filters alone and combin
 
   const cases = [
     { water: 'all', coffee: '20', count: '20 G · 2', emptyHidden: true },
-    { water: '250', coffee: '15', count: '250 ML · 15 G · 2', emptyHidden: true },
+    { water: '250', coffee: '15', count: '250 ML · 15 G · 3', emptyHidden: true },
     { water: '300', coffee: '15', count: '300 ML · 15 G · 0', emptyHidden: false },
-    { water: 'all', coffee: 'all', count: 'ALL RECIPES · 7', emptyHidden: true },
+    { water: 'all', coffee: 'all', count: 'ALL RECIPES · 8', emptyHidden: true },
   ];
   for (const { water, coffee, count, emptyHidden } of cases) {
     h.setSelectValue('#portion-filter', water);
@@ -534,4 +534,13 @@ test('POUR-11 library coffee weight filter lists doses, filters alone and combin
     assert.equal(h.getFieldValue('#library-count:text'), count);
     assert.equal(h.getFieldValue('#empty-filter:hidden'), emptyHidden);
   }
+});
+
+test('POUR-25 recipe detail credits and links its published source', () => {
+  const h = createHarness();
+  h.actions.selectRecipe('v60-chad-wong');
+  assert.match(h.getHtml(), /<p class="eyebrow">SOURCE<\/p><ul><li>Posted by <a href="https:\/\/www\.instagram\.com\/p\/Dgpa6FTMmjD\/" target="_blank" rel="noopener noreferrer">@dailycafeclub<\/a>/);
+
+  h.actions.selectRecipe('daily');
+  assert.doesNotMatch(h.getHtml(), />SOURCE</);
 });
