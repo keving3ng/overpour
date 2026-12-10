@@ -1,0 +1,250 @@
+import { appState } from '../app-state.js';
+import {
+  beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, rebaseRun, syncElapsed, tick, toggleRun, visibleStepIndex,
+} from '../brew-timer.js';
+import { itemAt } from '../item-at.js';
+import { fmt, parseTime } from '../recipe-validation.js';
+import { padTwoDigits } from '../format.js';
+import { esc, optionalElement, requireElement } from './dom.js';
+import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUpIn } from './motion.js';
+import { routes } from './routes.js';
+import { shell } from './shell.js';
+
+/** @typedef {import('../types.js').BrewState} BrewState */
+/** @typedef {import('../types.js').Recipe} Recipe */
+
+const PERCENT = 100;
+const FULL_CIRCLE_DEGREES = 360;
+const STEP_SLIDE_PX = 8;
+
+/**
+ * What the brew screen shows, worked out once per render from the brew state.
+ * @typedef {object} BrewView
+ * @property {number} displayIndex
+ * @property {number} duration
+ * @property {boolean} isUpcoming
+ * @property {boolean} isUnstarted
+ * @property {boolean} isCountingDown
+ * @property {boolean} isPaused
+ * @property {boolean} isComplete
+ */
+
+/** @param {BrewState} brew @param {Recipe} recipe @returns {BrewView} */
+function describeBrew(brew, recipe) {
+  const displayIndex = visibleStepIndex(brew, recipe);
+  const duration = parseTime(recipe.time);
+  const stopped = !brew.running && brew.startCountdown === null;
+  return {
+    displayIndex,
+    duration,
+    isUpcoming: displayIndex > brew.activeStep,
+    isUnstarted: stopped && brew.elapsed === 0,
+    isCountingDown: brew.startCountdown !== null,
+    isPaused: stopped && brew.elapsed > 0 && brew.elapsed < duration,
+    isComplete: stopped && duration > 0 && brew.elapsed >= duration,
+  };
+}
+
+/** @param {BrewState} brew @param {BrewView} view @returns {string} */
+function timerLabel(brew, view) {
+  if (brew.running) return 'ELAPSED';
+  if (view.isCountingDown) return 'GET READY';
+  if (view.isComplete) return 'COMPLETE';
+  return view.isPaused ? 'PAUSED' : 'BREW TIMER';
+}
+
+/** @param {BrewState} brew @param {BrewView} view @returns {string} */
+function statusText(brew, view) {
+  if (brew.running) return 'Timer running';
+  if (view.isCountingDown) return `Starting in ${brew.startCountdown}…`;
+  if (view.isComplete) return 'Brew complete';
+  return view.isPaused ? 'Timer paused' : 'Tap Start to begin';
+}
+
+/** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
+function timerRingMarkup(brew, recipe, view) {
+  const progress = view.duration ? (brew.elapsed / view.duration) * PERCENT : 0;
+  const ringClasses = [
+    view.isUnstarted ? 'is-unstarted' : '',
+    view.isCountingDown ? 'is-counting' : '',
+    brew.running ? 'is-running' : '',
+    view.isPaused ? 'is-paused' : '',
+  ].join(' ');
+  const markers = recipe.steps.map((phase, index) => {
+    const angle = view.duration ? (phase.at / view.duration) * FULL_CIRCLE_DEGREES : 0;
+    const classes = `phase-marker ${index <= brew.activeStep ? 'phase-done' : ''} ${index === view.displayIndex ? 'phase-current' : ''}`;
+    return `<i class="${classes}" style="--angle:${angle}deg" aria-hidden="true"></i>`;
+  }).join('');
+  const startButton = view.isUnstarted
+    ? '<button class="timer-start" id="timer-start" type="button" aria-label="Start brew timer">Start</button>'
+    : '';
+  const reading = view.isCountingDown ? brew.startCountdown : fmt(Math.floor(brew.elapsed));
+  return [
+    `<section class="timer-stage"><div class="progress-ring ${ringClasses}" style="--progress:${progress}%" role="timer"`,
+    ` aria-label="${fmt(Math.floor(brew.elapsed))} elapsed of ${esc(recipe.time)}">${markers}${startButton}`,
+    `<div class="timer-inner ${view.isCountingDown ? 'is-counting' : ''}"><span>${timerLabel(brew, view)}</span>`,
+    `<strong id="elapsed">${reading}</strong>`,
+    `<small>${view.isCountingDown ? 'starting shortly' : `of ${esc(recipe.time)}`}</small></div></div></section>`,
+  ].join('');
+}
+
+/** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
+function stepCardMarkup(brew, recipe, view) {
+  const { displayIndex, isUpcoming } = view;
+  const step = itemAt(recipe.steps, displayIndex);
+  const previousTarget = displayIndex > 0 ? Number(itemAt(recipe.steps, displayIndex - 1).target) : 0;
+  const phaseAmount = Math.max(0, Number(step.target) - previousTarget);
+  const startsIn = fmt(Math.max(0, Math.floor(step.at - brew.elapsed)));
+  const dots = recipe.steps.map((_, index) => {
+    const state = index === displayIndex ? 'active' : index < brew.activeStep ? 'done' : '';
+    return `<i class="${state}" aria-hidden="true"></i>`;
+  }).join('');
+  return [
+    `<section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}" aria-live="polite">`,
+    `<div class="step-count">${isUpcoming ? 'UP NEXT' : 'CURRENT PHASE'} `,
+    `<span>· ${padTwoDigits(displayIndex + 1)} / ${padTwoDigits(recipe.steps.length)}</span></div>`,
+    `<h1>${esc(step.title)}</h1>`,
+    `<div class="water-target"><span>GOAL TOTAL</span><strong>${esc(step.target)}<small>g</small></strong>`,
+    `<b>${phaseAmount ? `+${phaseAmount}g TO ADD THIS PHASE` : 'NO ADDITIONAL POUR'}</b></div>`,
+    `<div class="step-meta"><span>${isUpcoming ? `STARTS IN <span id="phase-countdown">${startsIn}</span>` : `STARTED ${fmt(step.at)}`}</span>`,
+    `<b>AT ${fmt(step.at)}</b></div><p>${esc(step.note)}</p></section>`,
+    `<section class="step-dots" aria-label="Step ${displayIndex + 1} of ${recipe.steps.length}">${dots}</section>`,
+    `<p class="timer-hint">${isUpcoming ? 'Next pour is coming up. Get your kettle ready.' : 'Steps advance automatically.'}</p>`,
+  ].join('');
+}
+
+/** @param {BrewState} brew @param {BrewView} view @returns {string} */
+function controlsMarkup(brew, view) {
+  const { running } = brew;
+  const pauseState = `${running ? 'is-running' : ''} ${view.isPaused ? 'is-paused' : ''}`;
+  return [
+    `<div class="brew-controls"><span class="timer-status" role="status" aria-live="polite">${statusText(brew, view)}</span>`,
+    `<button class="pause-button ${pauseState}" id="pause" type="button" aria-label="${running ? 'Pause timer' : 'Resume timer'}"`,
+    ` ${!running && !view.isPaused ? 'disabled' : ''}>`,
+    `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button></div>`,
+  ].join('');
+}
+
+/** @param {Recipe} recipe @returns {string} */
+function brewHeaderMarkup(recipe) {
+  return [
+    `<header class="brew-header"><button class="icon-button" id="exit-brew" type="button" aria-label="Return to recipe">×</button>`,
+    `<div><span>BREWING</span><strong>${esc(recipe.name)}</strong></div>`,
+    `<button class="icon-button reset" id="reset" type="button" aria-label="Restart brew">↻</button></header>`,
+  ].join('');
+}
+
+/** @param {boolean} animateStep @param {boolean} isCountingDown */
+function playBrewAnimations(animateStep, isCountingDown) {
+  if (animateStep) {
+    document.querySelectorAll('.step-card, .step-dots').forEach((element, index) => slideUpIn(element, {
+      fromOpacity: 0, offsetPx: STEP_SLIDE_PX, durationMs: BREW_STEP_MS, delayMs: index * BREW_STEP_STAGGER_MS,
+    }));
+  }
+  if (isCountingDown) popIn(document.querySelector('#elapsed'), COUNTDOWN_NUMBER_MS);
+}
+
+/** @param {boolean} [animateStep] */
+function renderBrew(animateStep = false) {
+  appState.intervals.stopTicking();
+  const { brew, currentRecipe } = appState;
+  const view = describeBrew(brew, currentRecipe);
+  shell([
+    brewHeaderMarkup(currentRecipe),
+    timerRingMarkup(brew, currentRecipe, view),
+    stepCardMarkup(brew, currentRecipe, view),
+    controlsMarkup(brew, view),
+  ].join(''), 'brew');
+  playBrewAnimations(animateStep, view.isCountingDown);
+  requireElement('#exit-brew').onclick = exitBrew;
+  requireElement('#reset').onclick = resetBrew;
+  document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
+  requireElement('#pause').onclick = () => { if (appState.brew.running || view.isPaused) toggleTimer(); };
+  if (brew.running) {
+    appState.brew = rebaseRun(brew, Date.now());
+    appState.intervals.startTicking(tickBrew);
+  }
+}
+
+export function beginBrew() {
+  appState.intervals.stopAll();
+  appState.brew = createBrewState();
+  renderBrew();
+}
+
+function toggleTimer() {
+  appState.intervals.stopCountdown();
+  const { state, stepChanged } = toggleRun(appState.brew, appState.currentRecipe, Date.now());
+  appState.brew = state;
+  if (!state.running) appState.intervals.stopTicking();
+  renderBrew(stepChanged);
+}
+
+function startWithCountdown() {
+  if (!canStartCountdown(appState.brew)) return;
+  appState.brew = beginCountdown(appState.brew);
+  renderBrew();
+  appState.intervals.startCountdown(onCountdownStep);
+}
+
+function onCountdownStep() {
+  const { brew } = appState;
+  if (appState.page !== 'brew' || brew.startCountdown === null) {
+    appState.intervals.stopCountdown();
+    return;
+  }
+  if (brew.startCountdown > 1) {
+    appState.brew = decrementCountdown(brew);
+    renderBrew();
+    return;
+  }
+  appState.intervals.stopCountdown();
+  toggleTimer();
+}
+
+function exitBrew() {
+  appState.intervals.stopCountdown();
+  appState.brew = leaveBrew(appState.brew, appState.currentRecipe, Date.now());
+  appState.intervals.stopTicking();
+  routes().detail();
+}
+
+function resetBrew() {
+  appState.intervals.stopAll();
+  appState.brew = createBrewState();
+  renderBrew();
+}
+
+function updateTimerReadout() {
+  const { brew, currentRecipe } = appState;
+  const duration = parseTime(currentRecipe.time);
+  const timeLabel = document.querySelector('#elapsed');
+  const ring = optionalElement('.progress-ring');
+  if (timeLabel) timeLabel.textContent = fmt(Math.floor(brew.elapsed));
+  if (ring) ring.style.setProperty('--progress', `${(brew.elapsed / duration) * PERCENT}%`);
+  const phaseCountdown = document.querySelector('#phase-countdown');
+  const countdownIndex = visibleStepIndex(brew, currentRecipe);
+  if (phaseCountdown && countdownIndex > brew.activeStep) {
+    phaseCountdown.textContent = fmt(Math.max(0, Math.floor(itemAt(currentRecipe.steps, countdownIndex).at - brew.elapsed)));
+  }
+}
+
+function tickBrew() {
+  const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, Date.now());
+  appState.brew = state;
+  if (!state.running) appState.intervals.stopTicking();
+  const shownStep = optionalElement('.step-card')?.dataset.step;
+  if (shownStep !== String(visibleStepIndex(state, appState.currentRecipe))) {
+    renderBrew(true);
+    return;
+  }
+  updateTimerReadout();
+  if (stepChanged || !state.running) renderBrew(stepChanged);
+}
+
+/** Keeps the brew's clock honest when the page is hidden and the browser may pause timers. */
+export function handleVisibilityChange() {
+  if (document.visibilityState === 'hidden' && appState.brew.running) {
+    appState.brew = syncElapsed(appState.brew, appState.currentRecipe, Date.now());
+  }
+}

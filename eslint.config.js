@@ -4,8 +4,8 @@ import globals from 'globals';
 const SWALLOWED_CATCH_MESSAGE =
   'Do not swallow errors. Return a typed result, log it with console.warn, or surface a notice via setNotice(); see src/storage.js.';
 const LOCAL_STORAGE_MESSAGE = 'Use the storage module (src/storage.js); do not call localStorage directly.';
-const TIMER_MESSAGE = 'Timers live in the brew-timer module with a single stop(); do not add timers in views. Cleanup: POUR-18.';
-const MAGIC_NUMBER_MESSAGE = 'Name this value as a constant at the top of the module. Cleanup: POUR-18.';
+const TIMER_MESSAGE = 'Timers live in src/brew-timer.js (createBrewIntervals); do not add setInterval or setTimeout anywhere else.';
+const DOM_MESSAGE = 'Domain modules must stay DOM-free; move DOM code to src/views/.';
 const TYPE_SUPPRESSION_MESSAGE = 'Fix the type (add a JSDoc type or narrow) instead of suppressing.';
 const TYPE_SUPPRESSION_PATTERN = /@ts-(?:ignore|expect-error|nocheck)|\{\s*(?:any|\*)\s*\}/;
 const MAX_LINE_LENGTH = 160;
@@ -31,8 +31,14 @@ const localPlugin = {
 };
 const MAX_NESTING_DEPTH = 2;
 
-// Rules that fail on today's code are at "warn" until their cleanup ticket lands
-// (POUR-18 timers and magic numbers); that ticket flips them to "error".
+// Domain modules hold data, validation and the brew timer. They must not touch the DOM or import from src/views/.
+// Each file group lists its own `no-restricted-globals` because a later config block replaces an earlier one's list rather than merging with it.
+const DOMAIN_FILES = [
+  'src/app-state.js', 'src/brew-session.js', 'src/brew-timer.js', 'src/format.js', 'src/item-at.js',
+  'src/recipe-filter.js', 'src/recipe-store.js', 'src/recipe-validation.js', 'src/recipes.js', 'src/types.js',
+];
+const DOM_GLOBALS = ['document', 'window', 'navigator', 'FormData'].map(name => ({ name, message: DOM_MESSAGE }));
+const TIMER_GLOBALS = ['setInterval', 'setTimeout'].map(name => ({ name, message: TIMER_MESSAGE }));
 // Remaining error-level violations are recorded in eslint-suppressions.json, a shrink-only baseline:
 // never add entries; fix the code, then run `npx eslint --prune-suppressions`.
 export default [
@@ -57,7 +63,7 @@ export default [
       'local/no-type-suppression': 'error',
       eqeqeq: 'error',
       'no-unused-vars': 'error',
-      'max-len': ['error', { code: MAX_LINE_LENGTH, ignoreUrls: true, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true }],
+      'max-len': ['error', { code: MAX_LINE_LENGTH, ignoreUrls: true, ignoreRegExpLiterals: true }],
       'max-depth': ['error', MAX_NESTING_DEPTH],
       'no-restricted-syntax': [
         'error',
@@ -68,13 +74,9 @@ export default [
         },
       ],
       'no-restricted-properties': ['error', { object: 'localStorage', message: LOCAL_STORAGE_MESSAGE }],
-      'no-restricted-globals': [
-        'warn',
-        { name: 'setInterval', message: TIMER_MESSAGE },
-        { name: 'setTimeout', message: TIMER_MESSAGE },
-      ],
-      // Fix: name this value as a constant at the top of the module (cleanup: POUR-18). ESLint has no custom message for this rule.
-      'no-magic-numbers': ['warn', { ignore: [0, 1, -1], ignoreArrayIndexes: true, enforceConst: true }],
+      'no-restricted-globals': ['error', ...TIMER_GLOBALS],
+      // Fix: name this value as a constant at the top of the module. ESLint has no custom message for this rule.
+      'no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreArrayIndexes: true, enforceConst: true }],
     },
   },
   {
@@ -82,7 +84,15 @@ export default [
     rules: { 'no-restricted-properties': 'off' },
   },
   {
+    files: DOMAIN_FILES,
+    rules: {
+      'no-restricted-globals': ['error', ...DOM_GLOBALS, ...TIMER_GLOBALS],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/views/*', '**/views'], message: DOM_MESSAGE }] }],
+    },
+  },
+  {
+    // The only file allowed to create timers; it still may not touch the DOM.
     files: ['src/brew-timer.js'],
-    rules: { 'no-restricted-globals': 'off' },
+    rules: { 'no-restricted-globals': ['error', ...DOM_GLOBALS] },
   },
 ];

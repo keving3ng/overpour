@@ -19,3 +19,11 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 - Check a live release with `BASE_URL=https://overpour.keglab.dev npm run drive`.
 - `docs/feature-map.md` names every screen and control. Add new controls there and exercise them in the driver; `npm test` fails if a name in the map is not used by the driver.
 - One-time setup on a new machine: `npx playwright install chromium`.
+
+## Code layout
+
+- `src/main.js` is bootstrap only: it installs the routes, loads saved recipes and shows the home screen.
+- Domain modules are DOM-free and importable in Node: `recipes.js` (data), `recipe-validation.js` (time parsing, formatting, form validation), `recipe-filter.js`, `brew-timer.js` (pure brew state functions and the only timers), plus `app-state.js`, `recipe-store.js`, `brew-session.js`, `storage.js` (the only `localStorage` user).
+- Screens live in `src/views/` and reach each other only through `views/routes.js`. Lint fails if a domain module imports from `src/views/` or uses `document`, `window` or a timer.
+- All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
+- Name numbers (durations, limits) as constants; lint rejects magic numbers and lines over 160 characters.

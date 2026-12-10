@@ -1,14 +1,25 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { buildSync } from 'esbuild';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MAIN_JS_PATH = path.resolve(__dirname, '../src/main.js');
-const STORAGE_JS_PATH = path.resolve(__dirname, '../src/storage.js');
+const HARNESS_ENTRY_PATH = path.resolve(__dirname, 'harness-entry.js');
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
+
+// The app's ES modules bundled once into a classic script, so each harness can run a fresh copy of the app inside a vm sandbox.
+const HARNESS_BUNDLE = buildSync({
+  entryPoints: [HARNESS_ENTRY_PATH],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2022',
+  loader: { '.css': 'empty' },
+  logLevel: 'silent',
+}).outputFiles[0].text;
 
 function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_000, legacyBrew = null, storageFails = false } = {}) {
   let currentNow = now;
@@ -212,52 +223,8 @@ function createHarness({ storedRecipes = [], preferred = 'daily', now = 1_000_00
     },
   };
 
-  // The sandbox runs one classic script, so the storage module is inlined ahead of main.js with its import and export keywords removed.
-  const storageCode = fs.readFileSync(STORAGE_JS_PATH, 'utf8').replace(/^export\s+/gm, '');
-  const rawCode = fs.readFileSync(MAIN_JS_PATH, 'utf8');
-  const transformed = rawCode
-    .replace(/^import\s+['"][^'"]+['"];?\s*$/gm, '')
-    .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/storage\.js['"];?\s*$/gm, '')
-    .replace(/export\s*\{[\s\S]*?\};?\s*$/, '');
-
-  const instrumented = `${storageCode}
-${transformed}
-globalThis.__exports = {
-  builtInRecipes,
-  parseTime,
-  fmt,
-  ratio,
-  isValidStoredRecipe,
-  stepIndexAtElapsed,
-  visibleStepIndex,
-  PHASE_PREVIEW_SECONDS,
-  getState: () => ({
-    recipes,
-    customRecipes,
-    currentRecipe,
-    activeStep,
-    elapsed,
-    running,
-    previewUntil,
-    notice,
-  }),
-  actions: {
-    home,
-    library,
-    selectRecipe,
-    detail,
-    beginBrew,
-    toggleTimer,
-    tickBrew,
-    renderBrew,
-    clearBrew,
-    saveRecipe,
-    deleteRecipe,
-  },
-};`;
-
   vm.createContext(sandbox);
-  vm.runInContext(instrumented, sandbox);
+  vm.runInContext(HARNESS_BUNDLE, sandbox);
 
   return {
     ...sandbox.globalThis.__exports,
@@ -277,6 +244,18 @@ globalThis.__exports = {
     },
     advanceTime: seconds => {
       currentNow += seconds * 1000;
+    },
+    /** Runs every pending interval callback once, as the browser would on a tick. */
+    tick: () => {
+      [...intervals.values()].forEach(fn => fn());
+    },
+    /** Submits the recipe editor form with the given field values. */
+    submit: data => {
+      const fn = listeners.get('#recipe-form:submit');
+      assert.ok(fn, 'Expected the recipe editor to be on screen');
+      let prevented = false;
+      fn({ preventDefault: () => { prevented = true; }, currentTarget: { data } });
+      assert.equal(prevented, true);
     },
     setStorageUnavailable: flag => {
       storageUnavailable = flag;
@@ -321,19 +300,9 @@ test('built-in recipes and coffee/water ratio calculations maintain valid invari
 test('custom recipe validation and editor save enforce rising water targets and increasing step times', () => {
   const h = createHarness();
 
-  const submitForm = data => {
-    let prevented = false;
-    h.actions.saveRecipe(
-      {
-        preventDefault() {
-          prevented = true;
-        },
-        currentTarget: { data },
-      },
-      null
-    );
-    assert.equal(prevented, true);
-  };
+  h.actions.library();
+  h.click('#create');
+  const submitForm = data => h.submit(data);
 
   // Reject non-increasing step times
   submitForm({
@@ -426,7 +395,7 @@ test('brew timer state machine handles start countdown, 10s phase preview, autom
 
   // Advance to 36s: within 10s PHASE_PREVIEW_SECONDS window of step 1 (at 45s)
   h.advanceTime(36);
-  h.actions.tickBrew();
+  h.tick();
   state = h.getState();
   assert.equal(state.activeStep, 0);
   assert.equal(h.visibleStepIndex(), 1);
@@ -435,7 +404,7 @@ test('brew timer state machine handles start countdown, 10s phase preview, autom
 
   // Advance to 45s: step 1 becomes active
   h.advanceTime(9);
-  h.actions.tickBrew();
+  h.tick();
   state = h.getState();
   assert.equal(state.activeStep, 1);
   assert.equal(h.visibleStepIndex(), 1);
@@ -456,7 +425,7 @@ test('brew timer state machine handles start countdown, 10s phase preview, autom
   h.click('#pause');
   assert.equal(h.getState().running, true);
   h.advanceTime(165); // 50 + 165 = 215s, capped at 210s
-  h.actions.tickBrew();
+  h.tick();
   state = h.getState();
   assert.equal(state.elapsed, 210);
   assert.equal(state.running, false);
@@ -579,7 +548,7 @@ test('POUR-17 brew progress is never written to storage and the legacy brew key 
   [...h.intervals.values()].forEach(fn => fn());
   [...h.intervals.values()].forEach(fn => fn());
   h.advanceTime(5);
-  h.actions.tickBrew();
+  h.tick();
   h.click('#pause');
   h.click('#reset');
   h.click('#exit-brew');
@@ -613,7 +582,7 @@ test('POUR-17 a failed recipe save keeps the previous list and shows the storage
     name: 'Fails V60', brewer: 'V60', coffee: '18', water: '300', time: '3:00', description: '', prep: '',
     stepTitle: ['Bloom', 'Pour'], stepAt: ['0:00', '0:45'], stepTarget: ['50', '300'], stepNote: ['Wet', 'Pour'],
   };
-  h.actions.saveRecipe({ preventDefault() {}, currentTarget: { data: form } }, null);
+  h.submit(form);
   assert.equal(h.getState().customRecipes.length, 0);
   assert.equal(h.storage.get('overpour.recipes.v1'), '[]');
   assert.match(h.getFieldValue('#form-error:text'), /Could not save recipes on this device/);

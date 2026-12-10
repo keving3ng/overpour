@@ -1,0 +1,223 @@
+/** @typedef {import('./types.js').Recipe} Recipe */
+
+/** Id of the recipe featured on the home screen until the user picks another default. */
+export const DEFAULT_RECIPE_ID = 'daily';
+
+/** @type {Recipe[]} */
+export const builtInRecipes = [
+  {
+    id: 'daily',
+    name: 'Tetsu Kasuya 4:6',
+    brewer: 'HARIO V60 · Tetsu Kasuya',
+    coffee: 20,
+    water: 300,
+    time: '3:30',
+    color: 'terracotta',
+    builtIn: true,
+    description:
+      'The 2016 World Brewers Cup champion’s 4:6 method. A smaller first pour than second is the sweeter-leaning starting point; reversing them ' +
+      'shifts the balance toward acidity. Coarse grounds and five pours divide the rest for strength.',
+    prep: [
+      'Water: 92°C',
+      'Grind: coarse',
+      'Use a V60; let the bed drain between pours',
+    ],
+    steps: [
+      { title: 'Pour 1 · Bloom', at: 0, note: 'Pour to 50g. This smaller first pour is the sweeter-leaning 4:6 balance.', target: 50 },
+      { title: 'Pour 2', at: 45, note: 'Pour to 120g, completing the first 40% of the water.', target: 120 },
+      { title: 'Pour 3', at: 90, note: 'Pour to 180g. The remaining 60% is split into three equal pours.', target: 180 },
+      { title: 'Pour 4', at: 130, note: 'Pour to 240g.', target: 240 },
+      { title: 'Pour 5', at: 160, note: 'Pour to 300g, then let the bed drain.', target: 300 },
+      { title: 'Drawdown', at: 210, note: 'Remove the dripper when the brew finishes draining, around 3:30.', target: 300 },
+    ],
+  },
+  {
+    id: 'clean',
+    name: 'Clean & Sweet',
+    brewer: 'Kalita Wave',
+    coffee: 20,
+    water: 320,
+    time: '3:15',
+    color: 'gold',
+    builtIn: true,
+    description:
+      'A steady, four-pour 1:16 recipe for a balanced, easy-drinking cup. The flat-bottom Wave and level bed make this a forgiving everyday brew; ' +
+      'the flavor will still depend on the coffee and grind.',
+    prep: [
+      'Grind: medium',
+    ],
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Pour to 60g and gently stir to wet all the grounds.', target: 60 },
+      { title: 'First pour', at: 40, note: 'Pour to 160g, keeping the bed level.', target: 160 },
+      { title: 'Second pour', at: 80, note: 'Pour to 240g in small circles.', target: 240 },
+      { title: 'Finish', at: 120, note: 'Pour the remaining water to 320g, then let it draw down.', target: 320 },
+      { title: 'Drawdown', at: 195, note: 'Let the bed drain. A total brew around 3:15 is a starting point.', target: 320 },
+    ],
+  },
+  {
+    id: 'bright',
+    name: 'Bright Morning',
+    brewer: 'Origami dripper',
+    coffee: 15,
+    water: 250,
+    time: '2:30',
+    color: 'sage',
+    builtIn: true,
+    description:
+      'A compact 1:16.7 recipe with a small bloom and two pours. Try it with a light, washed coffee when you want its brighter fruit and acidity ' +
+      'to stand out.',
+    prep: [
+      'Grind: medium-fine',
+      'Rinse the filter and preheat the dripper',
+    ],
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Pour to 45g and wet all the grounds.', target: 45 },
+      { title: 'Main pour', at: 45, note: 'Pour steadily to 150g, keeping the water below the rim.', target: 150 },
+      { title: 'Finish', at: 75, note: 'Pour the remaining water to 250g, then allow the coffee to draw down.', target: 250 },
+      { title: 'Drawdown', at: 150, note: 'Let the bed drain. Adjust grind to reach a similar total time.', target: 250 },
+    ],
+  },
+  {
+    id: 'v60-30-500',
+    name: 'James Hoffmann V60',
+    brewer: 'HARIO V60 · James Hoffmann',
+    coffee: 30,
+    water: 500,
+    time: '3:30',
+    color: 'gold',
+    builtIn: true,
+    description:
+      'James Hoffmann’s HARIO-published V60 recipe uses a bloom swirl, two main pours, then a gentle stir and final swirl to level the bed for an ' +
+      'even finish. A clear, balanced baseline for a two-cup brew.',
+    prep: [
+      'Water: 97°C (especially useful for light roasts)',
+      'Grind: fine-medium',
+      'Rinse filter; make a shallow well in the coffee',
+    ],
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Pour to 60g, then swirl the brewer to evenly saturate the coffee. Bloom for up to 45 seconds.', target: 60 },
+      { title: 'First pour', at: 45, note: 'Pour to 300g by 1:15, with gentle agitation.', target: 300 },
+      { title: 'Finish pour', at: 75, note: 'Pour gently to 500g by 1:45, keeping the cone topped up.', target: 500 },
+      { title: 'Stir', at: 105, note: 'Stir once in each direction to release grounds from the filter wall.', target: 500 },
+      { title: 'Final swirl', at: 120, note: 'Give the dripper a gentle swirl to level the bed.', target: 500 },
+      { title: 'Drawdown', at: 150, note: 'Let it finish draining; around 3:30 is a useful reference, not a hard rule.', target: 500 },
+    ],
+  },
+  {
+    id: 'v60-15-250',
+    name: 'Small-batch V60',
+    brewer: 'HARIO V60',
+    coffee: 15,
+    water: 250,
+    time: '2:30',
+    color: 'sage',
+    builtIn: true,
+    description:
+      'A smaller, simple pulse-pour V60 for one cup. The short sequence and medium-fine grind give you a quick starting point; grind finer or ' +
+      'coarser to suit the coffee and your drawdown.',
+    prep: [
+      'Grind: medium-fine',
+      'Use hot water, especially for light roasts',
+      'Rinse the filter and preheat the cone',
+      'Make a small well in the grounds',
+    ],
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Pour to 30g, then swirl until evenly mixed.', target: 30 },
+      { title: 'Pour 2', at: 45, note: 'Pour to 150g over about 30 seconds.', target: 150 },
+      { title: 'Pour 3', at: 75, note: 'Pour to 250g over about 30 seconds, a little slower.', target: 250 },
+      { title: 'Stir', at: 105, note: 'Stir clockwise, then anticlockwise. Swirl during drawdown to level the bed.', target: 250 },
+      { title: 'Drawdown', at: 150, note: 'Let the coffee drain.', target: 250 },
+    ],
+  },
+  {
+    id: 'chemex-45-750',
+    name: 'Chemex · 2–3 servings',
+    brewer: 'Chemex · Counter Culture Coffee',
+    coffee: 45,
+    water: 750,
+    time: '5:00',
+    color: 'terracotta',
+    builtIn: true,
+    description:
+      'Counter Culture Coffee’s 1:17 Chemex recipe, sized for a small group (their guide calls it two 12 oz cups). Medium-coarse grounds and a ' +
+      '30-second bloom; repeated pours keep the bed evenly wet. The thick Chemex filter makes a particularly clear, light-bodied cup.',
+    prep: [
+      'Water: 200°F / 93°C',
+      'Grind: medium-coarse',
+      'Rinse the filter thoroughly and discard rinse water',
+      'Use a 6-cup Chemex or larger',
+    ],
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Pour to 100g, wetting all the grounds.', target: 100 },
+      { title: 'Pour 2', at: 30, note: 'Pour in circles to 200g.', target: 200 },
+      { title: 'Pour 3', at: 60, note: 'Pour to 300g; try to keep the water level steady.', target: 300 },
+      { title: 'Pour 4', at: 90, note: 'Pour to 450g.', target: 450 },
+      { title: 'Pour 5', at: 120, note: 'Pour to 600g.', target: 600 },
+      { title: 'Finish pour', at: 150, note: 'Pour to 750g, then let the bed drain.', target: 750 },
+      {
+        title: 'Drawdown',
+        at: 180,
+        note: 'Aim for a total brew time around 4–5 minutes; adjust grind if it runs much faster or slower.',
+        target: 750,
+      },
+    ],
+  },
+  {
+    id: 'chemex-60-1000',
+    name: 'Chemex · 4 servings',
+    brewer: 'Chemex · Counter Culture ratio, scaled',
+    coffee: 60,
+    water: 1000,
+    time: '5:30',
+    color: 'gold',
+    builtIn: true,
+    description:
+      'A one-litre group batch scaled from Counter Culture Coffee’s 1:17 Chemex recipe. The pour pattern is adapted for a larger bed, with a ' +
+      'coarse grind as a practical starting point. Expect a clean, light-bodied cup from the thick Chemex filter; this larger dose may drain more ' +
+      'slowly.',
+    prep: [
+      'Water: 200°F / 93°C',
+      'Grind: medium-coarse to coarse',
+      'Rinse the filter thoroughly and discard rinse water',
+      'Use an 8-cup Chemex or larger',
+    ],
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Pour to 130g, wetting all the grounds.', target: 130 },
+      { title: 'Pour 2', at: 30, note: 'Pour to 260g.', target: 260 },
+      { title: 'Pour 3', at: 60, note: 'Pour to 400g; keep the water level controlled.', target: 400 },
+      { title: 'Pour 4', at: 90, note: 'Pour to 600g.', target: 600 },
+      { title: 'Pour 5', at: 120, note: 'Pour to 800g.', target: 800 },
+      { title: 'Finish pour', at: 150, note: 'Pour to 1000g, then let the bed drain.', target: 1000 },
+      {
+        title: 'Drawdown',
+        at: 210,
+        note: 'A larger bed can take longer to drain. Use taste and flow to adjust grind on the next brew.',
+        target: 1000,
+      },
+    ],
+  },
+  {
+    id: 'v60-chad-wong',
+    name: 'Chad Wong V60',
+    brewer: 'HARIO V60 · Chad Wong',
+    coffee: 15,
+    water: 250,
+    time: '2:15',
+    color: 'sage',
+    builtIn: true,
+    description: 'Chad Wong’s 2017 World Brewers Cup–winning V60 recipe: a 30g spiral bloom, then a single centre pour to 250g.',
+    prep: [
+      'Water: 93°C',
+      'Equipment: glass V60 (Hario), gooseneck kettle (Fellow), filter press (Codale Workshop), grinder (Comandante)',
+    ],
+    source: { author: '@dailycafeclub', url: 'https://www.instagram.com/p/Dgpa6FTMmjD/' },
+    steps: [
+      { title: 'Bloom', at: 0, note: 'Spiral pour to 30g.', target: 30 },
+      { title: 'Centre pour', at: 30, note: 'Pour to 250g in the centre, then let it drain. Target drawdown time: 2:00–2:15.', target: 250 },
+    ],
+  },
+];
+
+/** Card colours for custom recipes, cycled in order. */
+export const RECIPE_COLORS = ['terracotta', 'gold', 'sage'];
+export const DEFAULT_RECIPE_COLOR = 'terracotta';
