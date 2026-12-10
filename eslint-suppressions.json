@@ -1,23 +1,10 @@
 {
-  "eslint.config.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "public/sw.js": {
     "max-depth": {
       "count": 1
     },
     "no-useless-escape": {
       "count": 1
-    }
-  },
-  "src/main.js": {
-    "eqeqeq": {
-      "count": 1
-    },
-    "max-len": {
-      "count": 2
     }
   }
 }
