@@ -202,6 +202,48 @@ const FLOWS = {
     await snap('copy-of-scaled');
   },
 
+  async 'sound-cues'(page, snap) {
+    // POUR-41: a stub AudioContext counts the beeps. Sound is off by default, the switch is remembered, and cues play only when it is on.
+    await page.addInitScript(() => {
+      Object.assign(globalThis, { beeps: 0 });
+      const countBeep = () => Object.assign(globalThis, { beeps: Reflect.get(globalThis, 'beeps') + 1 });
+      class StubAudioContext {
+        currentTime = 0;
+        state = 'running';
+        destination = {};
+        resume() { return Promise.resolve(); }
+        createGain() { return { gain: {}, connect: () => ({}) }; }
+        createOscillator() { return { frequency: {}, connect: node => node, start: countBeep, stop() {} }; }
+      }
+      Object.assign(globalThis, { AudioContext: StubAudioContext });
+    });
+    const beeps = () => page.evaluate(() => Reflect.get(globalThis, 'beeps'));
+    await openApp(page);
+    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    const soundSwitch = page.getByRole('switch', { name: /Sound cues/ });
+    assert.equal(await soundSwitch.getAttribute('aria-checked'), 'false', 'sound cues are off by default');
+    await soundSwitch.click();
+    assert.equal(await soundSwitch.getAttribute('aria-checked'), 'true');
+    assert.equal(await beeps(), 1, 'turning sound on plays one confirmation beep');
+    await snap('on');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    assert.equal(await page.getByRole('switch', { name: /Sound cues/ }).getAttribute('aria-checked'), 'true', 'the switch is remembered');
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await page.getByRole('button', { name: /Brew this recipe/ }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+    await page.getByText('Brew complete').waitFor();
+    // Four new steps (one beep each) and the finish (two beeps), after the page reload reset the count.
+    assert.equal(await beeps(), 6, 'a beep per new step and a double beep at the end');
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('switch', { name: /Sound cues/ }).click();
+    assert.equal(await page.getByRole('switch', { name: /Sound cues/ }).getAttribute('aria-checked'), 'false');
+  },
+
   async 'brew-start-pause-reset'(page, snap) {
     // POUR-35: a stub Screen Wake Lock counts how many locks are held.
     await page.addInitScript(() => {

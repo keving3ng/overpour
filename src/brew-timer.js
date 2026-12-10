@@ -125,6 +125,18 @@ export function tick(state, recipe, nowMs) {
 }
 
 /**
+ * The cue to give after a tick: 'complete' when the brew just finished, 'step' when a new step just started, otherwise none.
+ * @param {BrewState} before
+ * @param {BrewState} after
+ * @param {boolean} stepChanged
+ * @returns {'step' | 'complete' | null}
+ */
+export function cueForTick(before, after, stepChanged) {
+  if (before.running && !after.running) return 'complete';
+  return stepChanged ? 'step' : null;
+}
+
+/**
  * How long to vibrate after a tick: a long buzz when the brew just finished, a short one when a new step just started, otherwise none.
  * @param {BrewState} before
  * @param {BrewState} after
@@ -132,8 +144,9 @@ export function tick(state, recipe, nowMs) {
  * @returns {number | null}
  */
 export function vibrationForTick(before, after, stepChanged) {
-  if (before.running && !after.running) return COMPLETE_VIBRATION_MS;
-  return stepChanged ? STEP_VIBRATION_MS : null;
+  const cue = cueForTick(before, after, stepChanged);
+  if (cue === null) return null;
+  return cue === 'complete' ? COMPLETE_VIBRATION_MS : STEP_VIBRATION_MS;
 }
 
 /**

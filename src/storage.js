@@ -3,6 +3,7 @@
 
 const RECIPES_KEY = 'overpour.recipes.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
+const SOUND_KEY = 'overpour.sound.v1';
 // Older versions saved the brew in progress under this key. Brews are session-scoped now; it is only ever removed.
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
 
@@ -81,6 +82,21 @@ export function loadPreferredId(fallbackId) {
  */
 export function savePreferredId(id) {
   return writeJson(PREFERRED_KEY, id);
+}
+
+/** @returns {LoadResult<boolean>} Whether sound cues are on; off when nothing has been saved. */
+export function loadSoundEnabled() {
+  const result = readJson(SOUND_KEY);
+  if (!result.ok) return result;
+  return { ok: true, value: result.value === true };
+}
+
+/**
+ * @param {boolean} enabled
+ * @returns {SaveResult}
+ */
+export function saveSoundEnabled(enabled) {
+  return writeJson(SOUND_KEY, enabled);
 }
 
 /** One-time cleanup of the brew state that older versions persisted. @returns {SaveResult} */
