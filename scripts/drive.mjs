@@ -17,6 +17,7 @@ const VIEWPORTS = [
 
 // Fake-clock timings, in milliseconds. The start countdown ticks every 700 ms and starts the timer on its third tick.
 const COUNTDOWN_SETTLE_MS = 2200;
+const HALF_COUNTDOWN_MS = 1500;
 const RUNNING_SAMPLE_MS = 5000;
 const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
@@ -100,6 +101,15 @@ const FLOWS = {
     await page.getByRole('button', { name: '★ Default recipe' }).waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
+    // POUR-25: a recipe published by someone else credits and links its source.
+    await page.getByRole('button', { name: /Chad Wong V60/ }).click();
+    const credit = page.getByRole('link', { name: '@dailycafeclub' });
+    assert.equal(await credit.getAttribute('href'), 'https://www.instagram.com/p/Dgpa6FTMmjD/');
+    await page.getByText('Posted by').waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: new RegExp(DEFAULT_RECIPE) }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    assert.equal(await page.getByRole('link', { name: '@dailycafeclub' }).count(), 0, 'recipes without a source show no credit');
   },
 
   async 'editor-create-validate-save-delete'(page, snap) {
@@ -173,6 +183,27 @@ const FLOWS = {
     await page.getByText('Tap Start to begin').waitFor();
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  },
+
+  async 'brew-exit-during-countdown'(page, snap) {
+    // POUR-3: an abandoned 3-2-1 countdown must not keep counting. Leave during the countdown, come straight back and start again:
+    // a leaked countdown would tick alongside the new one and start the timer after about half the time.
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.getByText('GET READY').waitFor();
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.getByText('GET READY').waitFor();
+    await page.clock.runFor(HALF_COUNTDOWN_MS);
+    await snap('countdown-still-running');
+    assert.equal(await page.getByText('Timer running').count(), 0, 'an abandoned countdown is still ticking');
+    await page.getByText('GET READY').waitFor();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.getByText('Timer running').waitFor();
   },
 
   async 'brew-finish'(page, snap) {
