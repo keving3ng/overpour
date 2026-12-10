@@ -8,7 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BACKTICKED = /`([^`]+)`/g;
 // Backticked text in the map that is not a control name: flow ids, file names and commands.
 const NOT_CONTROL_NAMES = new Set([
-  'home', 'library-filter', 'detail', 'editor-create-validate-save-delete', 'brew-start-pause-reset', 'brew-exit-during-countdown', 'brew-finish',
+  'home', 'library-filter', 'detail', 'detail-scale-dose', 'editor-create-validate-save-delete', 'brew-start-pause-reset', 'brew-exit-during-countdown', 'brew-finish',
   'scripts/drive.mjs', 'tests/feature-map.test.js', 'npm run e2e', 'artifacts/<flow>-<viewport>.png',
 ]);
 

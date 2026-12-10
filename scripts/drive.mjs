@@ -159,6 +159,29 @@ const FLOWS = {
     assert.equal(await page.getByRole('button', { name: /Driver V60/ }).count(), 0);
   },
 
+  async 'detail-scale-dose'(page, snap) {
+    // POUR-36: typing a coffee dose scales water and targets, survives a brew, and resets on reopening the recipe.
+    await openApp(page);
+    await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
+    const measurements = page.getByRole('region', { name: 'Recipe measurements' });
+    const dose = page.getByLabel('Coffee dose (g)');
+    assert.equal(await dose.inputValue(), '30');
+    await dose.fill('15');
+    await measurements.getByText('250g').waitFor();
+    assert.match((await measurements.textContent()) ?? '', /15g.*250g.*1:16\.7/);
+    await snap('scaled');
+    await page.getByRole('button', { name: /Brew this recipe/ }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    assert.equal(await dose.inputValue(), '15');
+    await dose.fill('');
+    await measurements.getByText('500g').waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).click();
+    assert.equal(await page.getByLabel('Coffee dose (g)').inputValue(), '30');
+  },
+
   async 'brew-start-pause-reset'(page, snap) {
     // POUR-35: a stub Screen Wake Lock counts how many locks are held.
     await page.addInitScript(() => {

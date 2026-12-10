@@ -2,6 +2,7 @@ import { appState, setNotice } from '../app-state.js';
 import { clearBrew } from '../brew-session.js';
 import { fmt, ratio } from '../recipe-validation.js';
 import { padTwoDigits } from '../format.js';
+import { MAX_DOSE_GRAMS, MIN_DOSE_GRAMS, parseDose, scaleRecipe } from '../recipe-scale.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { esc, noticeMarkup, requireElement } from './dom.js';
 import { routes } from './routes.js';
@@ -26,12 +27,41 @@ function sourceMarkup(recipe) {
 }
 
 /** @param {Recipe} recipe @returns {string} */
+function metricsMarkup(recipe) {
+  return [
+    `<section class="metrics" id="recipe-metrics" aria-label="Recipe measurements">`,
+    `<div><strong>${esc(recipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(recipe.water)}g</strong><span>WATER</span></div>`,
+    `<div><strong>${ratio(recipe)}</strong><span>RATIO</span></div><div><strong>${esc(recipe.time)}</strong><span>TIME</span></div></section>`,
+  ].join('');
+}
+
+/** @param {Recipe} recipe @returns {string} */
+function doseFieldMarkup(recipe) {
+  return [
+    `<div class="dose-field"><label for="dose">Coffee dose (g)</label>`,
+    `<input id="dose" type="number" inputmode="decimal" min="${MIN_DOSE_GRAMS}" max="${MAX_DOSE_GRAMS}" step="0.1" value="${esc(recipe.coffee)}">`,
+    `<small>Water and pour targets scale to match. Not saved.</small></div>`,
+  ].join('');
+}
+
+/** @param {Recipe} recipe @returns {string} */
 function methodMarkup(recipe) {
   const steps = recipe.steps.map((step, index) => [
     `<div class="method-step"><span>${padTwoDigits(index + 1)}</span>`,
     `<div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`,
   ].join(''));
-  return `<section class="method"><p class="eyebrow">METHOD</p>${steps.join('')}</section>`;
+  return `<section class="method" id="recipe-method"><p class="eyebrow">METHOD</p>${steps.join('')}</section>`;
+}
+
+/** Re-shows the measurements and method for the typed dose, without re-rendering the screen so the field keeps focus. @param {string} text */
+function applyDose(text) {
+  const base = appState.recipes.find(item => item.id === appState.currentRecipe.id);
+  if (!base) return;
+  const dose = parseDose(text);
+  const recipe = dose === null || dose === base.coffee ? base : scaleRecipe(base, dose);
+  appState.currentRecipe = recipe;
+  requireElement('#recipe-metrics').outerHTML = metricsMarkup(recipe);
+  requireElement('#recipe-method').outerHTML = methodMarkup(recipe);
 }
 
 export function renderDetail() {
@@ -45,9 +75,8 @@ export function renderDetail() {
     `<section class="detail-hero"><div class="coffee-orb large ${esc(recipe.color || 'terracotta')}" aria-hidden="true">☕</div>`,
     `<p class="eyebrow">${esc(recipe.brewer).toUpperCase()}</p><h1>${esc(recipe.name)}</h1>`,
     `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}</section>`,
-    `<section class="metrics" aria-label="Recipe measurements">`,
-    `<div><strong>${esc(recipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(recipe.water)}g</strong><span>WATER</span></div>`,
-    `<div><strong>${ratio(recipe)}</strong><span>RATIO</span></div><div><strong>${esc(recipe.time)}</strong><span>TIME</span></div></section>`,
+    metricsMarkup(recipe),
+    doseFieldMarkup(recipe),
     prepMarkup(recipe),
     sourceMarkup(recipe),
     methodMarkup(recipe),
@@ -59,6 +88,7 @@ export function renderDetail() {
   requireElement('#begin').onclick = routes().beginBrew;
   document.querySelector('#duplicate')?.addEventListener('click', () => routes().editor(recipe.id, true));
   document.querySelector('#edit')?.addEventListener('click', () => routes().editor(recipe.id));
+  requireElement('#dose').addEventListener('input', event => applyDose(/** @type {HTMLInputElement} */ (event.target).value));
   requireElement('#favorite').onclick = () => {
     if (!savePreferredRecipeId(recipe.id)) setNotice('Could not save default recipe.');
     renderDetail();
