@@ -27,7 +27,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Brew this recipe`
 - Button `☆ Set as default`, which becomes `★ Default recipe`
 - Button `Back`
-- Fields `Coffee dose (g)` and `Water (g)`, prefilled with the recipe's amounts (flow: `detail-scale-dose`); typing either one rewrites the other and scales pour targets and the measurements; empty or invalid input shows the recipe's own amounts; reopening the recipe resets it
+- Fields `Coffee dose (g)` and `Water (g)`, prefilled with the recipe's amounts (flow: `detail-scale-dose`); typing either one rewrites the other and scales pour targets and the measurements; empty or invalid input shows the recipe's own amounts; reopening the recipe resets it; `Make a copy` opens the editor with the scaled amounts
 - Source credit link `@dailycafeclub` on recipes published by someone else (Chad Wong V60); recipes without a source show none
 
 ## Editor (flow: `editor-create-validate-save-delete`)

@@ -109,7 +109,9 @@ function removeEditorStep(event) {
  * @param {boolean} [duplicate]
  */
 export function renderEditor(id = null, duplicate = false) {
-  const found = appState.recipes.find(item => item.id === id);
+  // A copy starts from the recipe as shown, so doses scaled on the detail screen carry over.
+  const shown = appState.currentRecipe.id === id ? appState.currentRecipe : undefined;
+  const found = duplicate && shown ? shown : appState.recipes.find(item => item.id === id);
   /** @type {Recipe | RecipeDraft} */
   const source = found || NEW_RECIPE_DEFAULTS;
   const editing = Boolean(found && !found.builtIn && !duplicate);
