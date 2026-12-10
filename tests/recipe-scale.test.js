@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseDose, scaleRecipe } from '../src/recipe-scale.js';
+import { doseForWater, parseDose, scaleRecipe } from '../src/recipe-scale.js';
 import { isValidStoredRecipe } from '../src/recipe-validation.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -36,4 +36,10 @@ test('every built-in recipe stays valid when scaled down and up (POUR-36)', () =
   for (const builtIn of builtInRecipes) {
     for (const coffee of [1, 10, 25, 500]) assert.ok(isValidStoredRecipe(scaleRecipe(builtIn, coffee)), `${builtIn.name} at ${coffee} g`);
   }
+});
+
+test('water typed in the water field gives the coffee dose at the recipe ratio, or null when unusable (POUR-38)', () => {
+  const hoffmann = { ...recipe, coffee: 30, water: 500 };
+  const cases = [['250', 15], ['350', 21], ['333', 20], ['500', 30], ['', null], ['abc', null], ['0', null], ['-10', null], ['20000', null]];
+  for (const [text, expected] of cases) assert.equal(doseForWater(hoffmann, String(text)), expected, `"${text}" ml`);
 });

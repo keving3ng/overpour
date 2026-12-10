@@ -175,6 +175,16 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
     assert.equal(await dose.inputValue(), '15');
+    // POUR-38: typing water sets the dose at the recipe ratio, and typing a dose rewrites the water field.
+    const water = page.getByLabel('Water (g)');
+    assert.equal(await water.inputValue(), '250');
+    await water.fill('350');
+    await measurements.getByText('21g').waitFor();
+    assert.equal(await dose.inputValue(), '21');
+    await snap('scaled-by-water');
+    await dose.fill('10');
+    await measurements.getByText('167g').waitFor();
+    assert.equal(await water.inputValue(), '167');
     await dose.fill('');
     await measurements.getByText('500g').waitFor();
     await page.getByRole('button', { name: 'Back' }).click();

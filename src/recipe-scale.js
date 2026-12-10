@@ -33,3 +33,19 @@ export function scaleRecipe(recipe, coffee) {
   }));
   return { ...recipe, coffee, water, steps };
 }
+
+const DOSE_STEP = 10;
+
+/**
+ * The coffee dose, to 0.1 g at the recipe's own ratio, that uses the water typed into the water field; null when it is empty, not a number or out of range.
+ * @param {Recipe} recipe
+ * @param {string} waterText
+ * @returns {number | null}
+ */
+export function doseForWater(recipe, waterText) {
+  if (waterText.trim() === '') return null;
+  const water = Number(waterText);
+  if (!Number.isFinite(water) || water <= 0) return null;
+  const dose = Math.round((water * Number(recipe.coffee) / Number(recipe.water)) * DOSE_STEP) / DOSE_STEP;
+  return parseDose(String(dose));
+}
