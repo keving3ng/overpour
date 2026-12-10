@@ -1,12 +1,14 @@
 import { appState } from '../app-state.js';
 import {
-  beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, rebaseRun, syncElapsed, tick, toggleRun, visibleStepIndex,
+  beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, rebaseRun, syncElapsed, tick, toggleRun,
+  vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
 import { fmt, parseTime } from '../recipe-validation.js';
 import { padTwoDigits } from '../format.js';
 import { esc, optionalElement, requireElement } from './dom.js';
 import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUpIn } from './motion.js';
+import { buzz } from './haptics.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { syncWakeLock } from './wake-lock.js';
@@ -234,6 +236,7 @@ function updateTimerReadout() {
 
 function tickBrew() {
   const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, Date.now());
+  buzz(vibrationForTick(appState.brew, state, stepChanged));
   appState.brew = state;
   if (!state.running) appState.intervals.stopTicking();
   const shownStep = optionalElement('.step-card')?.dataset.step;

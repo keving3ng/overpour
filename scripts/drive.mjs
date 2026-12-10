@@ -248,6 +248,11 @@ const FLOWS = {
   },
 
   async 'brew-finish'(page, snap) {
+    // POUR-37: a stub navigator.vibrate records each buzz.
+    await page.addInitScript(() => {
+      Object.assign(globalThis, { buzzes: [] });
+      Object.defineProperty(globalThis.navigator, 'vibrate', { value: duration => Reflect.get(globalThis, 'buzzes').push(duration) });
+    });
     await page.clock.install({ time: 0 });
     await openApp(page);
     await page.clock.pauseAt(CLOCK_START_MS);
@@ -257,6 +262,8 @@ const FLOWS = {
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await page.getByText('Brew complete').waitFor();
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
+    // Tetsu Kasuya 4:6 starts new steps at 0:45, 1:30, 2:10 and 2:40, then finishes at 3:30.
+    assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
     await snap('complete');
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
