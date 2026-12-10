@@ -1,7 +1,7 @@
 import { appState } from '../app-state.js';
 import {
   beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, rebaseRun, syncElapsed, tick, toggleRun,
-  vibrationForTick, visibleStepIndex,
+  cueForTick, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
 import { fmt, parseTime } from '../recipe-validation.js';
@@ -11,6 +11,7 @@ import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUp
 import { buzz } from './haptics.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { playCue, prepareAudio } from './sound.js';
 import { syncWakeLock } from './wake-lock.js';
 
 /** @typedef {import('../types.js').BrewState} BrewState */
@@ -162,7 +163,10 @@ function renderBrew(animateStep = false) {
   requireElement('#exit-brew').onclick = exitBrew;
   requireElement('#reset').onclick = resetBrew;
   document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
-  requireElement('#pause').onclick = () => { if (appState.brew.running || view.isPaused) toggleTimer(); };
+  requireElement('#pause').onclick = () => {
+    prepareAudio();
+    if (appState.brew.running || view.isPaused) toggleTimer();
+  };
   if (brew.running) {
     appState.brew = rebaseRun(brew, Date.now());
     appState.intervals.startTicking(tickBrew);
@@ -185,6 +189,7 @@ function toggleTimer() {
 }
 
 function startWithCountdown() {
+  prepareAudio();
   if (!canStartCountdown(appState.brew)) return;
   appState.brew = beginCountdown(appState.brew);
   renderBrew();
@@ -237,6 +242,7 @@ function updateTimerReadout() {
 function tickBrew() {
   const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, Date.now());
   buzz(vibrationForTick(appState.brew, state, stepChanged));
+  playCue(cueForTick(appState.brew, state, stepChanged));
   appState.brew = state;
   if (!state.running) appState.intervals.stopTicking();
   const shownStep = optionalElement('.step-card')?.dataset.step;

@@ -4,9 +4,11 @@ import { fmt, ratio } from '../recipe-validation.js';
 import { padTwoDigits } from '../format.js';
 import { MAX_DOSE_GRAMS, MIN_DOSE_GRAMS, doseForWater, parseDose, scaleRecipe } from '../recipe-scale.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
+import { saveSoundCues, soundCuesEnabled } from '../settings-store.js';
 import { esc, noticeMarkup, requireElement } from './dom.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { playConfirmation } from './sound.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
@@ -45,6 +47,26 @@ function doseFieldMarkup(recipe) {
     `<input id="water" ${attributes} value="${esc(recipe.water)}"></div>`,
     `<small>Type either one: the other, the pour targets and the measurements scale to match. Not saved.</small></div>`,
   ].join('');
+}
+
+/** @param {boolean} on @returns {string} */
+function soundToggleMarkup(on) {
+  return [
+    `<button class="sound-toggle" id="sound-toggle" type="button" role="switch" aria-checked="${on}">`,
+    `<span>Sound cues</span><b>${on ? 'On' : 'Off'}</b></button>`,
+    `<p class="sound-help">A beep at each new pour and when the brew is done. For phones that cannot vibrate.</p>`,
+  ].join('');
+}
+
+/** Flips the sound cues switch and saves it; the label always shows what is saved. */
+function toggleSound() {
+  const button = requireElement('#sound-toggle');
+  const turnOn = button.getAttribute('aria-checked') !== 'true';
+  if (!saveSoundCues(turnOn)) setNotice('Could not save the sound setting.');
+  const on = soundCuesEnabled();
+  button.setAttribute('aria-checked', String(on));
+  requireElement('#sound-toggle b').textContent = on ? 'On' : 'Off';
+  if (on) playConfirmation();
 }
 
 /** @param {Recipe} recipe @returns {string} */
@@ -105,6 +127,7 @@ export function renderDetail() {
     `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}</section>`,
     metricsMarkup(recipe),
     doseFieldMarkup(recipe),
+    soundToggleMarkup(soundCuesEnabled()),
     prepMarkup(recipe),
     sourceMarkup(recipe),
     methodMarkup(recipe),
@@ -118,6 +141,7 @@ export function renderDetail() {
   document.querySelector('#edit')?.addEventListener('click', () => routes().editor(recipe.id));
   requireElement('#dose').addEventListener('input', onDoseInput);
   requireElement('#water').addEventListener('input', onWaterInput);
+  requireElement('#sound-toggle').addEventListener('click', toggleSound);
   requireElement('#favorite').onclick = () => {
     if (!savePreferredRecipeId(recipe.id)) setNotice('Could not save default recipe.');
     renderDetail();
