@@ -1,0 +1,55 @@
+# Overpour feature map
+
+The shared vocabulary for screens and controls. Names in backticks are accessible names (or visible labels) exactly as the browser exposes them.
+`scripts/drive.mjs` uses every one of them, and `tests/feature-map.test.js` fails if a name here is missing from the driver.
+Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<viewport>.png` (390x844 phone and 1280x800 desktop).
+
+## Home (flow: `home`)
+
+- Heading `Choose a recipe.`
+- Featured card button `Open Tetsu Kasuya 4:6 recipe`
+- `All recipes` button
+- Bottom navigation `Main navigation` with buttons `Home` and `Library`
+
+## Library (flows: `library-filter`)
+
+- Heading `Library`
+- Select `PORTION SIZE` (options `Any amount`, then one per distinct water amount, such as `500 ml`)
+- Select `COFFEE WEIGHT` (options `Any amount`, then one per distinct dose, such as `30 g`)
+- Empty state `No recipes match these filters.`
+- Button `Create a recipe`
+
+## Detail (flow: `detail`)
+
+- Heading with the recipe name, for example `James Hoffmann V60`
+- Region `Recipe measurements`
+- Button `Make a copy` (built-in recipes) or `Edit recipe` (your own)
+- Button `Brew this recipe`
+- Button `☆ Set as default`, which becomes `★ Default recipe`
+- Button `Back`
+
+## Editor (flow: `editor-create-validate-save-delete`)
+
+- Headings `New recipe` and `Edit recipe`
+- Fields `Recipe name`, `Brewer`, `Coffee (g)`, `Water (g)`, `Total brew time`
+- Per step: `Step name`, `At elapsed time`, `Target water (g)`, `What to do`, and button `Remove step 3` (the number is the step)
+- Button `Add a step`
+- Button `Save recipe` (new) or `Save changes` (existing)
+- Button `Delete this recipe` (your own recipes only)
+- Form error, an alert that starts `Add a name, brewer`
+- Notices `Recipe saved on this device.` and `Driver V60 deleted.` (the name is the recipe)
+
+## Brew (flow: `brew-start-pause-reset`)
+
+- Button `Start brew timer` (the Start overlay on the ring; only before the brew starts)
+- Status text `Tap Start to begin`, `GET READY`, `Timer running`, `Timer paused`
+- Button `Pause timer` while running, `Resume timer` while paused or before the start (disabled before the start)
+- Button `Restart brew`
+- Button `Return to recipe`
+- There is no Back, Skip, Previous or Next control on this screen (POUR-3)
+
+## Finish (flow: `brew-finish`)
+
+- Status text `Brew complete`
+- Elapsed time `3:30` for the default recipe
+- Button `Return to recipe`

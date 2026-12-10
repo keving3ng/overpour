@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Other commands: `npm test`, `npm run lint`, and `npm run build`.
+Other commands: `npm test`, `npm run lint`, `npm run build`, and `npm run e2e` (drives the built app in Chromium and saves screenshots to `artifacts/`; run `npx playwright install chromium` once first).
 
 Released under the [MIT License](LICENSE).
 
