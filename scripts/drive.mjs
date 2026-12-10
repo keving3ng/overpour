@@ -160,6 +160,22 @@ const FLOWS = {
   },
 
   async 'brew-start-pause-reset'(page, snap) {
+    // POUR-35: a stub Screen Wake Lock counts how many locks are held.
+    await page.addInitScript(() => {
+      Object.assign(globalThis, { heldWakeLocks: 0 });
+      Object.defineProperty(globalThis.navigator, 'wakeLock', {
+        value: {
+          request: async () => {
+            Object.assign(globalThis, { heldWakeLocks: Reflect.get(globalThis, 'heldWakeLocks') + 1 });
+            return {
+              addEventListener() {},
+              release: async () => { Object.assign(globalThis, { heldWakeLocks: Reflect.get(globalThis, 'heldWakeLocks') - 1 }); },
+            };
+          },
+        },
+      });
+    });
+    const heldWakeLocks = () => page.evaluate(() => Reflect.get(globalThis, 'heldWakeLocks'));
     await page.clock.install({ time: 0 });
     await openApp(page);
     await page.clock.pauseAt(CLOCK_START_MS);
@@ -174,8 +190,10 @@ const FLOWS = {
     await page.clock.runFor(RUNNING_SAMPLE_MS);
     assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[4-6]$/);
     await snap('running');
+    assert.equal(await heldWakeLocks(), 1, 'the screen is held awake while the timer runs (POUR-35)');
     await page.getByRole('button', { name: 'Pause timer' }).click();
     await page.getByText('Timer paused').waitFor();
+    assert.equal(await heldWakeLocks(), 0, 'the screen wake lock is released on pause (POUR-35)');
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
     await snap('paused');
     await page.getByRole('button', { name: 'Restart brew' }).click();

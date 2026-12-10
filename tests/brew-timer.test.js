@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
   COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown,
-  elapsedAt, leaveBrew, rebaseRun, stepIndexAtElapsed, syncElapsed, tick, toggleRun, visibleStepIndex,
+  elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, visibleStepIndex,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -113,4 +113,18 @@ test('starting the countdown or the tick again replaces the running interval ins
   } finally {
     mock.timers.reset();
   }
+});
+
+test('the screen is held awake during the start countdown and while running, and not otherwise (POUR-35)', () => {
+  const fresh = createBrewState();
+  const running = runningBrew();
+  const cases = [
+    ['fresh brew', fresh, false],
+    ['counting down', beginCountdown(fresh), true],
+    ['running', running, true],
+    ['paused', toggleRun(running, recipe, START + MS).state, false],
+    ['finished', tick(running, recipe, START + 999 * MS).state, false],
+    ['left the screen', leaveBrew(running, recipe, START + MS), false],
+  ];
+  for (const [name, state, expected] of cases) assert.equal(shouldHoldWakeLock(state), expected, name);
 });
