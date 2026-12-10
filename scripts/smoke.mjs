@@ -95,10 +95,10 @@ export function formatEvidence(url, outcome) {
 }
 
 /** @param {string[]} argv @returns {{ url: string, sha: string | undefined }} */
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const shaFlag = argv.indexOf('--sha');
   const sha = shaFlag === -1 ? undefined : argv[shaFlag + 1];
-  const url = argv.find((arg, index) => !arg.startsWith('--') && index !== shaFlag + 1);
+  const url = argv.find((arg, index) => !arg.startsWith('--') && (shaFlag === -1 || index !== shaFlag + 1));
   if (!url) throw new Error('Usage: npm run smoke -- <url> [--sha <commit>]');
   return { url, sha };
 }
