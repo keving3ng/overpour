@@ -8,9 +8,6 @@
     "max-depth": {
       "count": 1
     },
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "no-useless-escape": {
       "count": 1
     }
@@ -21,9 +18,6 @@
     },
     "max-len": {
       "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 4
     }
   }
 }

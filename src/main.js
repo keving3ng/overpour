@@ -1,4 +1,5 @@
 import './style.css';
+import { loadPreferredId, loadRecipes, removeLegacyBrew, savePreferredId, saveRecipes } from './storage.js';
 
 /**
  * @typedef {object} Step
@@ -55,9 +56,7 @@ import './style.css';
  * @property {number | null} previewUntil Elapsed second until which the next step is previewed, or null.
  */
 
-const STORAGE_KEY = 'overpour.recipes.v1';
-const BREW_KEY = 'overpour.brew.v1';
-const PREFERRED_KEY = 'overpour.preferred.v1';
+const DEFAULT_RECIPE_ID = 'daily';
 /** @type {Recipe[]} */
 const builtInRecipes = [
   { id: 'daily', name: 'Tetsu Kasuya 4:6', brewer: 'HARIO V60 · Tetsu Kasuya', coffee: 20, water: 300, time: '3:30', color: 'terracotta', builtIn: true, description: 'The 2016 World Brewers Cup champion’s 4:6 method. A smaller first pour than second is the sweeter-leaning starting point; reversing them shifts the balance toward acidity. Coarse grounds and five pours divide the rest for strength.', prep: ['Water: 92°C', 'Grind: coarse', 'Use a V60; let the bed drain between pours'], steps: [
@@ -181,20 +180,10 @@ const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char);
 /** @param {Recipe} recipe @returns {string} */
 const ratio = recipe => `1:${(Number(recipe.water) / Number(recipe.coffee)).toFixed(1).replace(/\.0$/, '')}`;
-/**
- * @param {string} key
- * @param {unknown} fallback
- * @returns {unknown}
- */
-const readJson = (key, fallback) => {
-  try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
-  catch { return fallback; }
-};
-const storedRecipes = readJson(STORAGE_KEY, []);
 /** @type {Recipe[]} */
-let customRecipes = Array.isArray(storedRecipes) ? storedRecipes.filter(isValidStoredRecipe) : [];
+let customRecipes = [];
 /** @type {Recipe[]} */
-let recipes = [...builtInRecipes, ...customRecipes.filter(isValidStoredRecipe).map(recipe => ({ ...recipe, builtIn: false }))];
+let recipes = [...builtInRecipes];
 /** @type {Recipe} */
 let currentRecipe = itemAt(builtInRecipes, 0);
 let activeStep = 0;
@@ -216,7 +205,16 @@ const prefersReducedMotion = () => Boolean(globalThis.window?.matchMedia?.('(pre
 
 // A brew is intentionally scoped to the current page session. Old versions
 // persisted it for recovery; discard that state when a new session starts.
-try { localStorage.removeItem(BREW_KEY); } catch { /* Ignore unavailable storage. */ }
+// If storage is unavailable, loadRecipes below fails too and tells the user.
+removeLegacyBrew();
+const savedRecipes = loadRecipes(isValidStoredRecipe);
+if (savedRecipes.ok) {
+  customRecipes = savedRecipes.value;
+  rebuildRecipes();
+} else {
+  logStorageFailure(savedRecipes);
+  setNotice('Could not read saved recipes on this device. Built-in recipes still work.');
+}
 
 /**
  * @param {unknown} recipe
@@ -234,14 +232,28 @@ function isValidStoredRecipe(recipe) {
       Number.isFinite(Number(step.at)) && Number.isFinite(Number(step.target)));
 }
 
+function rebuildRecipes() {
+  recipes = [...builtInRecipes, ...customRecipes.map(recipe => ({ ...recipe, builtIn: false }))];
+}
+
+/** @param {{ ok: false, message: string }} failure */
+function logStorageFailure(failure) { console.warn(failure.message); }
+
+/** @returns {boolean} Whether the custom recipes were saved. */
 function persistRecipes() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(customRecipes));
-    recipes = [...builtInRecipes, ...customRecipes.map(recipe => ({ ...recipe, builtIn: false }))];
-    return true;
-  } catch {
-    return false;
-  }
+  const result = saveRecipes(customRecipes);
+  if (!result.ok) { logStorageFailure(result); return false; }
+  rebuildRecipes();
+  return true;
+}
+
+/** @returns {string} The saved default recipe id, or the built-in default when it cannot be read. */
+function preferredRecipeId() {
+  const result = loadPreferredId(DEFAULT_RECIPE_ID);
+  if (result.ok) return result.value;
+  logStorageFailure(result);
+  if (!notice) setNotice('Could not read your default recipe on this device.');
+  return DEFAULT_RECIPE_ID;
 }
 
 /** @param {string} message */
@@ -272,7 +284,7 @@ function wireNav() {
 }
 
 function home() {
-  const preferredId = readJson(PREFERRED_KEY, 'daily');
+  const preferredId = preferredRecipeId();
   const featured = recipes.find(item => item.id === preferredId) || itemAt(recipes, 0);
   shell(`
     <header class="home-header"><div class="wordmark"><span class="drop" aria-hidden="true">●</span> overpour</div><span class="offline-label"><i></i> Offline ready</span></header>
@@ -338,19 +350,13 @@ function library() {
   wireNav();
 }
 
-/** @returns {unknown} */
-function savedBrewRecipeId() {
-  const saved = readJson(BREW_KEY, null);
-  return isRecord(saved) ? saved.recipeId : undefined;
-}
-
 /** @param {string} id */
 function selectRecipe(id) {
   setNotice('');
   const selected = recipes.find(item => item.id === id);
   if (!selected) return library();
+  if (selected.id !== currentRecipe.id) clearBrew();
   currentRecipe = selected;
-  if (savedBrewRecipeId() !== currentRecipe.id) clearBrew();
   detail();
 }
 
@@ -361,15 +367,16 @@ function detail() {
     ${currentRecipe.prep?.length ? `<section class="recipe-prep"><p class="eyebrow">PREP</p><ul>${currentRecipe.prep.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>` : ''}
     ${currentRecipe.source ? `<section class="recipe-prep recipe-source"><p class="eyebrow">SOURCE</p><ul><li>Posted by <a href="${esc(currentRecipe.source.url)}" target="_blank" rel="noopener noreferrer">${esc(currentRecipe.source.author)}</a></li></ul></section>` : ''}
     <section class="method"><p class="eyebrow">METHOD</p>${currentRecipe.steps.map((step, i) => `<div class="method-step"><span>${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`).join('')}</section>
-    <div class="sticky-action"><button class="primary-button" id="begin">Brew this recipe <span aria-hidden="true">→</span></button><button class="favorite-button" id="favorite">${readJson(PREFERRED_KEY, 'daily') === currentRecipe.id ? '★ Default recipe' : '☆ Set as default'}</button></div>
+    <div class="sticky-action"><button class="primary-button" id="begin">Brew this recipe <span aria-hidden="true">→</span></button><button class="favorite-button" id="favorite">${preferredRecipeId() === currentRecipe.id ? '★ Default recipe' : '☆ Set as default'}</button></div>
     ${noticeMarkup()}`, 'detail');
   requireElement('.back').onclick = library;
   requireElement('#begin').onclick = beginBrew;
   document.querySelector('#duplicate')?.addEventListener('click', () => recipeEditor(currentRecipe.id, true));
   document.querySelector('#edit')?.addEventListener('click', () => recipeEditor(currentRecipe.id));
   requireElement('#favorite').onclick = () => {
-    try { localStorage.setItem(PREFERRED_KEY, JSON.stringify(currentRecipe.id)); detail(); }
-    catch { setNotice('Could not save default recipe.'); detail(); }
+    const result = savePreferredId(currentRecipe.id);
+    if (!result.ok) { logStorageFailure(result); setNotice('Could not save default recipe.'); }
+    detail();
   };
 }
 
@@ -479,7 +486,7 @@ function saveRecipe(event, id) {
   const previous = customRecipes;
   customRecipes = id ? customRecipes.map(item => item.id === id ? recipe : item) : [...customRecipes, recipe];
   if (!persistRecipes()) { customRecipes = previous; setFormError('Could not save recipes on this device. Check available storage and try again.'); return; }
-  if (savedBrewRecipeId() === recipe.id) clearBrew();
+  if (currentRecipe.id === recipe.id) clearBrew();
   currentRecipe = recipes.find(item => item.id === recipe.id) ?? currentRecipe;
   setNotice('Recipe saved on this device.');
   detail();
@@ -493,10 +500,11 @@ function deleteRecipe(id) {
   const previous = customRecipes;
   customRecipes = customRecipes.filter(item => item.id !== id);
   if (!persistRecipes()) { customRecipes = previous; setNotice('Could not save changes on this device. Check available storage and try again.'); library(); return; }
-  if (readJson(PREFERRED_KEY, 'daily') === id) {
-    try { localStorage.setItem(PREFERRED_KEY, JSON.stringify('daily')); } catch { /* The built-in default remains the fallback. */ }
+  if (preferredRecipeId() === id) {
+    const reset = savePreferredId(DEFAULT_RECIPE_ID);
+    if (!reset.ok) logStorageFailure(reset);
   }
-  if (savedBrewRecipeId() === id) clearBrew();
+  if (currentRecipe.id === id) clearBrew();
   setNotice(`${recipe.name} deleted.`);
   library();
 }
@@ -504,7 +512,6 @@ function deleteRecipe(id) {
 function beginBrew() {
   cancelCountdown(); stopTimer();
   activeStep = 0; elapsed = 0; running = false; previewUntil = null;
-  persistBrew();
   renderBrew();
 }
 
@@ -527,16 +534,9 @@ function visibleStepIndex() {
   return activeStep;
 }
 
-function persistBrew() {
-  const savedElapsed = Math.floor(currentElapsed());
-  const payload = { recipeId: currentRecipe.id, activeStep, elapsed: savedElapsed, running, savedAt: Date.now() };
-  try { localStorage.setItem(BREW_KEY, JSON.stringify(payload)); } catch { /* Brewing can continue if storage is full. */ }
-}
-
 function clearBrew() {
   cancelCountdown(); stopTimer();
   elapsed = 0; activeStep = 0; running = false; previewUntil = null;
-  try { localStorage.removeItem(BREW_KEY); } catch { /* Ignore unavailable storage. */ }
 }
 
 function cancelCountdown() {
@@ -554,13 +554,12 @@ function toggleTimer() {
   cancelCountdown();
   let stepChanged = false;
   if (running) {
-    elapsed = currentElapsed(); running = false; stopTimer(); persistBrew();
+    elapsed = currentElapsed(); running = false; stopTimer();
   } else {
     const timedStep = stepIndexAtElapsed(currentRecipe, elapsed);
     if (timedStep > activeStep) { activeStep = timedStep; stepChanged = true; }
     previewUntil = null;
     timerBase = elapsed; timerStartedAt = Date.now(); running = true;
-    persistBrew();
   }
   renderBrew(stepChanged);
 }
@@ -584,7 +583,6 @@ function exitBrew() {
   cancelCountdown();
   if (running) { elapsed = currentElapsed(); running = false; }
   stopTimer();
-  persistBrew();
   detail();
 }
 
@@ -592,12 +590,10 @@ function resetBrew() {
   cancelCountdown();
   elapsed = 0; activeStep = 0; running = false; previewUntil = null;
   stopTimer();
-  persistBrew();
   renderBrew();
 }
 
 function tickBrew() {
-  const previousElapsed = elapsed;
   elapsed = currentElapsed();
   const duration = parseTime(currentRecipe.time);
   if (elapsed >= duration) { elapsed = duration; running = false; stopTimer(); previewUntil = null; }
@@ -608,7 +604,7 @@ function tickBrew() {
     if (timedStep > activeStep) { activeStep = timedStep; stepChanged = true; }
   }
   const shownStep = optionalElement('.step-card')?.dataset.step;
-  if (shownStep !== String(visibleStepIndex())) { persistBrew(); renderBrew(true); return; }
+  if (shownStep !== String(visibleStepIndex())) { renderBrew(true); return; }
   const timeLabel = document.querySelector('#elapsed');
   const ring = optionalElement('.progress-ring');
   if (timeLabel) timeLabel.textContent = fmt(Math.floor(elapsed));
@@ -616,7 +612,6 @@ function tickBrew() {
   const phaseCountdown = document.querySelector('#phase-countdown');
   const countdownIndex = visibleStepIndex();
   if (phaseCountdown && countdownIndex > activeStep) phaseCountdown.textContent = fmt(Math.max(0, Math.floor(itemAt(currentRecipe.steps, countdownIndex).at - elapsed)));
-  if (Math.floor(elapsed) !== Math.floor(previousElapsed) || stepChanged) persistBrew();
   if (stepChanged || !running) renderBrew(stepChanged);
 }
 
@@ -669,12 +664,11 @@ document.addEventListener('visibilitychange', () => {
     elapsed = currentElapsed();
     timerBase = elapsed;
     timerStartedAt = Date.now();
-    persistBrew();
   }
 });
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(error => console.warn('Service worker registration failed', error)));
 }
 
 export {
