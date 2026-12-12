@@ -28,3 +28,32 @@ jobs:
           name: driver-screenshots
           path: artifacts/
           if-no-files-found: ignore
+
+  # Release route: every push to main that passes `check` ships to Cloudflare Workers Static Assets,
+  # then the post-release smoke check runs against the live URL. A failed smoke means the release is not healthy.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: cloudflare-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/write-version.mjs
+      - id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          command: deploy
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke check the live release
+        run: node scripts/smoke.mjs "${{ steps.deploy.outputs.deployment-url }}" --sha "${{ github.sha }}"

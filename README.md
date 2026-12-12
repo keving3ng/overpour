@@ -22,4 +22,8 @@ See [the product plan](docs/product-plan.md) for the inferred product direction,
 
 Custom recipes are stored only in this browser on this device. Brew progress starts fresh each time the app is opened; there are no accounts, cloud backups, or brew history in v1.
 
-`npm run build` produces static files in `dist/`. The included `Dockerfile` and `nginx.conf` serve them from a container on port 8080.
+## Hosting and releases
+
+Overpour is hosted on Cloudflare Workers Static Assets, and Cloudflare CI is the release route. `wrangler.jsonc` serves the `dist/` build, and `public/_headers` sets the cache rules: the app shell, `sw.js` and `version.json` are never cached, and the hashed files under `/assets/` are cached for good. Every push to `main` runs the `deploy` job in `.github/workflows/ci.yml` after the checks pass: it builds, stamps `dist/version.json` with the commit, runs `wrangler deploy` with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, then runs the smoke check against the live `*.workers.dev` URL. A red deploy job means the release is not live.
+
+The old Keg host (`Dockerfile`, `nginx.conf`, `keg.json`, `npm run homelab:deploy`) still serves https://overpour.keglab.dev until the custom domain moves to Cloudflare; it is no longer the release owner.

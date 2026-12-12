@@ -17,7 +17,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 
 - Screens have no URLs, so `scripts/drive.mjs` is how a change is seen working: `npm run e2e` builds, serves `vite preview`, runs every flow in Chromium and saves screenshots to `artifacts/` (gitignored) at 390x844 and 1280x800.
 - A ticket that changes what the user sees attaches the relevant driver screenshots as its UI evidence (the Proof `ui:` line). Run a single flow with `npm run drive -- <flow>`.
-- Check a live release with `BASE_URL=https://overpour.keglab.dev npm run drive`.
+- Check a live release with `BASE_URL=<live url> npm run drive` (the workers.dev URL printed by the CI `deploy` job).
 - `docs/feature-map.md` names every screen and control. Add new controls there and exercise them in the driver; `npm test` fails if a name in the map is not used by the driver.
 - One-time setup on a new machine: `npx playwright install chromium`.
 
@@ -29,8 +29,12 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 - All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
 - Name numbers (durations, limits) as constants; lint rejects magic numbers and lines over 160 characters.
 
+## Releases (Cloudflare CI)
+
+Cloudflare owns releases. A push to `main` runs the `deploy` job in `.github/workflows/ci.yml` once `check` passes: build, `node scripts/write-version.mjs`, `wrangler deploy` (Workers Static Assets, config in `wrangler.jsonc`, cache headers in `public/_headers`), then the smoke check against the deployed `*.workers.dev` URL. The job's smoke output is the release evidence; a failed deploy job means the release is not live. Local `wrangler` is not needed (and is broken on Homebrew node); CI does the deploy.
+
+Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the legacy host for https://overpour.keglab.dev until the custom domain is attached to the Worker. Keep `nginx.conf` and `public/_headers` in step until then.
+
 ## Post-release smoke check
 
-`npm run homelab:deploy` runs it automatically after `keg deploy` and exits non-zero if it fails (a failed check means the release is not healthy: keep the ticket in progress). Paste the evidence block and the `RESULT` line into the ticket's `record_delivery` evidence. To run it by hand:
-
-After `keg deploy`, run `npm run smoke -- https://overpour.keglab.dev` from a checkout of the released commit and paste its output into the ticket Proof. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live.
+To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live. `npm run homelab:deploy` runs the same check against the Keg host.

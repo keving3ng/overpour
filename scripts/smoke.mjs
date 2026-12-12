@@ -1,5 +1,5 @@
 // Post-release smoke check: confirms a deployed overpour is the build you meant to ship.
-// Usage: npm run smoke -- https://overpour.keglab.dev [--sha <commit>]
+// Usage: npm run smoke -- <live url> [--sha <commit>] (CI runs it against the workers.dev URL after each deploy)
 // It only reads (GET requests and a read-only browser run); it never writes to the server.
 // The local dist/ must be a build of the released commit, which `npm run smoke` makes by building first.
 import { execFileSync, spawnSync } from 'node:child_process';

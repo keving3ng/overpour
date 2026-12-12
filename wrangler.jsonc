@@ -1,0 +1,14 @@
+// Cloudflare Workers Static Assets: serves the Vite build in dist/ with no Worker script.
+// Deployed by the `deploy` job in .github/workflows/ci.yml on every push to main.
+// Cache headers live in public/_headers (copied into dist/ by the build).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "overpour",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    // Overpour has no URLs, but any unknown path still gets the app shell, as nginx's try_files did.
+    "not_found_handling": "single-page-application"
+  }
+}
