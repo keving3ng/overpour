@@ -26,6 +26,7 @@ const BREW_SECONDS = 210;
 const PORTION_FILTER = 'PORTION SIZE';
 const COFFEE_FILTER = 'COFFEE WEIGHT';
 const HOFFMANN_RECIPE = 'James Hoffmann V60';
+const HOFFMANN_ID = 'v60-30-500';
 const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
 
 /** @param {import('@playwright/test').Page} page */
@@ -129,6 +130,36 @@ const FLOWS = {
     assert.equal(await page.getByRole('link', { name: '@dailycafeclub' }).count(), 0, 'recipes without a source show no credit');
   },
 
+  async 'share-link'(page, snap) {
+    // POUR-46: /r/<id> opens that recipe in a fresh browser, its page previews with the recipe name, Share uses the share sheet or copies the link,
+    // and an unknown id falls back to the library with a notice.
+    await page.addInitScript(() => {
+      Object.assign(globalThis, { shared: [], copied: [] });
+      Object.defineProperty(globalThis.navigator, 'share', { configurable: true, value: async data => Reflect.get(globalThis, 'shared').push(data) });
+      Object.defineProperty(globalThis.navigator, 'clipboard', { value: { writeText: async text => Reflect.get(globalThis, 'copied').push(text) } });
+    });
+    const base = process.env.BASE_URL ?? `http://127.0.0.1:${PREVIEW_PORT}/`;
+    const preview = await (await page.request.get(new URL(`/r/${HOFFMANN_ID}`, base).href)).text();
+    assert.match(preview, new RegExp(`<meta property="og:title" content="${HOFFMANN_RECIPE}`), 'the recipe page previews with the recipe name');
+    await page.goto(new URL(`/r/${HOFFMANN_ID}`, base).href);
+    await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
+    await snap('opened');
+    await page.getByRole('button', { name: 'Share recipe' }).click();
+    const shared = await page.evaluate(() => Reflect.get(globalThis, 'shared'));
+    assert.equal(shared.length, 1);
+    assert.equal(new URL(shared[0].url).pathname, `/r/${HOFFMANN_ID}`);
+    assert.match(shared[0].title, new RegExp(HOFFMANN_RECIPE));
+    // Without a share sheet (most desktop browsers) the link is copied instead.
+    await page.evaluate(() => Object.defineProperty(globalThis.navigator, 'share', { value: undefined }));
+    await page.getByRole('button', { name: 'Share recipe' }).click();
+    await page.getByText('Link copied').waitFor();
+    assert.equal(new URL((await page.evaluate(() => Reflect.get(globalThis, 'copied')))[0]).pathname, `/r/${HOFFMANN_ID}`);
+    await snap('copied');
+    await page.goto(new URL('/r/no-such-recipe', base).href);
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    await page.getByText('That recipe link is not in Overpour').waitFor();
+  },
+
   async 'editor-create-validate-save-delete'(page, snap) {
     await openApp(page);
     await page.getByRole('button', { name: 'Library' }).click();
@@ -162,6 +193,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Save recipe' }).click();
     await page.getByRole('heading', { name: 'Driver V60' }).waitFor();
     await page.getByText('Recipe saved on this device.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Share recipe' }).count(), 0, 'POUR-46: a recipe saved on this device has no link to share');
     await snap('saved');
     // Edit it, then delete it.
     await page.getByRole('button', { name: 'Edit recipe' }).click();

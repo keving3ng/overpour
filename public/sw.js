@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'overpour-shell-v7';
+const CACHE_NAME = 'overpour-shell-v8';
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
 
 worker.addEventListener('install', event => {
@@ -43,9 +43,11 @@ worker.addEventListener('fetch', event => {
       try {
         // Bypass the HTTP cache; Cache Storage still supplies offline fallback.
         const response = await fetch(request, { cache: 'no-store' });
-        if (response.ok) await cache.put('/', response.clone());
+        // Only the shell itself refreshes the cached shell: a /r/<id> recipe page (POUR-46) carries that recipe's title and preview tags.
+        if (response.ok && url.pathname === '/') await cache.put('/', response.clone());
         return response;
       } catch {
+        // Offline, every page (including a /r/<id> link) gets the shell, which reads the path and opens the recipe.
         return (await cache.match('/')) || Response.error();
       }
     })());

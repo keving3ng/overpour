@@ -8,7 +8,8 @@
   "workers_dev": true,
   "assets": {
     "directory": "./dist",
-    // Overpour has no URLs, but any unknown path still gets the app shell, as nginx's try_files did.
+    // /r/<id> serves r/<id>.html (a recipe's preview page, POUR-46); any other unknown path gets the app shell, as nginx's try_files does.
+    "html_handling": "auto-trailing-slash",
     "not_found_handling": "single-page-application"
   }
 }

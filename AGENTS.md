@@ -37,4 +37,4 @@ Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the le
 
 ## Post-release smoke check
 
-To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live. `npm run homelab:deploy` runs the same check against the Keg host.
+To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live. `npm run homelab:deploy` runs the same check against the Keg host.

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SHORT_SHA_LENGTH = 12;
-const SMOKE_FLOWS = ['library-filter', 'brew-start-pause-reset'];
+const SMOKE_FLOWS = ['library-filter', 'share-link', 'brew-start-pause-reset'];
 const REQUIRED_CACHE_DIRECTIVE = 'no-store';
 const SHELL_PATHS = ['/', '/sw.js'];
 const ASSET_PATTERN = /\/assets\/index-[A-Za-z0-9_-]+\.js/;

@@ -4,10 +4,12 @@ import { fmt, ratio } from '../recipe-validation.js';
 import { padTwoDigits } from '../format.js';
 import { MAX_DOSE_GRAMS, MIN_DOSE_GRAMS, doseForWater, parseDose, scaleRecipe } from '../recipe-scale.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
+import { isShareable } from '../recipe-links.js';
 import { saveSoundCues, soundCuesEnabled } from '../settings-store.js';
 import { esc, noticeMarkup, requireElement } from './dom.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { shareRecipe } from './share.js';
 import { playConfirmation } from './sound.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
@@ -69,6 +71,14 @@ function toggleSound() {
   if (on) playConfirmation();
 }
 
+/** POUR-46: built-in recipes have a link that works in anyone's browser. @returns {string} */
+function shareMarkup() {
+  return [
+    `<button class="share-button" id="share" type="button"><span aria-hidden="true">↗</span> Share recipe</button>`,
+    `<p class="share-status" id="share-status" role="status" hidden></p>`,
+  ].join('');
+}
+
 /** @param {Recipe} recipe @returns {string} */
 function methodMarkup(recipe) {
   const steps = recipe.steps.map((step, index) => [
@@ -124,7 +134,9 @@ export function renderDetail() {
     `<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>${editButton}</header>`,
     `<section class="detail-hero"><div class="coffee-orb large ${esc(recipe.color || 'terracotta')}" aria-hidden="true">☕</div>`,
     `<p class="eyebrow">${esc(recipe.brewer).toUpperCase()}</p><h1>${esc(recipe.name)}</h1>`,
-    `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}</section>`,
+    `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}`,
+    isShareable(recipe.id) ? shareMarkup() : '',
+    `</section>`,
     metricsMarkup(recipe),
     doseFieldMarkup(recipe),
     soundToggleMarkup(soundCuesEnabled()),
@@ -142,6 +154,7 @@ export function renderDetail() {
   requireElement('#dose').addEventListener('input', onDoseInput);
   requireElement('#water').addEventListener('input', onWaterInput);
   requireElement('#sound-toggle').addEventListener('click', toggleSound);
+  document.querySelector('#share')?.addEventListener('click', () => shareRecipe(recipe.id));
   requireElement('#favorite').onclick = () => {
     if (!savePreferredRecipeId(recipe.id)) setNotice('Could not save default recipe.');
     renderDetail();

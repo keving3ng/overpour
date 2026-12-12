@@ -25,6 +25,7 @@ test('POUR-44: Cloudflare cache rules keep the shell fresh and hashed assets imm
     ['/', [`Cache-Control: ${NO_STORE}`, '! ETag']],
     ['/index.html', [`Cache-Control: ${NO_STORE}`, '! ETag']],
     ['/sw.js', [`Cache-Control: ${NO_STORE}`, '! ETag']],
+    ['/r/*', [`Cache-Control: ${NO_STORE}`, '! ETag']],
     ['/version.json', [`Cache-Control: ${NO_STORE}`, '! ETag']],
     ['/assets/*', [`Cache-Control: ${IMMUTABLE}`]],
   ];

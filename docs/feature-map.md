@@ -33,6 +33,13 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; when on, a beep at each new pour step and a double beep when the brew completes
 - Source credit link `@dailycafeclub` on recipes published by someone else (Chad Wong V60); recipes without a source show none
 
+## Recipe links (flow: `share-link`)
+
+- Each built-in recipe opens at /r/ followed by its id, for example /r/v60-30-500 for `James Hoffmann V60`, in a fresh browser and offline; the address then goes back to the root
+- The page at that address carries that recipe's title in its Open Graph tags, so a pasted link previews with the recipe name
+- Button `Share recipe` on built-in recipes only: opens the system share sheet, or copies the link and shows `Link copied` where there is no share sheet
+- An unknown id opens the Library with the notice `That recipe link is not in Overpour`
+
 ## Editor (flow: `editor-create-validate-save-delete`)
 
 - Headings `New recipe` and `Edit recipe`

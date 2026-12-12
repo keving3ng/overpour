@@ -14,6 +14,10 @@
   Cache-Control: no-store, no-cache, must-revalidate
   ! ETag
 
+/r/*
+  Cache-Control: no-store, no-cache, must-revalidate
+  ! ETag
+
 /version.json
   Cache-Control: no-store, no-cache, must-revalidate
   ! ETag
