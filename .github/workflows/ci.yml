@@ -57,3 +57,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Smoke check the live release
         run: node scripts/smoke.mjs "${{ steps.deploy.outputs.deployment-url }}" --sha "${{ github.sha }}"
+      - name: Smoke check the public domain
+        run: node scripts/smoke.mjs https://overpour.cafe --sha "${{ github.sha }}"

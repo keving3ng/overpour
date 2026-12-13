@@ -6,6 +6,8 @@
   "name": "overpour",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // The public domain (POUR-43). Cloudflare creates its DNS record and certificate on deploy.
+  "routes": [{ "pattern": "overpour.cafe", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     // /r/<id> serves r/<id>.html (a recipe's preview page, POUR-46); any other unknown path gets the app shell, as nginx's try_files does.
