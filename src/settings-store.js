@@ -1,6 +1,8 @@
 // Loads and saves the user's settings through src/storage.js. A failure is logged and the setting falls back to its default.
 import { parseStoredFilters } from './recipe-filter.js';
-import { loadInstallHintShown, loadLibraryFilters, loadSoundEnabled, saveInstallHintShown, saveLibraryFilters, saveSoundEnabled } from './storage.js';
+import {
+  loadCountBrews, loadInstallHintShown, loadLibraryFilters, loadSoundEnabled, saveInstallHintShown, saveCountBrews, saveLibraryFilters, saveSoundEnabled,
+} from './storage.js';
 
 /** @typedef {import('./recipe-filter.js').LibraryFilters} LibraryFilters */
 
@@ -45,6 +47,21 @@ export function installHintShown() {
 /** Records that the Add to Home Screen hint has been shown. @returns {boolean} Whether that was saved. */
 export function markInstallHintShown() {
   const result = saveInstallHintShown();
+  if (!result.ok) console.warn(result.message);
+  return result.ok;
+}
+
+/** @returns {boolean} Whether finished brews are counted anonymously. On by default; off when the setting cannot be read, so nothing is sent by mistake. */
+export function brewCountingEnabled() {
+  const result = loadCountBrews();
+  if (result.ok) return result.value;
+  console.warn(result.message);
+  return false;
+}
+
+/** @param {boolean} enabled @returns {boolean} Whether the setting was saved. */
+export function saveBrewCounting(enabled) {
+  const result = saveCountBrews(enabled);
   if (!result.ok) console.warn(result.message);
   return result.ok;
 }

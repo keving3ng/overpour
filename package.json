@@ -17,7 +17,7 @@
     "drive": "node scripts/drive.mjs",
     "e2e": "npm run build && node scripts/drive.mjs",
     "smoke": "npm run build --silent && node scripts/smoke.mjs",
-    "homelab:smoke": "node scripts/smoke.mjs https://overpour.keglab.dev"
+    "homelab:smoke": "node scripts/smoke.mjs https://overpour.keglab.dev --skip-api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

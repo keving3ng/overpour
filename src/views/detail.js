@@ -11,6 +11,7 @@ import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { shareRecipe } from './share.js';
 import { playConfirmation } from './sound.js';
+import { countBrewsMarkup, wireCountBrews } from './pour-counter.js';
 import { installHintMarkup, wireInstallHint } from './storage-protection.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
@@ -142,6 +143,7 @@ export function renderDetail() {
     metricsMarkup(recipe),
     doseFieldMarkup(recipe),
     soundToggleMarkup(soundCuesEnabled()),
+    countBrewsMarkup(),
     prepMarkup(recipe),
     sourceMarkup(recipe),
     methodMarkup(recipe),
@@ -156,6 +158,7 @@ export function renderDetail() {
   requireElement('#dose').addEventListener('input', onDoseInput);
   requireElement('#water').addEventListener('input', onWaterInput);
   requireElement('#sound-toggle').addEventListener('click', toggleSound);
+  wireCountBrews(recipe);
   document.querySelector('#share')?.addEventListener('click', () => shareRecipe(recipe.id));
   wireInstallHint();
   requireElement('#favorite').onclick = () => {

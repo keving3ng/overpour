@@ -342,6 +342,49 @@ const FLOWS = {
     assert.equal(await page.getByRole('switch', { name: /Sound cues/ }).getAttribute('aria-checked'), 'false');
   },
 
+  async 'pour-counter'(page, snap) {
+    // POUR-47: a finished brew posts one anonymous count; switched off, the app sends nothing to /api at all (the network test).
+    /** @type {{ method: string, url: string, body: string | null, cookie: string | undefined }[]} */
+    const requests = [];
+    await page.route('**/api/**', route => {
+      const request = route.request();
+      requests.push({ method: request.method(), url: request.url(), body: request.postData(), cookie: request.headers().cookie });
+      if (request.method() === 'GET') return route.fulfill({ json: { day: '2026-12-13', methods: { v60: 128 } } });
+      return route.fulfill({ status: 204 });
+    });
+    const brewToTheEnd = async () => {
+      await page.clock.install({ time: 0 });
+      await page.clock.pauseAt(CLOCK_START_MS);
+      await page.getByRole('button', { name: /Brew this recipe/ }).click();
+      await page.getByRole('button', { name: 'Start brew timer' }).click();
+      await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+      await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+      await page.getByText('Brew complete').waitFor();
+    };
+    await openApp(page);
+    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    const countSwitch = page.getByRole('switch', { name: /Count my brews/ });
+    assert.equal(await countSwitch.getAttribute('aria-checked'), 'true', 'counting is on by default');
+    await page.getByText('128 V60s brewed today').waitFor();
+    await snap('today');
+    await brewToTheEnd();
+    const posts = requests.filter(request => request.method === 'POST');
+    assert.equal(posts.length, 1, 'one count per finished brew');
+    assert.deepEqual(JSON.parse(posts[0]?.body ?? ''), { method: 'v60', recipeId: 'daily' });
+    assert.ok(requests.every(request => request.cookie === undefined), 'no cookie is sent');
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('switch', { name: /Count my brews/ }).click();
+    assert.equal(await page.getByRole('switch', { name: /Count my brews/ }).getAttribute('aria-checked'), 'false');
+    await page.reload();
+    requests.length = 0;
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    assert.equal(await page.getByText('brewed today').count(), 0, 'no count is shown when switched off');
+    await brewToTheEnd();
+    await snap('opted-out');
+    assert.deepEqual(requests, [], 'opted out, nothing is sent');
+  },
+
   async 'brew-start-pause-reset'(page, snap) {
     // POUR-35: a stub Screen Wake Lock counts how many locks are held.
     await page.addInitScript(() => {

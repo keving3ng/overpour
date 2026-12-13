@@ -22,13 +22,15 @@ function makeDist() {
 
 /**
  * Serves a fake release. `changes` doctors one aspect so each check can be shown to fail.
- * @param {{ sha?: string, shellEtag?: boolean, shellCache?: string, assetBody?: string }} changes
+ * @param {{ sha?: string, shellEtag?: boolean, shellCache?: string, assetBody?: string, acceptsAnyPour?: boolean }} changes
  */
 async function withServer(changes, run) {
-  const { sha = SHA, shellEtag = false, shellCache = NO_STORE, assetBody = ASSET_BODY } = changes;
+  const { sha = SHA, shellEtag = false, shellCache = NO_STORE, assetBody = ASSET_BODY, acceptsAnyPour = false } = changes;
   const server = http.createServer((request, response) => {
     if (request.url === '/version.json') return void response.end(JSON.stringify({ sha }));
     if (request.url === ASSET) return void response.end(assetBody);
+    if (request.url === '/api/pours/today') return void response.end(JSON.stringify({ day: '2026-12-13', methods: { v60: 3 } }));
+    if (request.url === '/api/pours') return void response.writeHead(acceptsAnyPour ? 204 : 400).end();
     const shellHeaders = { 'cache-control': shellCache, ...(shellEtag ? { etag: '"abc"' } : {}) };
     response.writeHead(200, shellHeaders);
     response.end(`<script src="${ASSET}"></script>`);
@@ -56,6 +58,7 @@ test('a correct release passes every check and prints evidence', async () => {
   const text = formatEvidence(url, outcome);
   assert.match(text, /PASS version: live sha aaaaaaaaaaaa/);
   assert.match(text, /PASS headers \/sw\.js: .*no-store/);
+  assert.match(text, /PASS pour counter: today 200 \{"v60":3\}/);
   assert.match(text, /RESULT: PASS/);
 });
 
@@ -93,9 +96,14 @@ test('homelab:deploy runs the smoke check after keg deploy, and the chain stops 
   assert.equal(steps.at(-1), 'npm run homelab:smoke', 'smoke must be the last step so its exit code is the deploy exit code');
 });
 
-test('arguments: the url alone, and the url with --sha in either order', () => {
-  assert.deepEqual(parseArgs(['https://x.test']), { url: 'https://x.test', sha: undefined });
-  assert.deepEqual(parseArgs(['https://x.test', '--sha', 'abc']), { url: 'https://x.test', sha: 'abc' });
-  assert.deepEqual(parseArgs(['--sha', 'abc', 'https://x.test']), { url: 'https://x.test', sha: 'abc' });
+test('POUR-47 a pour API that accepts unknown methods and recipe ids fails the pour counter check', async () => {
+  const { outcome } = await smoke({ acceptsAnyPour: true });
+  assert.deepEqual(failedNames(outcome), ['pour counter']);
+});
+
+test('arguments: the url alone, the url with --sha in either order, and --skip-api for the Keg host', () => {
+  assert.deepEqual(parseArgs(['https://x.test']), { url: 'https://x.test', sha: undefined, skipApi: false });
+  assert.deepEqual(parseArgs(['https://x.test', '--sha', 'abc']), { url: 'https://x.test', sha: 'abc', skipApi: false });
+  assert.deepEqual(parseArgs(['--sha', 'abc', 'https://x.test', '--skip-api']), { url: 'https://x.test', sha: 'abc', skipApi: true });
   assert.throws(() => parseArgs([]), /Usage/);
 });

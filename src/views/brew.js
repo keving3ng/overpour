@@ -12,6 +12,7 @@ import { buzz } from './haptics.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { playCue, prepareAudio } from './sound.js';
+import { reportPour } from './pour-counter.js';
 import { syncWakeLock } from './wake-lock.js';
 
 /** @typedef {import('../types.js').BrewState} BrewState */
@@ -242,7 +243,9 @@ function updateTimerReadout() {
 function tickBrew() {
   const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, Date.now());
   buzz(vibrationForTick(appState.brew, state, stepChanged));
-  playCue(cueForTick(appState.brew, state, stepChanged));
+  const cue = cueForTick(appState.brew, state, stepChanged);
+  playCue(cue);
+  if (cue === 'complete') reportPour(appState.currentRecipe);
   appState.brew = state;
   if (!state.running) appState.intervals.stopTicking();
   const shownStep = optionalElement('.step-card')?.dataset.step;

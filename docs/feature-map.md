@@ -38,6 +38,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Back`
 - Fields `Coffee dose (g)` and `Water (g)`, prefilled with the recipe's amounts (flow: `detail-scale-dose`); typing either one rewrites the other and scales pour targets and the measurements; empty or invalid input shows the recipe's own amounts; reopening the recipe resets it; `Make a copy` opens the editor with the scaled amounts
 - Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; when on, a beep at each new pour step and a double beep when the brew completes
+- Switch `Count my brews` (flow: `pour-counter`), on by default and remembered on the device, with a one-line disclosure; when on, a finished brew adds one to an anonymous count by method and the screen shows today's count for the recipe's method, for example `128 V60s brewed today`; when off, the app sends nothing
 - Source credit link `@dailycafeclub` on recipes published by someone else (Chad Wong V60); recipes without a source show none
 
 ## Recipe links (flow: `share-link`)

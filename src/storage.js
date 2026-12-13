@@ -4,6 +4,7 @@
 const RECIPES_KEY = 'overpour.recipes.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const SOUND_KEY = 'overpour.sound.v1';
+const COUNT_BREWS_KEY = 'overpour.count-brews.v1';
 const FILTERS_KEY = 'overpour.filters.v1';
 const INSTALL_HINT_KEY = 'overpour.install-hint.v1';
 // Older versions saved the brew in progress under this key. Brews are session-scoped now; it is only ever removed.
@@ -99,6 +100,21 @@ export function loadSoundEnabled() {
  */
 export function saveSoundEnabled(enabled) {
   return writeJson(SOUND_KEY, enabled);
+}
+
+/**
+ * Whether finished brews are added to the anonymous counter (POUR-47); on unless the user switched it off.
+ * @returns {{ ok: true, value: boolean } | { ok: false, message: string }}
+ */
+export function loadCountBrews() {
+  const result = readJson(COUNT_BREWS_KEY);
+  if (!result.ok) return result;
+  return { ok: true, value: result.value !== false };
+}
+
+/** @param {boolean} enabled */
+export function saveCountBrews(enabled) {
+  return writeJson(COUNT_BREWS_KEY, enabled);
 }
 
 /** @returns {LoadResult<unknown>} The saved library filters as stored (undefined when none), for the caller to validate. */
