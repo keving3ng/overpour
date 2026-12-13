@@ -208,6 +208,57 @@ const FLOWS = {
     assert.equal(await page.getByRole('button', { name: /Driver V60/ }).count(), 0);
   },
 
+  async 'backup-export-import'(page, snap) {
+    // POUR-45: a stub StorageManager grants persistent storage, so the Library can say so.
+    await page.addInitScript(() => {
+      Object.defineProperty(globalThis.navigator, 'storage', { value: { persisted: async () => false, persist: async () => true } });
+    });
+    const copyName = `${HOFFMANN_RECIPE} copy`;
+    await openApp(page);
+    await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
+    await page.getByRole('button', { name: 'Make a copy' }).click();
+    await page.getByRole('button', { name: 'Save recipe' }).click();
+    // The first recipe of your own brings the one-time hint.
+    const hint = page.getByRole('complementary', { name: 'Keep your recipes' });
+    await hint.getByText('Add to Home Screen').waitFor();
+    await page.evaluate(() => globalThis.scrollTo(0, 0));
+    await snap('install-hint');
+    await hint.getByRole('button', { name: 'Dismiss' }).click();
+    assert.equal(await hint.count(), 0, 'Dismiss removes the hint');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    await page.getByText('This browser has agreed to keep your recipes.').waitFor();
+    await page.getByRole('button', { name: /Create a recipe/ }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: new RegExp(copyName) }).click();
+    assert.equal(await hint.count(), 0, 'the hint shows only once');
+    await page.getByRole('button', { name: 'Set as default' }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
+    // Export, clear site data, import: the recipe and the default come back.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export recipes' }).click();
+    const file = path.join(ARTIFACT_DIR, 'overpour-backup.json');
+    await (await download).saveAs(file);
+    await page.getByText('Exported 1 recipe and your settings').waitFor();
+    await snap('exported');
+    await page.evaluate(() => localStorage.clear());
+    await openApp(page);
+    assert.equal(await page.getByRole('button', { name: new RegExp(copyName) }).count(), 0, 'clearing site data removes the recipe');
+    await page.getByRole('button', { name: 'Library' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Import recipes' }).click();
+    await (await chooser).setFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello": 1}') });
+    await page.getByText('This file cannot be imported: it is not an Overpour backup.').waitFor();
+    await snap('rejected');
+    // A second picker from the button does not open in headless Chromium, so the backup goes straight to the hidden file input.
+    await page.getByLabel('Backup file').setInputFiles(file);
+    await page.getByText('Imported 1 recipe and your settings.').waitFor();
+    await page.getByRole('button', { name: new RegExp(copyName) }).waitFor();
+    await page.getByRole('button', { name: 'Home' }).click();
+    await page.getByRole('button', { name: `Open ${copyName} recipe` }).waitFor();
+    await snap('imported');
+  },
+
   async 'detail-scale-dose'(page, snap) {
     // POUR-36: typing a coffee dose scales water and targets, survives a brew, and resets on reopening the recipe.
     await openApp(page);

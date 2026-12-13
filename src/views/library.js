@@ -6,6 +6,7 @@ import { nav, wireNav } from './nav.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { backupMarkup, wireBackup } from './backup.js';
 import { saveLibraryFilterChoice, savedLibraryFilters } from '../settings-store.js';
 
 const FILTER_FADE_FROM_OPACITY = 0.45;
@@ -82,6 +83,7 @@ export function renderLibrary() {
     `<section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p>`,
     `<div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div>`,
     `<p class="empty-filter" id="empty-filter" hidden>No recipes match these filters.</p></section>`,
+    backupMarkup(),
     `${noticeMarkup()}${nav('library')}`,
   ].join(''), 'library');
   requireElement('#back').onclick = routes().home;
@@ -90,5 +92,6 @@ export function renderLibrary() {
   requireElement('#coffee-filter').addEventListener('change', onFilterChange);
   wireRecipeButtons();
   restoreFilters();
+  wireBackup();
   wireNav();
 }

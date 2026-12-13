@@ -11,6 +11,7 @@ import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { shareRecipe } from './share.js';
 import { playConfirmation } from './sound.js';
+import { installHintMarkup, wireInstallHint } from './storage-protection.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
@@ -137,6 +138,7 @@ export function renderDetail() {
     `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}`,
     isShareable(recipe.id) ? shareMarkup() : '',
     `</section>`,
+    installHintMarkup(),
     metricsMarkup(recipe),
     doseFieldMarkup(recipe),
     soundToggleMarkup(soundCuesEnabled()),
@@ -155,6 +157,7 @@ export function renderDetail() {
   requireElement('#water').addEventListener('input', onWaterInput);
   requireElement('#sound-toggle').addEventListener('click', toggleSound);
   document.querySelector('#share')?.addEventListener('click', () => shareRecipe(recipe.id));
+  wireInstallHint();
   requireElement('#favorite').onclick = () => {
     if (!savePreferredRecipeId(recipe.id)) setNotice('Could not save default recipe.');
     renderDetail();

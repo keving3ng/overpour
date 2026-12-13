@@ -7,6 +7,7 @@ import { esc, noticeMarkup, queryAll, requireElement, setFormError } from './dom
 import { ADD_STEP_MS, slideUpIn } from './motion.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { protectFirstRecipe } from './storage-protection.js';
 
 /** @typedef {import('../types.js').EditorStepDraft} EditorStepDraft */
 /** @typedef {import('../types.js').Recipe} Recipe */
@@ -181,6 +182,7 @@ function saveRecipe(event, id) {
     setFormError('Could not save recipes on this device. Check available storage and try again.');
     return;
   }
+  if (!id && previous.length === 0) protectFirstRecipe();
   if (appState.currentRecipe.id === recipe.id) clearBrew();
   appState.currentRecipe = appState.recipes.find(item => item.id === recipe.id) ?? appState.currentRecipe;
   setNotice('Recipe saved on this device.');

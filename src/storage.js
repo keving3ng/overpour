@@ -5,6 +5,7 @@ const RECIPES_KEY = 'overpour.recipes.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const SOUND_KEY = 'overpour.sound.v1';
 const FILTERS_KEY = 'overpour.filters.v1';
+const INSTALL_HINT_KEY = 'overpour.install-hint.v1';
 // Older versions saved the brew in progress under this key. Brews are session-scoped now; it is only ever removed.
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
 
@@ -120,5 +121,74 @@ export function removeLegacyBrew() {
     return { ok: true };
   } catch (error) {
     return { ok: false, message: `Could not remove ${LEGACY_BREW_KEY}: ${describeError(error)}` };
+  }
+}
+
+/** @returns {LoadResult<boolean>} Whether the Add to Home Screen hint has already been shown on this device (POUR-45). */
+export function loadInstallHintShown() {
+  const result = readJson(INSTALL_HINT_KEY);
+  if (!result.ok) return result;
+  return { ok: true, value: result.value === true };
+}
+
+/** @returns {SaveResult} */
+export function saveInstallHintShown() {
+  return writeJson(INSTALL_HINT_KEY, true);
+}
+
+/**
+ * Everything a backup file carries, as stored (unvalidated). POUR-45.
+ * @typedef {object} StoredData
+ * @property {unknown} recipes
+ * @property {unknown} preferredId
+ * @property {unknown} soundEnabled
+ * @property {unknown} libraryFilters
+ */
+
+/** @type {Record<keyof StoredData, string>} */
+const BACKUP_KEYS = { recipes: RECIPES_KEY, preferredId: PREFERRED_KEY, soundEnabled: SOUND_KEY, libraryFilters: FILTERS_KEY };
+
+/** Reads every value a backup carries, for the caller to validate. @returns {LoadResult<StoredData>} */
+export function readStoredData() {
+  /** @type {StoredData} */
+  const data = { recipes: undefined, preferredId: undefined, soundEnabled: undefined, libraryFilters: undefined };
+  for (const field of /** @type {Array<keyof StoredData>} */ (Object.keys(BACKUP_KEYS))) {
+    const result = readJson(BACKUP_KEYS[field]);
+    if (!result.ok) return result;
+    data[field] = result.value;
+  }
+  return { ok: true, value: data };
+}
+
+/**
+ * Writes every value of a restored backup. When any write fails, the values written so far are put back,
+ * so a failed import never leaves a mix of old and new data.
+ * @param {StoredData} data
+ * @returns {SaveResult}
+ */
+export function writeStoredData(data) {
+  /** @type {Array<[string, string | null]>} */
+  const previous = [];
+  try {
+    for (const field of /** @type {Array<keyof StoredData>} */ (Object.keys(BACKUP_KEYS))) {
+      const key = BACKUP_KEYS[field];
+      previous.push([key, localStorage.getItem(key)]);
+      localStorage.setItem(key, JSON.stringify(data[field]));
+    }
+    return { ok: true };
+  } catch (error) {
+    const rollback = restoreRawValues(previous);
+    const suffix = rollback.ok ? '' : `; ${rollback.message}`;
+    return { ok: false, message: `Could not write the imported data: ${describeError(error)}${suffix}` };
+  }
+}
+
+/** @param {Array<[string, string | null]>} values @returns {SaveResult} */
+function restoreRawValues(values) {
+  try {
+    values.forEach(([key, raw]) => raw === null ? localStorage.removeItem(key) : localStorage.setItem(key, raw));
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: `Could not put back the previous data: ${describeError(error)}` };
   }
 }

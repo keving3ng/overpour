@@ -21,6 +21,13 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Empty state `No recipes match these filters.`
 - Button `Create a recipe`
 
+## Your data (flow: `backup-export-import`)
+
+- On the Library, under the recipes: status text that starts `This browser has agreed to keep your recipes.` when persistent storage is granted, otherwise it says the browser may clear them
+- Button `Export recipes` downloads one versioned JSON file of your own recipes and settings, then the notice `Exported 1 recipe and your settings`
+- Button `Import recipes` opens a file picker; a good file adds its recipes (replacing ones with the same id) and restores the settings with the notice `Imported 1 recipe and your settings.`; a bad file changes nothing and shows `This file cannot be imported: it is not an Overpour backup.` (or the reason)
+- After saving your first recipe of your own, its recipe screen shows the hint `Keep your recipes` (mentions `Add to Home Screen`) once, with button `Dismiss`; it never shows when Overpour runs from the Home Screen
+
 ## Detail (flow: `detail`)
 
 - Heading with the recipe name, for example `James Hoffmann V60`

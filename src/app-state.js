@@ -16,7 +16,10 @@ import { builtInRecipes } from './recipes.js';
  * @property {string} page Name of the screen on show, such as 'home' or 'brew'.
  * @property {BrewState} brew The brew in progress, replaced (never edited) by the pure functions in brew-timer.js.
  * @property {BrewIntervals} intervals The brew's countdown and tick intervals.
+ * @property {StoragePersistence} storagePersistence What the browser answered to the persistent storage request (POUR-45).
+ * @property {boolean} showInstallHint Whether the next recipe screen shows the one-time Add to Home Screen hint (POUR-45).
  */
+/** @typedef {'not-requested' | 'persistent' | 'best-effort' | 'unsupported'} StoragePersistence */
 
 /** @type {AppState} */
 export const appState = {
@@ -27,6 +30,8 @@ export const appState = {
   page: '',
   brew: createBrewState(),
   intervals: createBrewIntervals(),
+  storagePersistence: 'not-requested',
+  showInstallHint: false,
 };
 
 /** @param {string} message */
