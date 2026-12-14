@@ -216,6 +216,35 @@ export const builtInRecipes = [
       { title: 'Centre pour', at: 30, note: 'Pour to 250g in the centre, then let it drain. Target drawdown time: 2:00–2:15.', target: 250 },
     ],
   },
+  {
+    id: 'kasuya-10-pour',
+    name: 'Tetsu Kasuya 10-Pour',
+    brewer: 'Pour over · Tetsu Kasuya',
+    coffee: 20,
+    water: 300,
+    time: '3:30',
+    color: 'terracotta',
+    builtIn: true,
+    description:
+      'Tetsu Kasuya’s 10-pour method: a 30g bloom, then 30g every 15 seconds for ten pours in total, for big body and sweetness with almost no bitterness.',
+    prep: [
+      'Water: 95–96°C (203–205°F)',
+      'Grind: very coarse',
+    ],
+    source: { author: '@obsorption', url: 'https://www.instagram.com/p/DfXxbq9J0Ei/' },
+    steps: [
+      { title: 'Pour 1 · Bloom', at: 0, note: 'Pour 30g and let it bloom for 30 seconds.', target: 30 },
+      { title: 'Pour 2', at: 30, note: 'Pour 30g, to 60g.', target: 60 },
+      { title: 'Pour 3', at: 45, note: 'Pour 30g, to 90g.', target: 90 },
+      { title: 'Pour 4', at: 60, note: 'Pour 30g, to 120g.', target: 120 },
+      { title: 'Pour 5', at: 75, note: 'Pour 30g, to 150g.', target: 150 },
+      { title: 'Pour 6', at: 90, note: 'Pour 30g, to 180g.', target: 180 },
+      { title: 'Pour 7', at: 105, note: 'Pour 30g, to 210g.', target: 210 },
+      { title: 'Pour 8', at: 120, note: 'Pour 30g, to 240g.', target: 240 },
+      { title: 'Pour 9', at: 135, note: 'Pour 30g, to 270g.', target: 270 },
+      { title: 'Pour 10', at: 150, note: 'Pour 30g, to 300g. Then let it drain; the post gives a total time of 3:00–3:30.', target: 300 },
+    ],
+  },
 ];
 
 /** Card colours for custom recipes, cycled in order. */

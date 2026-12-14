@@ -5,7 +5,7 @@ import { builtInRecipes } from '../src/recipes.js';
 import { isValidStoredRecipe, parseTime } from '../src/recipe-validation.js';
 
 test('built-in recipes all pass the stored-recipe check and have rising times and water targets ending at the full amount', () => {
-  assert.equal(builtInRecipes.length, 8);
+  assert.equal(builtInRecipes.length, 9);
   for (const recipe of builtInRecipes) {
     assert.equal(isValidStoredRecipe(recipe), true, `${recipe.id} is not a valid recipe`);
     const totalSeconds = parseTime(recipe.time);
@@ -36,10 +36,10 @@ test('library filter options are the sorted distinct positive amounts, and filte
 
   // [water, coffee, expected recipe count], with null meaning any. POUR-2 added the portion filter, POUR-11 the coffee weight filter.
   const cases = [
-    [null, null, 8],
+    [null, null, 9],
     [250, null, 3],
     [999, null, 0],
-    [null, 20, 2],
+    [null, 20, 3],
     [250, 15, 3],
     [300, 15, 0],
   ];
