@@ -54,8 +54,17 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4'
           command: deploy
+      - name: Deploy the www redirect
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          command: deploy --config wrangler.www.jsonc
       - run: npx playwright install --with-deps chromium
       - name: Smoke check the live release
         run: node scripts/smoke.mjs "${{ steps.deploy.outputs.deployment-url }}" --sha "${{ github.sha }}"
       - name: Smoke check the public domain
         run: node scripts/smoke.mjs https://overpour.cafe --sha "${{ github.sha }}"
+      - name: Check www redirects to the public domain
+        run: node scripts/check-www-redirect.mjs
