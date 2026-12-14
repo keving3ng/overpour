@@ -5,7 +5,7 @@ import { builtInRecipes } from '../src/recipes.js';
 import { isValidStoredRecipe, parseTime } from '../src/recipe-validation.js';
 
 test('built-in recipes all pass the stored-recipe check and have rising times and water targets ending at the full amount', () => {
-  assert.equal(builtInRecipes.length, 9);
+  assert.equal(builtInRecipes.length, 10);
   for (const recipe of builtInRecipes) {
     assert.equal(isValidStoredRecipe(recipe), true, `${recipe.id} is not a valid recipe`);
     const totalSeconds = parseTime(recipe.time);
@@ -30,13 +30,13 @@ test('POUR-25 a recipe published by someone else names and links its source, and
 });
 
 test('library filter options are the sorted distinct positive amounts, and filters match exactly and combine', () => {
-  assert.deepEqual(sortedPositiveUnique(builtInRecipes.map(recipe => recipe.water)), [250, 300, 320, 500, 750, 1000]);
+  assert.deepEqual(sortedPositiveUnique(builtInRecipes.map(recipe => recipe.water)), [225, 250, 300, 320, 500, 750, 1000]);
   assert.deepEqual(sortedPositiveUnique(builtInRecipes.map(recipe => recipe.coffee)), [15, 20, 30, 45, 60]);
   assert.deepEqual(sortedPositiveUnique([300, '300', 0, -5, NaN, '250']), [250, 300]);
 
   // [water, coffee, expected recipe count], with null meaning any. POUR-2 added the portion filter, POUR-11 the coffee weight filter.
   const cases = [
-    [null, null, 9],
+    [null, null, 10],
     [250, null, 3],
     [999, null, 0],
     [null, 20, 3],

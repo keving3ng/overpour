@@ -245,6 +245,25 @@ export const builtInRecipes = [
       { title: 'Pour 10', at: 150, note: 'Pour 30g, to 300g. Then let it drain; the post gives a total time of 3:00–3:30.', target: 300 },
     ],
   },
+  {
+    id: 'one-pour-15-225',
+    name: 'One Pour',
+    brewer: 'Pour over · Jun',
+    coffee: 15,
+    water: 225,
+    time: '1:15',
+    color: 'gold',
+    builtIn: true,
+    description: 'Jun’s one-pour recipe (Fix My Brew, episode 22): all 225g of water in a single pour, for a total brew time of 1:15.',
+    prep: [
+      'Water: 93°C',
+      'Grind: 8 (K-Ultra)',
+    ],
+    source: { author: '@brewwithjun', url: 'https://www.instagram.com/p/Dd87c_NCtSx/' },
+    steps: [
+      { title: 'Single pour', at: 0, note: 'Pour all 225g in one pour, then let it drain. Total brew time: 1:15.', target: 225 },
+    ],
+  },
 ];
 
 /** Card colours for custom recipes, cycled in order. */
