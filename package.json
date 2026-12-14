@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "node --test \"tests/**/*.test.js\"",
     "lint": "eslint .",
-    "homelab:deploy": "node scripts/check-release-source.mjs && ../jonas-config/scripts/keg deploy && npm run build --silent && npm run homelab:smoke",
+    "homelab:deploy": "node scripts/check-release-source.mjs && ../jonas-config/scripts/keg deploy && npm run homelab:smoke",
     "homelab:status": "../jonas-config/scripts/keg status overpour",
     "homelab:logs": "../jonas-config/scripts/keg logs overpour",
     "release:prepare": "node scripts/check-release-source.mjs && npm run build && node scripts/write-version.mjs",
@@ -17,7 +17,7 @@
     "drive": "node scripts/drive.mjs",
     "e2e": "npm run build && node scripts/drive.mjs",
     "smoke": "npm run build --silent && node scripts/smoke.mjs",
-    "homelab:smoke": "node scripts/smoke.mjs https://overpour.keglab.dev --skip-api"
+    "homelab:smoke": "node scripts/check-www-redirect.mjs https://overpour.keglab.dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

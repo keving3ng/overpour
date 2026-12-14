@@ -8,8 +8,7 @@
   ],
   "include": [
     "Dockerfile",
-    "nginx.conf",
-    "dist"
+    "nginx.conf"
   ],
   "requirements": {
     "container_port": 8080,

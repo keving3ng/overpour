@@ -1,5 +1,5 @@
 // Drives the built app in a real browser through named flows and saves a screenshot of each flow at two viewport sizes.
-// Usage: `npm run e2e` (builds, serves `vite preview`, runs every flow) or `BASE_URL=https://overpour.keglab.dev npm run drive`.
+// Usage: `npm run e2e` (builds, serves `vite preview`, runs every flow) or `BASE_URL=https://overpour.cafe npm run drive`.
 // Screen and control names are listed in docs/feature-map.md; tests/feature-map.test.js keeps the two in step.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
