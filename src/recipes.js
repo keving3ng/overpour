@@ -264,6 +264,30 @@ export const builtInRecipes = [
       { title: 'Single pour', at: 0, note: 'Pour all 225g in one pour, then let it drain. Total brew time: 1:15.', target: 225 },
     ],
   },
+  {
+    id: 'ufo-switch-15-200',
+    name: '2026 WBrC Champion UFO Switch',
+    brewer: 'UFO dripper + Switch · @nasjaafar',
+    coffee: 15,
+    water: 200,
+    time: '2:10',
+    color: 'sage',
+    builtIn: true,
+    description:
+      'The 2026 World Brewers Cup champion’s recipe from @nasjaafar, brewed by Jun (episode 23) on a UFO dripper with a Switch base: ' +
+      '100g with the switch open, then 100g with it closed, opened again at 2:00. Ratio 1:13.3.',
+    prep: [
+      'Water: 92°C',
+      'Grind: 7.7 (K-Ultra), around 700 microns',
+    ],
+    source: { author: '@brewwithjun', url: 'https://www.instagram.com/p/Dfrtig0io9T/' },
+    steps: [
+      { title: 'Pour 1', at: 0, note: 'Pour 100g with the switch open.', target: 100 },
+      { title: 'Close the switch', at: 58, note: 'Close the switch.', target: 100 },
+      { title: 'Pour 2', at: 60, note: 'Pour another 100g (200g total) with the switch closed.', target: 200 },
+      { title: 'Open the switch', at: 120, note: 'Open the switch and let it drain. Total brew time: 2:10.', target: 200 },
+    ],
+  },
 ];
 
 /** Card colours for custom recipes, cycled in order. */
