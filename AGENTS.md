@@ -33,7 +33,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 
 Cloudflare owns releases. A push to `main` runs the `deploy` job in `.github/workflows/ci.yml` once `check` passes: build, `node scripts/write-version.mjs`, `wrangler deploy` (Workers Static Assets, config in `wrangler.jsonc`, cache headers in `public/_headers`), then the smoke check against the deployed `*.workers.dev` URL. A second Worker (`wrangler.www.jsonc`, `worker/www-redirect.js`) answers www.overpour.cafe with a 301 to https://overpour.cafe; `scripts/check-www-redirect.mjs` checks it after deploy. The job's smoke output is the release evidence; a failed deploy job means the release is not live. Local `wrangler` is not needed (and is broken on Homebrew node); CI does the deploy.
 
-Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the legacy host for https://overpour.keglab.dev, which now only answers with a 301 to the same path on https://overpour.cafe (POUR-48); it serves no app files. `npm run homelab:smoke` checks that redirect. Once the service is removed from Keg, delete these files and the `homelab:*` scripts.
+Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the legacy host for https://overpour.keglab.dev, which now only answers with a 301 to the same path on https://overpour.cafe (POUR-48); it serves no app files. `npm run homelab:smoke` checks that redirect. Kevin decided on 2026-12-14 to keep this redirect for now, so the files stay until he asks to retire the Keg service; then remove it from Keg, delete these files and the `homelab:*` scripts.
 
 ## Post-release smoke check
 
