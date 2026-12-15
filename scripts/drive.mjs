@@ -28,6 +28,8 @@ const COFFEE_FILTER = 'COFFEE WEIGHT';
 const HOFFMANN_RECIPE = 'James Hoffmann V60';
 const HOFFMANN_ID = 'v60-30-500';
 const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
+// Flows that run with the service worker on; every other flow blocks it so a stale cache can't hide a change.
+const SERVICE_WORKER_FLOWS = new Set(['offline-shell']);
 
 /** @param {import('@playwright/test').Page} page */
 async function openApp(page) {
@@ -450,6 +452,29 @@ const FLOWS = {
     await page.getByText('Timer running').waitFor();
   },
 
+  async 'offline-shell'(page, snap) {
+    // POUR-56: with the network off, the cached shell and hashed /assets/ still load, and the service worker never stores /api/ or /version.json.
+    await openApp(page);
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    await page.evaluate(async () => { await Promise.allSettled([fetch('/version.json'), fetch('/api/pours/today')]); });
+    const cachedPaths = await page.evaluate(async () => {
+      const names = await globalThis.caches.keys();
+      const stores = await Promise.all(names.map(name => globalThis.caches.open(name)));
+      const requests = (await Promise.all(stores.map(store => store.keys()))).flat();
+      return requests.map(request => new URL(request.url).pathname);
+    });
+    assert.ok(cachedPaths.some(pathname => pathname.startsWith('/assets/')), 'hashed assets are precached');
+    assert.deepEqual(cachedPaths.filter(pathname => pathname.startsWith('/api/') || pathname === '/version.json'), [], 'no /api/ or /version.json in the cache');
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    await snap('offline-recipe');
+    await page.context().setOffline(false);
+  },
+
   async 'brew-finish'(page, snap) {
     // POUR-37: a stub navigator.vibrate records each buzz.
     await page.addInitScript(() => {
@@ -478,7 +503,7 @@ async function runFlow(flowName, viewport, browser) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     reducedMotion: 'reduce',
-    serviceWorkers: 'block',
+    serviceWorkers: SERVICE_WORKER_FLOWS.has(flowName) ? 'allow' : 'block',
   });
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
   const page = await context.newPage();

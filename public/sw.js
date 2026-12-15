@@ -1,7 +1,16 @@
 /// <reference lib="webworker" />
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'overpour-shell-v8';
+const CACHE_NAME = 'overpour-shell-v9';
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
+
+/**
+ * Only the app shell and Vite's content-hashed /assets/ files are answered from the cache. Everything else, notably
+ * /api/pours/today and /version.json (POUR-56), goes straight to the network so it is never stored or served stale.
+ * @param {URL} url
+ */
+function isCacheFirst(url) {
+  return url.pathname.startsWith('/assets/') || CORE_ASSETS.includes(url.pathname);
+}
 
 worker.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -53,6 +62,8 @@ worker.addEventListener('fetch', event => {
     })());
     return;
   }
+
+  if (!isCacheFirst(url)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
