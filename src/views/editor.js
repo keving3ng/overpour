@@ -210,7 +210,7 @@ export function renderEditor(id = null, duplicate = false) {
     `<header class="page-header"><button class="icon-button" id="cancel" aria-label="Cancel">×</button>`,
     `<div><h1>${editing ? 'Edit recipe' : 'New recipe'}</h1></div><span></span></header>`,
     `${editorFormMarkup(initial, editing)}${noticeMarkup()}`,
-  ].join(''), 'editor');
+  ].join(''), 'editor', { recipeId: id, duplicate });
   requireElement('#cancel').onclick = () => found && !found.builtIn ? routes().selectRecipe(found.id) : routes().library();
   requireElement('#add-step').onclick = addEditorStep;
   const form = requireElement('#recipe-form');

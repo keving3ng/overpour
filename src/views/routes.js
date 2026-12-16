@@ -8,6 +8,8 @@
  * @property {(id: string) => void} selectRecipe Makes a recipe current and shows it, or shows the library if it is gone.
  * @property {(id?: string | null, duplicate?: boolean) => void} editor
  * @property {() => void} beginBrew
+ * @property {() => void} leaveBrew Pauses the brew and stops its timers, as the brew screen's exit button does; shows nothing.
+ * @property {() => void} resumeBrew Shows the brew screen with the brew as it was left (Forward after Back).
  */
 
 /** @type {Routes | null} */

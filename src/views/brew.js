@@ -9,6 +9,7 @@ import { padTwoDigits } from '../format.js';
 import { esc, optionalElement, requireElement } from './dom.js';
 import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUpIn } from './motion.js';
 import { buzz } from './haptics.js';
+import { brewHasOwnEntry } from './history.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { playCue, prepareAudio } from './sound.js';
@@ -212,12 +213,24 @@ function onCountdownStep() {
   toggleTimer();
 }
 
-function exitBrew() {
+/** Pauses the brew and stops its timers; the brew stays in memory, so Forward can show it again. */
+export function leaveBrewScreen() {
   appState.intervals.stopCountdown();
   appState.brew = leaveBrew(appState.brew, appState.currentRecipe, Date.now());
   appState.intervals.stopTicking();
   syncWakeLock();
-  routes().detail();
+}
+
+/** The exit button goes back in history when the brew has its own entry (POUR-57), so it and browser Back are the same move. */
+function exitBrew() {
+  leaveBrewScreen();
+  if (brewHasOwnEntry()) window.history.back();
+  else routes().detail();
+}
+
+/** Shows the brew screen again with the brew as it was left. */
+export function resumeBrew() {
+  renderBrew();
 }
 
 function resetBrew() {

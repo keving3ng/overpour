@@ -28,6 +28,7 @@ const COFFEE_FILTER = 'COFFEE WEIGHT';
 const HOFFMANN_RECIPE = 'James Hoffmann V60';
 const HOFFMANN_ID = 'v60-30-500';
 const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
+const DEFAULT_RECIPE_ID = 'daily';
 // Flows that run with the service worker on; every other flow blocks it so a stale cache can't hide a change.
 const SERVICE_WORKER_FLOWS = new Set(['offline-shell']);
 
@@ -361,9 +362,9 @@ const FLOWS = {
     assert.equal(await soundSwitch.getAttribute('aria-checked'), 'true');
     assert.equal(await beeps(), 1, 'turning sound on plays one confirmation beep');
     await snap('on');
+    // POUR-57: a reload on the recipe screen reopens the recipe.
     await page.reload();
-    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
-    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
     assert.equal(await page.getByRole('switch', { name: /Sound cues/ }).getAttribute('aria-checked'), 'true', 'the switch is remembered');
     await page.clock.install({ time: 0 });
     await page.clock.pauseAt(CLOCK_START_MS);
@@ -412,10 +413,9 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('switch', { name: /Count my brews/ }).click();
     assert.equal(await page.getByRole('switch', { name: /Count my brews/ }).getAttribute('aria-checked'), 'false');
-    await page.reload();
     requests.length = 0;
-    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
-    await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+    await page.reload();
+    await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
     assert.equal(await page.getByText('brewed today').count(), 0, 'no count is shown when switched off');
     await brewToTheEnd();
     await snap('opted-out');
@@ -485,6 +485,40 @@ const FLOWS = {
     await page.getByText('GET READY').waitFor();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.getByText('Timer running').waitFor();
+  },
+
+  async 'back-navigation'(page, snap) {
+    // POUR-57: each screen is one browser history entry. Back during a brew does what `Return to recipe` does (the brew pauses, the site stays),
+    // and a reload on the recipe's address reopens the recipe.
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    const historyLength = () => page.evaluate(() => globalThis.history.length);
+    const homeEntries = await historyLength();
+    await page.getByRole('button', { name: `Open ${DEFAULT_RECIPE} recipe` }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS + RUNNING_SAMPLE_MS);
+    await page.getByText('Timer running').waitFor();
+    assert.equal(await historyLength(), homeEntries + 2, 'home, recipe and brew are three history entries');
+    await page.goBack();
+    await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    assert.equal(new URL(page.url()).pathname, `/r/${DEFAULT_RECIPE_ID}`, 'Back from the brew stays on the site, on the recipe');
+    await snap('back-from-brew');
+    // Like the exit button, Back paused the brew rather than dropping it: Forward shows it paused where it was left.
+    await page.goForward();
+    await page.getByText('Timer paused').waitFor();
+    await page.clock.runFor(RUNNING_SAMPLE_MS);
+    await page.getByText('Timer paused').waitFor();
+    await page.goBack();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/');
+    await snap('back-to-home');
   },
 
   async 'offline-shell'(page, snap) {

@@ -18,6 +18,7 @@ import { builtInRecipes } from './recipes.js';
  * @property {BrewIntervals} intervals The brew's countdown and tick intervals.
  * @property {StoragePersistence} storagePersistence What the browser answered to the persistent storage request (POUR-45).
  * @property {boolean} showInstallHint Whether the next recipe screen shows the one-time Add to Home Screen hint (POUR-45).
+ * @property {boolean} restoringHistory True while Back or Forward shows a screen, so the screen rewrites its history entry instead of adding one (POUR-57).
  */
 /** @typedef {'not-requested' | 'persistent' | 'best-effort' | 'unsupported'} StoragePersistence */
 
@@ -32,6 +33,7 @@ export const appState = {
   intervals: createBrewIntervals(),
   storagePersistence: 'not-requested',
   showInstallHint: false,
+  restoringHistory: false,
 };
 
 /** @param {string} message */

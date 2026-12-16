@@ -43,10 +43,18 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 
 ## Recipe links (flow: `share-link`)
 
-- Each built-in recipe opens at /r/ followed by its id, for example /r/v60-30-500 for `James Hoffmann V60`, in a fresh browser and offline; the address then goes back to the root
+- Each built-in recipe opens at /r/ followed by its id, for example /r/v60-30-500 for `James Hoffmann V60`, in a fresh browser and offline; the address stays there while the recipe (or its brew) shows, so a reload reopens it
 - The page at that address carries that recipe's title in its Open Graph tags, so a pasted link previews with the recipe name
 - Button `Share recipe` on built-in recipes only: opens the system share sheet, or copies the link and shows `Link copied` where there is no share sheet
 - An unknown id opens the Library with the notice `That recipe link is not in Overpour`
+
+## Navigation (flow: `back-navigation`)
+
+- Every screen change adds one browser history entry, so browser Back and Android back return one screen at a time and Forward goes again (POUR-57)
+- The recipe and brew screens have the recipe's address (/r/ and its id); every other screen is /; a reload reopens the recipe
+- Back during a brew does what `Return to recipe` does: the brew pauses and the recipe shows; Forward shows the paused brew. The brew itself is never in the address or storage (POUR-17)
+- Leaving the editor (save, cancel or delete) replaces its entry, so Back after saving goes to where the editor was opened from
+- Back from the first screen leaves the app, as on any site
 
 ## Editor (flow: `editor-create-validate-save-delete`)
 
