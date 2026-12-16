@@ -51,8 +51,11 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 ## Editor (flow: `editor-create-validate-save-delete`)
 
 - Headings `New recipe` and `Edit recipe`
-- Fields `Recipe name`, `Brewer`, `Coffee (g)`, `Water (g)`, `Total brew time`
-- Per step: `Step name`, `At elapsed time`, `Target water (g)`, `What to do`, and button `Remove step 3` (the number is the step)
+- Fields `Name`, `Coffee (g)`, `Water (g)`, `Total time`, `Brewer` (total time stays its own field: it runs past the last step's start, to the end of the drawdown)
+- Row `Notes` (closed unless the recipe has notes) holding `Flavor notes` and `Prep notes`
+- Each step is one line (number, name, start time, water) that opens to edit; one step is open at a time, and a new step opens by itself with focus on its name
+- Per step: `Step name`, `Starts at`, `Pour to (g)`, `What to do`, and button `Remove step 3` (the number is the step)
+- Saving with an error opens the closed step or Notes that holds the field, marks it and moves focus to it
 - Button `Add a step`
 - Button `Save recipe` (new) or `Save changes` (existing)
 - Button `Delete this recipe` (your own recipes only)

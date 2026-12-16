@@ -32,25 +32,27 @@ test('a valid form returns the cleaned recipe fields with steps in seconds', () 
   assert.deepEqual(result.ok && result.value.prep, ['Rinse filter', '93C water']);
 });
 
-test('the form is rejected with the message to show when a field, step, time or water target is wrong', () => {
+test('POUR-68 the form is rejected with the message to show and the field to open when a field, step, time or water target is wrong', () => {
   const rejected = [
-    ['blank name', { name: '' }, FORM_ERROR_RECIPE_FIELDS],
-    ['blank brewer', { brewer: '' }, FORM_ERROR_RECIPE_FIELDS],
-    ['zero coffee', { coffee: 0 }, FORM_ERROR_RECIPE_FIELDS],
-    ['non-numeric water', { water: NaN }, FORM_ERROR_RECIPE_FIELDS],
-    ['total time under 0:30', { time: '0:29' }, FORM_ERROR_RECIPE_FIELDS],
-    ['no steps', { stepTitles: [], stepTimes: [], stepTargets: [], stepNotes: [] }, FORM_ERROR_STEP_FIELDS],
-    ['more than 8 steps', manySteps(9), FORM_ERROR_STEP_FIELDS],
-    ['blank step note', { stepNotes: ['Swirl gently', '', 'Let drain'] }, FORM_ERROR_STEP_FIELDS],
-    ['step target above the recipe water', { stepTargets: [50, 400, 400] }, FORM_ERROR_STEP_FIELDS],
-    ['unparseable step time', { stepTimes: ['0:00', 'soon', '1:45'] }, FORM_ERROR_STEP_FIELDS],
-    ['step times that do not increase', { stepTimes: ['0:00', '0:45', '0:45'] }, FORM_ERROR_STEP_TIMES],
-    ['step after the total time', { stepTimes: ['0:00', '0:45', '3:01'] }, FORM_ERROR_STEP_TIMES],
-    ['water targets that fall', { stepTargets: [50, 300, 250] }, FORM_ERROR_WATER_TARGETS],
-    ['last target short of the full water', { stepTargets: [50, 200, 250] }, FORM_ERROR_WATER_TARGETS],
+    ['blank name', { name: '' }, FORM_ERROR_RECIPE_FIELDS, ['name', 0]],
+    ['blank brewer', { brewer: '' }, FORM_ERROR_RECIPE_FIELDS, ['brewer', 0]],
+    ['zero coffee', { coffee: 0 }, FORM_ERROR_RECIPE_FIELDS, ['coffee', 0]],
+    ['non-numeric water', { water: NaN }, FORM_ERROR_RECIPE_FIELDS, ['water', 0]],
+    ['total time under 0:30', { time: '0:29' }, FORM_ERROR_RECIPE_FIELDS, ['time', 0]],
+    ['no steps', { stepTitles: [], stepTimes: [], stepTargets: [], stepNotes: [] }, FORM_ERROR_STEP_FIELDS, null],
+    ['more than 8 steps', manySteps(9), FORM_ERROR_STEP_FIELDS, null],
+    ['blank step name', { stepTitles: ['Bloom', '', 'Drawdown'] }, FORM_ERROR_STEP_FIELDS, ['stepTitle', 1]],
+    ['blank step note', { stepNotes: ['Swirl gently', '', 'Let drain'] }, FORM_ERROR_STEP_FIELDS, ['stepNote', 1]],
+    ['step target above the recipe water', { stepTargets: [50, 400, 400] }, FORM_ERROR_STEP_FIELDS, ['stepTarget', 1]],
+    ['unparseable step time', { stepTimes: ['0:00', 'soon', '1:45'] }, FORM_ERROR_STEP_FIELDS, ['stepAt', 1]],
+    ['step times that do not increase', { stepTimes: ['0:00', '0:45', '0:45'] }, FORM_ERROR_STEP_TIMES, ['stepAt', 2]],
+    ['step after the total time', { stepTimes: ['0:00', '0:45', '3:01'] }, FORM_ERROR_STEP_TIMES, ['stepAt', 2]],
+    ['water targets that fall', { stepTargets: [50, 300, 250] }, FORM_ERROR_WATER_TARGETS, ['stepTarget', 2]],
+    ['last target short of the full water', { stepTargets: [50, 200, 250] }, FORM_ERROR_WATER_TARGETS, ['stepTarget', 2]],
   ];
-  for (const [label, change, message] of rejected) {
-    assert.deepEqual(validateRecipeForm({ ...VALID_FORM, ...change }), { ok: false, message }, label);
+  for (const [label, change, message, field] of rejected) {
+    const expected = field ? { ok: false, message, field: { name: field[0], index: field[1] } } : { ok: false, message };
+    assert.deepEqual(validateRecipeForm({ ...VALID_FORM, ...change }), expected, label);
   }
 });
 

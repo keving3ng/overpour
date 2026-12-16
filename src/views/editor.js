@@ -1,6 +1,6 @@
 import { appState, setNotice } from '../app-state.js';
 import { clearBrew } from '../brew-session.js';
-import { fmt, MAX_STEPS, validateRecipeForm } from '../recipe-validation.js';
+import { fmt, MAX_STEPS, parseTime, validateRecipeForm } from '../recipe-validation.js';
 import { persistRecipes, preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { DEFAULT_RECIPE_COLOR, DEFAULT_RECIPE_ID, RECIPE_COLORS } from '../recipes.js';
 import { esc, noticeMarkup, queryAll, requireElement, setFormError } from './dom.js';
@@ -29,19 +29,43 @@ const NEW_RECIPE_DEFAULTS = {
   steps: [{ title: 'Bloom', at: 45, note: '', target: '' }, { title: 'Finish', at: 180, note: '', target: '' }],
 };
 
+/** @param {Step | EditorStepDraft} step @returns {{ title: string, facts: string }} */
+function stepSummaryText(step) {
+  const time = typeof step.at === 'number' ? fmt(step.at) : '–:––';
+  const target = step.target === '' ? '–' : `${step.target} g`;
+  return { title: step.title || 'New step', facts: `${time} · ${target}` };
+}
+
 /** @param {Step | EditorStepDraft} [step] @param {number} [index] @returns {string} */
-function editorStep(step = { title: '', at: 0, note: '', target: '' }, index = 0) {
+function editorStep(step = { title: '', at: '', note: '', target: '' }, index = 0) {
   const atValue = typeof step.at === 'number' ? fmt(step.at) : '';
+  const summary = stepSummaryText(step);
   return [
-    `<fieldset class="editor-step" data-step="${index}"><legend>Step ${index + 1}</legend>`,
-    `<button class="remove-step" type="button" aria-label="Remove step ${index + 1}" ${index === 0 ? 'disabled' : ''}>Remove</button>`,
+    `<details class="editor-step" name="editor-step" data-step="${index}">`,
+    `<summary><span class="step-number"><span class="visually-hidden">Step </span>${index + 1}</span>`,
+    `<span class="step-summary-title">${esc(summary.title)}</span><span class="step-summary-facts">${esc(summary.facts)}</span></summary>`,
+    `<div class="step-fields">`,
     `<label>Step name<input name="stepTitle" maxlength="40" required value="${esc(step.title)}" placeholder="Bloom"></label>`,
-    `<div class="field-pair"><label>At elapsed time<input name="stepAt" required inputmode="numeric" pattern="\\d{1,2}:[0-5]\\d"`,
+    `<div class="field-pair"><label>Starts at<input name="stepAt" required inputmode="numeric" pattern="\\d{1,2}:[0-5]\\d"`,
     ` value="${atValue}" placeholder="0:45" aria-describedby="time-help"></label>`,
-    `<label>Target water (g)<input name="stepTarget" type="number" min="1" step="1" required value="${esc(step.target)}" placeholder="60"></label></div>`,
+    `<label>Pour to (g)<input name="stepTarget" type="number" min="1" step="1" required value="${esc(step.target)}" placeholder="60"></label></div>`,
     `<label>What to do<textarea name="stepNote" maxlength="220" rows="2" required`,
     ` placeholder="Describe the pour and what to look for.">${esc(step.note)}</textarea></label>`,
-    `</fieldset>`,
+    `<button class="remove-step" type="button" aria-label="Remove step ${index + 1}" ${index === 0 ? 'disabled' : ''}>Remove step</button>`,
+    `</div></details>`,
+  ].join('');
+}
+
+/** @param {Recipe | RecipeDraft} initial @returns {string} */
+function notesMarkup(initial) {
+  const prep = (initial.prep || []).join('\n');
+  const hasNotes = Boolean(initial.description || prep);
+  return [
+    `<details class="form-card editor-notes"${hasNotes ? ' open' : ''}><summary>Notes <span>optional</span></summary>`,
+    `<div class="notes-fields"><label>Flavor notes<textarea name="description" rows="3" maxlength="260"`,
+    ` placeholder="What does this method aim to highlight?">${esc(initial.description || '')}</textarea></label>`,
+    `<label>Prep notes<textarea name="prep" rows="3" maxlength="400" aria-describedby="prep-help">${esc(prep)}</textarea></label>`,
+    `<p class="field-help" id="prep-help">One note per line.</p></div></details>`,
   ].join('');
 }
 
@@ -49,20 +73,17 @@ function editorStep(step = { title: '', at: 0, note: '', target: '' }, index = 0
 function editorFormMarkup(initial, editing) {
   return [
     `<form id="recipe-form" novalidate>`,
-    `<section class="form-card"><label>Recipe name<input name="name" maxlength="50" required value="${esc(initial.name)}" placeholder="Sunday V60"></label>`,
-    `<label>Brewer<input name="brewer" maxlength="40" required value="${esc(initial.brewer)}" placeholder="V60 02"></label>`,
-    `<div class="field-pair"><label>Coffee (g)<input name="coffee" type="number" min="1" max="100" step="0.1" required`,
+    `<section class="form-card editor-basics">`,
+    `<label>Name<input name="name" maxlength="50" required value="${esc(initial.name)}" placeholder="Sunday V60"></label>`,
+    `<div class="field-trio"><label>Coffee (g)<input name="coffee" type="number" min="1" max="100" step="0.1" required`,
     ` value="${esc(initial.coffee)}" placeholder="18"></label>`,
-    `<label>Water (g)<input name="water" type="number" min="1" max="2000" step="1" required value="${esc(initial.water)}" placeholder="300"></label></div>`,
-    `<label>Total brew time<input name="time" required inputmode="numeric" pattern="\\d{1,2}:[0-5]\\d" value="${esc(initial.time)}"`,
-    ` placeholder="2:45" aria-describedby="time-help"></label>`,
-    `<p class="field-help" id="time-help">Use minutes and seconds, like 2:45.</p></section>`,
-    `<section class="form-card"><label>Flavor and method notes (optional)`,
-    `<textarea name="description" rows="3" maxlength="260" placeholder="What does this method aim to highlight?">`,
-    `${esc(initial.description || '')}</textarea></label></section>`,
-    `<section class="form-card prep-editor"><label>Prep notes (optional)`,
-    `<textarea name="prep" rows="3" maxlength="400">${esc((initial.prep || []).join('\n'))}</textarea></label></section>`,
-    `<section class="steps-editor"><div class="section-heading"><div><h2>Steps</h2></div><span>Set time and water target</span></div>`,
+    `<label>Water (g)<input name="water" type="number" min="1" max="2000" step="1" required value="${esc(initial.water)}" placeholder="300"></label>`,
+    `<label>Total time<input name="time" required inputmode="numeric" pattern="\\d{1,2}:[0-5]\\d" value="${esc(initial.time)}"`,
+    ` placeholder="2:45" aria-describedby="time-help"></label></div>`,
+    `<label class="inline-field">Brewer<input name="brewer" maxlength="40" required value="${esc(initial.brewer)}" placeholder="V60 02"></label>`,
+    `<p class="field-help" id="time-help">Times are minutes:seconds. Total time runs to the end of the drawdown.</p></section>`,
+    notesMarkup(initial),
+    `<section class="steps-editor" aria-labelledby="steps-heading"><h2 id="steps-heading">Steps</h2>`,
     `<div id="step-list">${initial.steps.map(editorStep).join('')}</div>`,
     `<button class="secondary-button add-step" id="add-step" type="button">＋ Add a step</button></section>`,
     `<p class="form-error" id="form-error" role="alert"></p>`,
@@ -72,11 +93,35 @@ function editorFormMarkup(initial, editing) {
   ].join('');
 }
 
+/** @param {HTMLDetailsElement} opened Closes every other step, for browsers without exclusive `<details name>`. */
+function closeOtherSteps(opened) {
+  queryAll('.editor-step').forEach(step => {
+    if (step !== opened && step instanceof HTMLDetailsElement) step.open = false;
+  });
+}
+
+/** @param {HTMLElement} step Rewrites the step's one-line summary from its fields. */
+function refreshStepSummary(step) {
+  const field = (/** @type {string} */ name) => /** @type {HTMLInputElement | null} */ (step.querySelector(`[name="${name}"]`))?.value.trim() ?? '';
+  const seconds = parseTime(field('stepAt'));
+  const target = Number(field('stepTarget'));
+  const summary = stepSummaryText({
+    title: field('stepTitle'),
+    at: Number.isFinite(seconds) ? seconds : '',
+    note: '',
+    target: field('stepTarget') && Number.isFinite(target) ? target : '',
+  });
+  const title = step.querySelector('.step-summary-title');
+  const facts = step.querySelector('.step-summary-facts');
+  if (title) title.textContent = summary.title;
+  if (facts) facts.textContent = summary.facts;
+}
+
 function renumberEditorSteps() {
   queryAll('.editor-step').forEach((step, index) => {
     step.dataset.step = String(index);
-    const legend = step.querySelector('legend');
-    if (legend) legend.textContent = `Step ${index + 1}`;
+    const number = step.querySelector('.step-number');
+    if (number) number.innerHTML = `<span class="visually-hidden">Step </span>${index + 1}`;
     const removeButton = /** @type {HTMLButtonElement | null} */ (step.querySelector('.remove-step'));
     if (!removeButton) return;
     removeButton.setAttribute('aria-label', `Remove step ${index + 1}`);
@@ -92,7 +137,11 @@ function addEditorStep() {
   }
   list.insertAdjacentHTML('beforeend', editorStep({ title: '', at: '', note: '', target: '' }, list.children.length));
   renumberEditorSteps();
-  slideUpIn(list.lastElementChild, { fromOpacity: 0, offsetPx: ADD_STEP_SLIDE_PX, durationMs: ADD_STEP_MS });
+  const added = /** @type {HTMLDetailsElement} */ (list.lastElementChild);
+  added.open = true;
+  closeOtherSteps(added);
+  /** @type {HTMLInputElement | null} */ (added.querySelector('[name="stepTitle"]'))?.focus();
+  slideUpIn(added, { fromOpacity: 0, offsetPx: ADD_STEP_SLIDE_PX, durationMs: ADD_STEP_MS });
 }
 
 /** @param {Event} event */
@@ -100,8 +149,46 @@ function removeEditorStep(event) {
   const target = event.target;
   const button = target instanceof Element ? target.closest('.remove-step') : null;
   if (!button || queryAll('.editor-step').length <= 1) return;
-  button.closest('.editor-step')?.remove();
+  const step = button.closest('.editor-step');
+  const neighbour = step?.previousElementSibling;
+  step?.remove();
   renumberEditorSteps();
+  /** @type {HTMLElement | null | undefined} */ (neighbour?.querySelector('summary'))?.focus();
+}
+
+/** @param {HTMLFormElement} form */
+function wireStepList(form) {
+  const list = requireElement('#step-list');
+  list.addEventListener('click', removeEditorStep);
+  list.addEventListener('input', event => {
+    const step = event.target instanceof Element ? event.target.closest('.editor-step') : null;
+    if (step instanceof HTMLElement) refreshStepSummary(step);
+  });
+  // `toggle` does not bubble, so listen in the capture phase.
+  list.addEventListener('toggle', event => {
+    if (event.target instanceof HTMLDetailsElement && event.target.open) closeOtherSteps(event.target);
+  }, true);
+  form.addEventListener('input', event => {
+    if (event.target instanceof Element) event.target.removeAttribute('aria-invalid');
+  });
+}
+
+/**
+ * Opens whatever holds the field the form error is about (a closed step or the Notes), marks it and moves focus to it.
+ * @param {HTMLFormElement} form
+ * @param {import('../recipe-validation.js').FormFieldLocation | undefined} location
+ */
+function showInvalidField(form, location) {
+  if (!location) return;
+  const field = /** @type {HTMLElement | undefined} */ (Array.from(form.querySelectorAll(`[name="${location.name}"]`))[location.index]);
+  if (!field) return;
+  const holder = field.closest('details');
+  if (holder) {
+    holder.open = true;
+    if (holder.classList.contains('editor-step')) closeOtherSteps(holder);
+  }
+  field.setAttribute('aria-invalid', 'true');
+  field.focus();
 }
 
 /**
@@ -122,14 +209,14 @@ export function renderEditor(id = null, duplicate = false) {
   shell([
     `<header class="page-header"><button class="icon-button" id="cancel" aria-label="Cancel">×</button>`,
     `<div><h1>${editing ? 'Edit recipe' : 'New recipe'}</h1></div><span></span></header>`,
-    `<p class="page-intro">Add recipe details and steps.</p>`,
     `${editorFormMarkup(initial, editing)}${noticeMarkup()}`,
   ].join(''), 'editor');
   requireElement('#cancel').onclick = () => found && !found.builtIn ? routes().selectRecipe(found.id) : routes().library();
   requireElement('#add-step').onclick = addEditorStep;
-  requireElement('#step-list').addEventListener('click', removeEditorStep);
+  const form = requireElement('#recipe-form');
+  wireStepList(/** @type {HTMLFormElement} */ (form));
   const editedId = editing && found ? found.id : null;
-  requireElement('#recipe-form').addEventListener('submit', event => saveRecipe(event, editedId));
+  form.addEventListener('submit', event => saveRecipe(event, editedId));
   document.querySelector('#delete-recipe')?.addEventListener('click', () => { if (editedId) deleteRecipe(editedId); });
 }
 
@@ -170,8 +257,10 @@ function saveRecipe(event, id) {
   event.preventDefault();
   const form = /** @type {HTMLFormElement} */ (event.currentTarget);
   const result = validateRecipeForm(readRecipeForm(new FormData(form)));
+  form.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
   if (!result.ok) {
     setFormError(result.message);
+    showInvalidField(form, result.field);
     return;
   }
   const recipe = { id: id || newRecipeId(), color: recipeColor(id), ...result.value };

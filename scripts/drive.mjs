@@ -171,33 +171,68 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Save recipe' }).click();
     await page.getByRole('alert').filter({ hasText: 'Add a name, brewer' }).waitFor();
     await snap('validation-error');
-    await page.getByLabel('Recipe name').fill('Driver V60');
+    // POUR-68: the first error goes to its field.
+    assert.equal(await page.getByLabel('Name', { exact: true }).evaluate(field => field === field.ownerDocument.activeElement), true, 'focus moves to the blank name');
+    await page.getByLabel('Name', { exact: true }).fill('Driver V60');
     await page.getByLabel('Brewer').fill('V60');
     await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
     await page.getByLabel('Water (g)', { exact: true }).fill('250');
-    await page.getByLabel('Total brew time').fill('2:30');
-    const names = page.getByLabel('Step name');
-    const times = page.getByLabel('At elapsed time');
-    const targets = page.getByLabel('Target water (g)');
-    const notes = page.getByLabel('What to do');
-    await names.nth(0).fill('Bloom');
-    await times.nth(0).fill('0:00');
-    await targets.nth(0).fill('50');
-    await notes.nth(0).fill('Wet all the grounds.');
-    await names.nth(1).fill('Finish');
-    await times.nth(1).fill('1:00');
-    await targets.nth(1).fill('250');
-    await notes.nth(1).fill('Pour to 250g and let it drain.');
+    await page.getByLabel('Total time').fill('2:30');
+    // POUR-68: steps start as one closed line each, and the Notes row is closed while it is empty.
+    const steps = page.locator('.editor-step');
+    const notes = page.locator('.editor-notes');
+    assert.equal(await notes.getAttribute('open'), null, 'empty Notes start closed');
+    assert.equal(await page.locator('.editor-step[open]').count(), 0, 'every step starts closed');
+    await notes.locator('summary').filter({ hasText: 'Notes' }).click();
+    await page.getByLabel('Flavor notes').fill('Sweet and round.');
+    await page.getByLabel('Prep notes').fill('Rinse the filter.\nHeat water to 94C.');
+    /** @param {number} index @param {string[]} values */
+    const fillStep = async (index, [name, at, target, note]) => {
+      const step = steps.nth(index);
+      await step.getByLabel('Step name').fill(name ?? '');
+      await step.getByLabel('Starts at').fill(at ?? '');
+      await step.getByLabel('Pour to (g)').fill(target ?? '');
+      await step.getByLabel('What to do').fill(note ?? '');
+    };
+    // Open step 1 with the keyboard: Enter on its line.
+    await steps.nth(0).locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await fillStep(0, ['Bloom', '0:00', '50', 'Wet all the grounds.']);
+    await steps.nth(1).locator('summary').click();
+    assert.equal(await steps.nth(0).getAttribute('open'), null, 'opening a step closes the one before');
+    await fillStep(1, ['Finish', '1:00', '250', '']);
+    await steps.nth(1).locator('summary').click();
+    assert.match(await steps.nth(1).locator('summary').innerText(), /Finish\s*1:00 · 250 g/, 'the closed line shows name, time and water');
+    // An invalid value in a closed step opens that step and focuses the field.
+    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await page.getByRole('alert').filter({ hasText: 'Complete each step' }).waitFor();
+    assert.notEqual(await steps.nth(1).getAttribute('open'), null, 'the step with the blank instruction opens');
+    const blankNote = steps.nth(1).getByLabel('What to do');
+    assert.equal(await blankNote.evaluate(field => field === field.ownerDocument.activeElement && field.getAttribute('aria-invalid') === 'true'), true);
+    await snap('step-error');
+    await blankNote.fill('Pour to 250g and let it drain.');
     await page.getByRole('button', { name: /Add a step/ }).click();
-    assert.equal(await page.locator('.editor-step').count(), 3);
+    assert.equal(await steps.count(), 3);
+    assert.notEqual(await steps.nth(2).getAttribute('open'), null, 'a new step opens by itself');
+    assert.equal(await steps.nth(2).getByLabel('Step name').evaluate(field => field === field.ownerDocument.activeElement), true, 'focus moves to the new step');
+    assert.equal(await page.locator('.editor-step[open]').count(), 1, 'only one step is open');
     await page.getByRole('button', { name: 'Remove step 3' }).click();
-    assert.equal(await page.locator('.editor-step').count(), 2);
+    assert.equal(await steps.count(), 2);
     await page.getByRole('button', { name: 'Save recipe' }).click();
     await page.getByRole('heading', { name: 'Driver V60' }).waitFor();
     await page.getByText('Recipe saved on this device.').waitFor();
     assert.equal(await page.getByRole('button', { name: 'Share recipe' }).count(), 0, 'POUR-46: a recipe saved on this device has no link to share');
     await snap('saved');
     // Edit it, then delete it.
+    // POUR-68: opening a saved recipe and saving it untouched stores exactly the same recipe; its notes open because they have text.
+    const storedRecipes = () => page.evaluate(() => localStorage.getItem('overpour.recipes.v1'));
+    const savedOnce = await storedRecipes();
+    await page.getByRole('button', { name: 'Edit recipe' }).click();
+    await page.getByRole('heading', { name: 'Edit recipe' }).waitFor();
+    assert.notEqual(await page.locator('.editor-notes').getAttribute('open'), null, 'Notes with text start open');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByText('Recipe saved on this device.').waitFor();
+    assert.equal(await storedRecipes(), savedOnce, 'saving untouched changes nothing');
     await page.getByRole('button', { name: 'Edit recipe' }).click();
     await page.getByRole('heading', { name: 'Edit recipe' }).waitFor();
     await page.getByLabel('Brewer').fill('V60 02');
@@ -296,7 +331,7 @@ const FLOWS = {
     await page.getByLabel('Coffee dose (g)').fill('15');
     await page.getByRole('button', { name: 'Make a copy' }).click();
     await page.getByRole('heading', { name: 'New recipe' }).waitFor();
-    assert.equal(await page.getByLabel('Recipe name').inputValue(), `${HOFFMANN_RECIPE} copy`);
+    assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), `${HOFFMANN_RECIPE} copy`);
     assert.equal(await page.getByRole('spinbutton', { name: 'Coffee (g)', exact: true }).inputValue(), '15');
     assert.equal(await page.getByRole('spinbutton', { name: 'Water (g)', exact: true }).inputValue(), '250');
     await snap('copy-of-scaled');
