@@ -26,7 +26,7 @@ async function openShareSheet(data) {
   }
 }
 
-/** Shares the recipe as published, not a dose typed on this screen, since the link opens the published amounts. @param {string} id */
+/** Shares the link to a built-in recipe. @param {string} id */
 export async function shareRecipe(id) {
   const recipe = builtInRecipes.find(item => item.id === id);
   if (!recipe) return;

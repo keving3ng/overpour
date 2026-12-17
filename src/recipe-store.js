@@ -1,12 +1,38 @@
 // Loads and saves the user's recipes and default recipe through src/storage.js, reporting failures to the log and, where it helps, the user.
 import { appState, rebuildRecipes, setNotice } from './app-state.js';
-import { loadPreferredId, loadRecipes, removeLegacyBrew, savePreferredId, saveRecipes } from './storage.js';
+import {
+  loadCopiesRemoved, loadPreferredId, loadRecipes, removeLegacyBrew, saveCopiesRemoved, savePreferredId, saveRecipes,
+} from './storage.js';
 import { isValidStoredRecipe } from './recipe-validation.js';
-import { DEFAULT_RECIPE_ID } from './recipes.js';
+import { builtInRecipes, DEFAULT_RECIPE_ID } from './recipes.js';
 
 /** @param {{ ok: false, message: string }} failure */
 function logStorageFailure(failure) {
   console.warn(failure.message);
+}
+
+// "Make a copy" (removed in POUR-69) saved a built-in recipe under its name followed by " copy".
+const COPY_NAMES = new Set(builtInRecipes.map(recipe => `${recipe.name} copy`));
+
+/**
+ * POUR-70: deletes, once per device, the recipe copies saved from built-in recipes before POUR-69.
+ * The flag is set only after the deletion is saved, so a failed save is retried on the next start.
+ */
+function removeSavedCopies() {
+  const done = loadCopiesRemoved();
+  if (!done.ok || done.value) return;
+  const removedIds = new Set(appState.customRecipes.filter(recipe => COPY_NAMES.has(recipe.name)).map(recipe => recipe.id));
+  if (removedIds.size > 0) {
+    const kept = appState.customRecipes.filter(recipe => !removedIds.has(recipe.id));
+    const saved = saveRecipes(kept);
+    if (!saved.ok) return logStorageFailure(saved);
+    appState.customRecipes = kept;
+    rebuildRecipes();
+    const preferred = loadPreferredId(DEFAULT_RECIPE_ID);
+    if (preferred.ok && removedIds.has(preferred.value)) savePreferredRecipeId(DEFAULT_RECIPE_ID);
+  }
+  const flagged = saveCopiesRemoved();
+  if (!flagged.ok) logStorageFailure(flagged);
 }
 
 /** Startup: drops the brew that older versions saved, then loads saved recipes. */
@@ -17,6 +43,7 @@ export function loadSavedRecipes() {
   if (saved.ok) {
     appState.customRecipes = saved.value;
     rebuildRecipes();
+    removeSavedCopies();
     return;
   }
   logStorageFailure(saved);

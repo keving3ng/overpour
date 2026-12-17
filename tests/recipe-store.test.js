@@ -87,3 +87,27 @@ test('POUR-17 the default recipe falls back to the built-in one and tells the us
   assert.equal(appState.notice, 'Recipe saved on this device.');
   assert.equal(savePreferredRecipeId('clean'), false);
 });
+
+test('POUR-70 saved copies of built-in recipes are deleted once on load; other recipes stay', () => {
+  const COPIES_REMOVED_KEY = 'overpour.copies-removed.v1';
+  const builtInName = builtInRecipes[0]?.name ?? '';
+  const copy = { ...CUSTOM_RECIPE, id: 'custom-copy', name: `${builtInName} copy` };
+  const lookalike = { ...CUSTOM_RECIPE, id: 'custom-2', name: 'My copy' };
+  const cases = [
+    { label: 'first load deletes the copy and resets a default that pointed at it', done: undefined, kept: ['custom-1', 'custom-2'], preferred: DEFAULT_RECIPE_ID },
+    { label: 'after the cleanup has run, a recipe the user names like a copy stays', done: 'true', kept: ['custom-1', 'custom-copy', 'custom-2'], preferred: 'custom-copy' },
+  ];
+  for (const { label, done, kept, preferred } of cases) {
+    const storage = installStorage({
+      [RECIPES_KEY]: JSON.stringify([CUSTOM_RECIPE, copy, lookalike]),
+      [PREFERRED_KEY]: JSON.stringify('custom-copy'),
+      ...(done ? { [COPIES_REMOVED_KEY]: done } : {}),
+    });
+    loadSavedRecipes();
+    assert.deepEqual(appState.customRecipes.map(recipe => recipe.id), kept, label);
+    assert.deepEqual(JSON.parse(storage.values.get(RECIPES_KEY) ?? '[]').map(recipe => recipe.id), kept, label);
+    assert.equal(appState.recipes.length, builtInRecipes.length + kept.length, label);
+    assert.equal(preferredRecipeId(), preferred, label);
+    assert.equal(storage.values.get(COPIES_REMOVED_KEY), 'true', label);
+  }
+});

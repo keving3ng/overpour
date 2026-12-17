@@ -7,6 +7,7 @@ const SOUND_KEY = 'overpour.sound.v1';
 const COUNT_BREWS_KEY = 'overpour.count-brews.v1';
 const FILTERS_KEY = 'overpour.filters.v1';
 const INSTALL_HINT_KEY = 'overpour.install-hint.v1';
+const COPIES_REMOVED_KEY = 'overpour.copies-removed.v1';
 // Older versions saved the brew in progress under this key. Brews are session-scoped now; it is only ever removed.
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
 
@@ -150,6 +151,18 @@ export function loadInstallHintShown() {
 /** @returns {SaveResult} */
 export function saveInstallHintShown() {
   return writeJson(INSTALL_HINT_KEY, true);
+}
+
+/** @returns {LoadResult<boolean>} Whether the saved copies of built-in recipes have already been removed on this device (POUR-70). */
+export function loadCopiesRemoved() {
+  const result = readJson(COPIES_REMOVED_KEY);
+  if (!result.ok) return result;
+  return { ok: true, value: result.value === true };
+}
+
+/** @returns {SaveResult} */
+export function saveCopiesRemoved() {
+  return writeJson(COPIES_REMOVED_KEY, true);
 }
 
 /**

@@ -130,13 +130,16 @@ const FLOWS = {
     assert.equal(await page.getByLabel(PORTION_FILTER).inputValue(), 'all', 'choosing Any amount clears the saved filter');
   },
 
-  async detail(page) {
+  async detail(page, snap) {
     await openApp(page);
     await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
     await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
     await page.getByRole('region', { name: 'Recipe measurements' }).waitFor();
     // POUR-69: built-in recipes have no edit or copy button.
     assert.equal(await page.locator('.detail-header button').count(), 1, 'the header holds only Back on a built-in recipe');
+    // POUR-70: recipes do not scale, so the recipe screen has no dose or water fields.
+    assert.equal(await page.locator('.detail input').count(), 0, 'the recipe screen has no dose or water fields');
+    await snap('recipe');
     await page.getByRole('button', { name: '☆ Set as default' }).click();
     await page.getByRole('button', { name: '★ Default recipe' }).waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
@@ -312,39 +315,6 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Home' }).click();
     await page.getByRole('button', { name: `Open ${recipeName} recipe` }).waitFor();
     await snap('imported');
-  },
-
-  async 'detail-scale-dose'(page, snap) {
-    // POUR-36: typing a coffee dose scales water and targets, survives a brew, and resets on reopening the recipe.
-    await openApp(page);
-    await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
-    const measurements = page.getByRole('region', { name: 'Recipe measurements' });
-    const dose = page.getByLabel('Coffee dose (g)');
-    assert.equal(await dose.inputValue(), '30');
-    await dose.fill('15');
-    await measurements.getByText('250g').waitFor();
-    assert.match((await measurements.textContent()) ?? '', /15g.*250g.*1:16\.7/);
-    await snap('scaled');
-    await page.getByRole('button', { name: /Brew this recipe/ }).click();
-    await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
-    await page.getByRole('button', { name: 'Return to recipe' }).click();
-    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
-    assert.equal(await dose.inputValue(), '15');
-    // POUR-38: typing water sets the dose at the recipe ratio, and typing a dose rewrites the water field.
-    const water = page.getByLabel('Water (g)');
-    assert.equal(await water.inputValue(), '250');
-    await water.fill('350');
-    await measurements.getByText('21g').waitFor();
-    assert.equal(await dose.inputValue(), '21');
-    await snap('scaled-by-water');
-    await dose.fill('10');
-    await measurements.getByText('167g').waitFor();
-    assert.equal(await water.inputValue(), '167');
-    await dose.fill('');
-    await measurements.getByText('500g').waitFor();
-    await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).click();
-    assert.equal(await page.getByLabel('Coffee dose (g)').inputValue(), '30');
   },
 
   async 'sound-cues'(page, snap) {
