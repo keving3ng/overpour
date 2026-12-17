@@ -45,6 +45,24 @@ async function openRecipeFromLibrary(page, recipeName) {
   await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
 }
 
+/** Creates and saves a two-step recipe of your own from the Library, leaving its recipe screen showing. @param {import('@playwright/test').Page} page @param {string} name */
+async function createRecipe(page, name) {
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.getByRole('button', { name: /Create a recipe/ }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Brewer').fill('V60');
+  await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
+  await page.getByLabel('Water (g)', { exact: true }).fill('250');
+  const steps = page.locator('.editor-step');
+  for (const [index, [target, note]] of [['50', 'Wet all the grounds.'], ['250', 'Pour to 250g.']].entries()) {
+    await steps.nth(index).locator('summary').click();
+    await steps.nth(index).getByLabel('Pour to (g)').fill(target);
+    await steps.nth(index).getByLabel('What to do').fill(note);
+  }
+  await page.getByRole('button', { name: 'Save recipe' }).click();
+  await page.getByRole('heading', { name }).waitFor();
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function startBrewScreen(page) {
   await openRecipeFromLibrary(page, DEFAULT_RECIPE);
@@ -117,7 +135,8 @@ const FLOWS = {
     await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
     await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
     await page.getByRole('region', { name: 'Recipe measurements' }).waitFor();
-    await page.getByRole('button', { name: 'Make a copy' }).waitFor();
+    // POUR-69: built-in recipes have no edit or copy button.
+    assert.equal(await page.locator('.detail-header button').count(), 1, 'the header holds only Back on a built-in recipe');
     await page.getByRole('button', { name: '☆ Set as default' }).click();
     await page.getByRole('button', { name: '★ Default recipe' }).waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
@@ -251,11 +270,9 @@ const FLOWS = {
     await page.addInitScript(() => {
       Object.defineProperty(globalThis.navigator, 'storage', { value: { persisted: async () => false, persist: async () => true } });
     });
-    const copyName = `${HOFFMANN_RECIPE} copy`;
+    const recipeName = 'Backup V60';
     await openApp(page);
-    await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
-    await page.getByRole('button', { name: 'Make a copy' }).click();
-    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await createRecipe(page, recipeName);
     // The first recipe of your own brings the one-time hint.
     const hint = page.getByRole('complementary', { name: 'Keep your recipes' });
     await hint.getByText('Add to Home Screen').waitFor();
@@ -268,7 +285,7 @@ const FLOWS = {
     await page.getByText('This browser has agreed to keep your recipes.').waitFor();
     await page.getByRole('button', { name: /Create a recipe/ }).click();
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: new RegExp(copyName) }).click();
+    await page.getByRole('button', { name: new RegExp(recipeName) }).click();
     assert.equal(await hint.count(), 0, 'the hint shows only once');
     await page.getByRole('button', { name: 'Set as default' }).click();
     await page.getByRole('button', { name: 'Back' }).click();
@@ -281,7 +298,7 @@ const FLOWS = {
     await snap('exported');
     await page.evaluate(() => localStorage.clear());
     await openApp(page);
-    assert.equal(await page.getByRole('button', { name: new RegExp(copyName) }).count(), 0, 'clearing site data removes the recipe');
+    assert.equal(await page.getByRole('button', { name: new RegExp(recipeName) }).count(), 0, 'clearing site data removes the recipe');
     await page.getByRole('button', { name: 'Library' }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import recipes' }).click();
@@ -291,9 +308,9 @@ const FLOWS = {
     // A second picker from the button does not open in headless Chromium, so the backup goes straight to the hidden file input.
     await page.getByLabel('Backup file').setInputFiles(file);
     await page.getByText('Imported 1 recipe and your settings.').waitFor();
-    await page.getByRole('button', { name: new RegExp(copyName) }).waitFor();
+    await page.getByRole('button', { name: new RegExp(recipeName) }).waitFor();
     await page.getByRole('button', { name: 'Home' }).click();
-    await page.getByRole('button', { name: `Open ${copyName} recipe` }).waitFor();
+    await page.getByRole('button', { name: `Open ${recipeName} recipe` }).waitFor();
     await snap('imported');
   },
 
@@ -328,14 +345,6 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).click();
     assert.equal(await page.getByLabel('Coffee dose (g)').inputValue(), '30');
-    // POUR-39: a copy of a scaled recipe keeps the scaled amounts.
-    await page.getByLabel('Coffee dose (g)').fill('15');
-    await page.getByRole('button', { name: 'Make a copy' }).click();
-    await page.getByRole('heading', { name: 'New recipe' }).waitFor();
-    assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), `${HOFFMANN_RECIPE} copy`);
-    assert.equal(await page.getByRole('spinbutton', { name: 'Coffee (g)', exact: true }).inputValue(), '15');
-    assert.equal(await page.getByRole('spinbutton', { name: 'Water (g)', exact: true }).inputValue(), '250');
-    await snap('copy-of-scaled');
   },
 
   async 'sound-cues'(page, snap) {

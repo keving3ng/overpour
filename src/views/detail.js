@@ -128,8 +128,9 @@ function onWaterInput(event) {
 
 export function renderDetail() {
   const recipe = appState.currentRecipe;
+  // Built-in recipes have no edit action (POUR-69); the spacer keeps the header label centred.
   const editButton = recipe.builtIn
-    ? '<button class="text-button edit-recipe" id="duplicate">Make a copy</button>'
+    ? '<span class="header-spacer" aria-hidden="true"></span>'
     : '<button class="text-button edit-recipe" id="edit">Edit recipe</button>';
   const isDefault = preferredRecipeId() === recipe.id;
   shell([
@@ -153,7 +154,6 @@ export function renderDetail() {
   ].join(''), 'detail');
   requireElement('.back').onclick = routes().library;
   requireElement('#begin').onclick = routes().beginBrew;
-  document.querySelector('#duplicate')?.addEventListener('click', () => routes().editor(recipe.id, true));
   document.querySelector('#edit')?.addEventListener('click', () => routes().editor(recipe.id));
   requireElement('#dose').addEventListener('input', onDoseInput);
   requireElement('#water').addEventListener('input', onWaterInput);

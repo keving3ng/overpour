@@ -192,30 +192,25 @@ function showInvalidField(form, location) {
 }
 
 /**
- * Shows the recipe editor. Built-in recipes, and `duplicate`, open as a new copy; your own recipes open for editing.
+ * Shows the recipe editor: your own recipe `id` opens for editing; anything else (none, a built-in or a deleted recipe) opens a new recipe.
  * @param {string | null} [id]
- * @param {boolean} [duplicate]
  */
-export function renderEditor(id = null, duplicate = false) {
-  // A copy starts from the recipe as shown, so doses scaled on the detail screen carry over.
-  const shown = appState.currentRecipe.id === id ? appState.currentRecipe : undefined;
-  const found = duplicate && shown ? shown : appState.recipes.find(item => item.id === id);
+export function renderEditor(id = null) {
+  const found = appState.recipes.find(item => item.id === id && !item.builtIn);
   /** @type {Recipe | RecipeDraft} */
-  const source = found || NEW_RECIPE_DEFAULTS;
-  const editing = Boolean(found && !found.builtIn && !duplicate);
-  /** @type {Recipe | RecipeDraft} */
-  const initial = found?.builtIn || duplicate ? { ...source, id: '', name: `${source.name} copy` } : source;
+  const initial = found || NEW_RECIPE_DEFAULTS;
+  const editing = Boolean(found);
   setNotice('');
   shell([
     `<header class="page-header"><button class="icon-button" id="cancel" aria-label="Cancel">×</button>`,
     `<div><h1>${editing ? 'Edit recipe' : 'New recipe'}</h1></div><span></span></header>`,
     `${editorFormMarkup(initial, editing)}${noticeMarkup()}`,
-  ].join(''), 'editor', { recipeId: id, duplicate });
-  requireElement('#cancel').onclick = () => found && !found.builtIn ? routes().selectRecipe(found.id) : routes().library();
+  ].join(''), 'editor', { recipeId: id });
+  requireElement('#cancel').onclick = () => found ? routes().selectRecipe(found.id) : routes().library();
   requireElement('#add-step').onclick = addEditorStep;
   const form = requireElement('#recipe-form');
   wireStepList(/** @type {HTMLFormElement} */ (form));
-  const editedId = editing && found ? found.id : null;
+  const editedId = found ? found.id : null;
   form.addEventListener('submit', event => saveRecipe(event, editedId));
   document.querySelector('#delete-recipe')?.addEventListener('click', () => { if (editedId) deleteRecipe(editedId); });
 }

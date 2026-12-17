@@ -7,7 +7,6 @@ import { recipePath } from './recipe-links.js';
  * @typedef {object} ScreenEntry
  * @property {string} screen
  * @property {string | null} recipeId
- * @property {boolean} duplicate The editor opened as a copy.
  */
 
 /** Screens whose address is the recipe's own link, so a reload reopens the recipe. */
@@ -19,13 +18,12 @@ const SCREENS_WITH_RECIPE = new Set([...RECIPE_SCREENS, 'editor']);
  * The entry and address for a screen.
  * @param {string} screen
  * @param {string | null} recipeId
- * @param {boolean} [duplicate]
  * @returns {{ entry: ScreenEntry, url: string }}
  */
-export function screenEntry(screen, recipeId, duplicate = false) {
+export function screenEntry(screen, recipeId) {
   const id = SCREENS_WITH_RECIPE.has(screen) ? recipeId : null;
   const url = RECIPE_SCREENS.has(screen) && id ? recipePath(id) : '/';
-  return { entry: { screen, recipeId: id, duplicate }, url };
+  return { entry: { screen, recipeId: id }, url };
 }
 
 /**
@@ -50,6 +48,5 @@ export function readScreenEntry(state) {
   return {
     screen: typeof value?.screen === 'string' ? value.screen : 'home',
     recipeId: typeof value?.recipeId === 'string' ? value.recipeId : null,
-    duplicate: value?.duplicate === true,
   };
 }

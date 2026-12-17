@@ -6,10 +6,10 @@ import { routes } from './routes.js';
 /**
  * Adds or rewrites the history entry for the screen about to show. Call before `appState.page` changes.
  * @param {string} screen
- * @param {{ recipeId?: string | null, duplicate?: boolean }} [route] Defaults to the current recipe.
+ * @param {{ recipeId?: string | null }} [route] Defaults to the current recipe.
  */
 export function recordScreen(screen, route = {}) {
-  const { entry, url } = screenEntry(screen, route.recipeId === undefined ? appState.currentRecipe.id : route.recipeId, route.duplicate);
+  const { entry, url } = screenEntry(screen, route.recipeId === undefined ? appState.currentRecipe.id : route.recipeId);
   const entryScreen = readScreenEntry(window.history.state).screen;
   const mode = historyMode({ screen, shownScreen: appState.page, entryScreen, restoring: appState.restoringHistory });
   if (mode === 'push') window.history.pushState(entry, '', url);
@@ -27,7 +27,7 @@ function showEntry(entry) {
   const known = recipeId !== null && appState.recipes.some(recipe => recipe.id === recipeId);
   const sameRecipe = recipeId === appState.currentRecipe.id;
   if (screen === 'library') return routes().library();
-  if (screen === 'editor') return routes().editor(recipeId, entry.duplicate);
+  if (screen === 'editor') return routes().editor(recipeId);
   if (screen === 'brew' && sameRecipe) return routes().resumeBrew();
   if ((screen === 'detail' || screen === 'brew') && known) return sameRecipe ? routes().detail() : routes().selectRecipe(recipeId);
   if (screen === 'detail' || screen === 'brew') return routes().library();

@@ -6,7 +6,7 @@
  * @property {() => void} library
  * @property {() => void} detail Shows the current recipe.
  * @property {(id: string) => void} selectRecipe Makes a recipe current and shows it, or shows the library if it is gone.
- * @property {(id?: string | null, duplicate?: boolean) => void} editor
+ * @property {(id?: string | null) => void} editor Edits your own recipe `id`; any other id, or none, opens a new recipe.
  * @property {() => void} beginBrew
  * @property {() => void} leaveBrew Pauses the brew and stops its timers, as the brew screen's exit button does; shows nothing.
  * @property {() => void} resumeBrew Shows the brew screen with the brew as it was left (Forward after Back).
