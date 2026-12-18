@@ -29,8 +29,6 @@ jobs:
           path: artifacts/
           if-no-files-found: ignore
 
-  # Release route: every push to main that passes `check` ships to Cloudflare Workers Static Assets,
-  # then the post-release smoke check runs against the live URL. A failed smoke means the release is not healthy.
   deploy:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

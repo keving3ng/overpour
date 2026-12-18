@@ -4,7 +4,6 @@ import { saveLibraryFilterChoice, savedLibraryFilters, saveSoundCues, soundCuesE
 
 const SOUND_KEY = 'overpour.sound.v1';
 
-/** Installs a stand-in for localStorage whose every call throws once `broken` is set. */
 function installStorage(initial) {
   const values = new Map(Object.entries(initial));
   const storage = {

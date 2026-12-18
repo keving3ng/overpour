@@ -1,5 +1,3 @@
-// POUR-45: export and import of the user's recipes and settings as one versioned JSON file, read and written through src/storage.js.
-// The file shape is meant to double as a future sync blob: a format tag, a schema version, and the data with no device-only state.
 import { appState, rebuildRecipes } from './app-state.js';
 import { parseStoredFilters } from './recipe-filter.js';
 import { isValidStoredRecipe } from './recipe-validation.js';
@@ -8,7 +6,6 @@ import { readStoredData, writeStoredData } from './storage.js';
 
 export const BACKUP_FORMAT = 'overpour-backup';
 export const BACKUP_VERSION = 1;
-/** Far above any real library; stops a wrong file (a photo, say) from being parsed. */
 export const MAX_BACKUP_BYTES = 2_000_000;
 const ISO_DATE_LENGTH = 10;
 
@@ -24,8 +21,8 @@ const ISO_DATE_LENGTH = 10;
  * @typedef {object} Backup
  * @property {typeof BACKUP_FORMAT} format
  * @property {number} version
- * @property {string} exportedAt ISO 8601 time the file was made.
- * @property {Recipe[]} recipes The user's own recipes; built-in recipes are never included.
+ * @property {string} exportedAt
+ * @property {Recipe[]} recipes
  * @property {BackupSettings} settings
  */
 /**
@@ -40,7 +37,7 @@ function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A stored recipe without the in-memory `builtIn` flag. @param {Recipe} recipe @returns {Recipe} */
+/** @param {Recipe} recipe @returns {Recipe} */
 function storedForm(recipe) {
   const stored = { ...recipe };
   delete stored.builtIn;
@@ -48,7 +45,6 @@ function storedForm(recipe) {
 }
 
 /**
- * Builds the backup of everything saved on this device.
  * @param {Date} now
  * @returns {Result<Backup>}
  */
@@ -83,7 +79,7 @@ function isValidSettings(settings) {
     isRecord(settings.libraryFilters);
 }
 
-/** @param {unknown[]} recipes @returns {string} Why the recipes cannot be imported, or '' when they can. */
+/** @param {unknown[]} recipes @returns {string} */
 function recipeProblem(recipes) {
   const badIndex = recipes.findIndex(recipe => !isValidStoredRecipe(recipe));
   if (badIndex >= 0) return `recipe ${badIndex + 1} is incomplete or damaged`;
@@ -94,7 +90,6 @@ function recipeProblem(recipes) {
 }
 
 /**
- * Reads a backup file's text. Rejects the whole file when anything in it is wrong, so an import never half-applies.
  * @param {string} text
  * @returns {Result<Backup>}
  */
@@ -130,7 +125,6 @@ export function parseBackup(text) {
 }
 
 /**
- * Saves a parsed backup on this device. Its recipes replace saved ones with the same id and join the rest; its settings replace the current ones.
  * @param {Backup} backup
  * @returns {Result<{ imported: number }>}
  */

@@ -70,7 +70,6 @@ test('stored recipes from older versions are accepted only when every required f
   for (const recipe of invalid) assert.equal(isValidStoredRecipe(recipe), false, JSON.stringify(recipe));
 });
 
-/** A form with `count` evenly spaced steps whose targets rise to the full water amount. */
 function manySteps(count) {
   const indexes = [...Array(count).keys()];
   return {

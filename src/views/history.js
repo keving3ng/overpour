@@ -1,12 +1,10 @@
-// Browser Back and Forward between screens (POUR-57). shell() records each screen; popstate shows the screen of the entry Back or Forward lands on.
 import { appState, setNotice } from '../app-state.js';
 import { historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
 
 /**
- * Adds or rewrites the history entry for the screen about to show. Call before `appState.page` changes.
  * @param {string} screen
- * @param {{ recipeId?: string | null }} [route] Defaults to the current recipe.
+ * @param {{ recipeId?: string | null }} [route]
  */
 export function recordScreen(screen, route = {}) {
   const { entry, url } = screenEntry(screen, route.recipeId === undefined ? appState.currentRecipe.id : route.recipeId);
@@ -16,7 +14,7 @@ export function recordScreen(screen, route = {}) {
   else window.history.replaceState(entry, '', url);
 }
 
-/** Whether the current entry is the brew screen's own, so going back from it lands on its recipe. @returns {boolean} */
+/** @returns {boolean} */
 export function brewHasOwnEntry() {
   return readScreenEntry(window.history.state).screen === 'brew';
 }
@@ -34,7 +32,7 @@ function showEntry(entry) {
   routes().home();
 }
 
-/** Back from the brew screen does what its exit button does: the brew pauses and the recipe shows. @param {PopStateEvent} event */
+/** @param {PopStateEvent} event */
 function onPopState(event) {
   if (appState.page === 'brew') routes().leaveBrew();
   setNotice('');

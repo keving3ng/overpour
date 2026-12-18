@@ -1,6 +1,3 @@
-// The only module that touches localStorage. Every function returns a result the caller must check,
-// so a storage failure always reaches the user (via setNotice or a form error) instead of vanishing.
-
 const RECIPES_KEY = 'overpour.recipes.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const SOUND_KEY = 'overpour.sound.v1';
@@ -8,7 +5,6 @@ const COUNT_BREWS_KEY = 'overpour.count-brews.v1';
 const FILTERS_KEY = 'overpour.filters.v1';
 const INSTALL_HINT_KEY = 'overpour.install-hint.v1';
 const COPIES_REMOVED_KEY = 'overpour.copies-removed.v1';
-// Older versions saved the brew in progress under this key. Brews are session-scoped now; it is only ever removed.
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
 
 /**
@@ -23,7 +19,6 @@ function describeError(error) {
 }
 
 /**
- * Reads a JSON value, or `undefined` when the key has never been written.
  * @param {string} key
  * @returns {LoadResult<unknown>}
  */
@@ -51,7 +46,6 @@ function writeJson(key, value) {
 }
 
 /**
- * Loads saved custom recipes, dropping entries that fail `isValid`. A missing key is an empty list.
  * @template T
  * @param {(value: unknown) => value is T} isValid
  * @returns {LoadResult<T[]>}
@@ -71,7 +65,7 @@ export function saveRecipes(recipes) {
 }
 
 /**
- * @param {string} fallbackId Returned when nothing valid has been saved.
+ * @param {string} fallbackId
  * @returns {LoadResult<string>}
  */
 export function loadPreferredId(fallbackId) {
@@ -88,7 +82,7 @@ export function savePreferredId(id) {
   return writeJson(PREFERRED_KEY, id);
 }
 
-/** @returns {LoadResult<boolean>} Whether sound cues are on; off when nothing has been saved. */
+/** @returns {LoadResult<boolean>} */
 export function loadSoundEnabled() {
   const result = readJson(SOUND_KEY);
   if (!result.ok) return result;
@@ -103,10 +97,7 @@ export function saveSoundEnabled(enabled) {
   return writeJson(SOUND_KEY, enabled);
 }
 
-/**
- * Whether finished brews are added to the anonymous counter (POUR-47); on unless the user switched it off.
- * @returns {{ ok: true, value: boolean } | { ok: false, message: string }}
- */
+/** @returns {{ ok: true, value: boolean } | { ok: false, message: string }} */
 export function loadCountBrews() {
   const result = readJson(COUNT_BREWS_KEY);
   if (!result.ok) return result;
@@ -118,7 +109,7 @@ export function saveCountBrews(enabled) {
   return writeJson(COUNT_BREWS_KEY, enabled);
 }
 
-/** @returns {LoadResult<unknown>} The saved library filters as stored (undefined when none), for the caller to validate. */
+/** @returns {LoadResult<unknown>} */
 export function loadLibraryFilters() {
   return readJson(FILTERS_KEY);
 }
@@ -131,7 +122,7 @@ export function saveLibraryFilters(filters) {
   return writeJson(FILTERS_KEY, filters);
 }
 
-/** One-time cleanup of the brew state that older versions persisted. @returns {SaveResult} */
+/** @returns {SaveResult} */
 export function removeLegacyBrew() {
   try {
     localStorage.removeItem(LEGACY_BREW_KEY);
@@ -141,7 +132,7 @@ export function removeLegacyBrew() {
   }
 }
 
-/** @returns {LoadResult<boolean>} Whether the Add to Home Screen hint has already been shown on this device (POUR-45). */
+/** @returns {LoadResult<boolean>} */
 export function loadInstallHintShown() {
   const result = readJson(INSTALL_HINT_KEY);
   if (!result.ok) return result;
@@ -153,7 +144,7 @@ export function saveInstallHintShown() {
   return writeJson(INSTALL_HINT_KEY, true);
 }
 
-/** @returns {LoadResult<boolean>} Whether the saved copies of built-in recipes have already been removed on this device (POUR-70). */
+/** @returns {LoadResult<boolean>} */
 export function loadCopiesRemoved() {
   const result = readJson(COPIES_REMOVED_KEY);
   if (!result.ok) return result;
@@ -166,7 +157,6 @@ export function saveCopiesRemoved() {
 }
 
 /**
- * Everything a backup file carries, as stored (unvalidated). POUR-45.
  * @typedef {object} StoredData
  * @property {unknown} recipes
  * @property {unknown} preferredId
@@ -177,7 +167,7 @@ export function saveCopiesRemoved() {
 /** @type {Record<keyof StoredData, string>} */
 const BACKUP_KEYS = { recipes: RECIPES_KEY, preferredId: PREFERRED_KEY, soundEnabled: SOUND_KEY, libraryFilters: FILTERS_KEY };
 
-/** Reads every value a backup carries, for the caller to validate. @returns {LoadResult<StoredData>} */
+/** @returns {LoadResult<StoredData>} */
 export function readStoredData() {
   /** @type {StoredData} */
   const data = { recipes: undefined, preferredId: undefined, soundEnabled: undefined, libraryFilters: undefined };
@@ -190,8 +180,6 @@ export function readStoredData() {
 }
 
 /**
- * Writes every value of a restored backup. When any write fails, the values written so far are put back,
- * so a failed import never leaves a mix of old and new data.
  * @param {StoredData} data
  * @returns {SaveResult}
  */

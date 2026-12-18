@@ -1,4 +1,3 @@
-// POUR-45: the Export and Import controls on the Library screen. The file format lives in src/backup.js.
 import { appState, setNotice } from '../app-state.js';
 import { backupFileName, createBackup, MAX_BACKUP_BYTES, parseBackup, restoreBackup } from '../backup.js';
 import { esc, requireElement } from './dom.js';
@@ -48,7 +47,7 @@ function exportBackup() {
   routes().library();
 }
 
-/** @param {File} file @returns {Promise<string>} The notice to show. */
+/** @param {File} file @returns {Promise<string>} */
 async function importFile(file) {
   if (file.size > MAX_BACKUP_BYTES) return 'This file cannot be imported: it is too large to be an Overpour backup.';
   const parsed = parseBackup(await file.text());

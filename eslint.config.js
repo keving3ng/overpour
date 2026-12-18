@@ -10,9 +10,59 @@ const TYPE_SUPPRESSION_MESSAGE = 'Fix the type (add a JSDoc type or narrow) inst
 const TYPE_SUPPRESSION_PATTERN = /@ts-(?:ignore|expect-error|nocheck)|\{\s*(?:any|\*)\s*\}/;
 const MAX_LINE_LENGTH = 160;
 
-// Bans type-check suppressions and JSDoc `any` (`@type {any}`, `@param {any}`, `{*}`), which would defeat `npm run typecheck`.
+const COMMENT_MESSAGE =
+  'Delete this comment. Make the code say it with names and constants; a JSDoc block may hold only type tags, with no prose.';
+const JSDOC_TYPE_TAG = /^@(?:param|property|returns|type|typedef|template|callback)\b/;
+const JSDOC_NAME_ONLY = /^(?:\[[\w$.]+(?:=[^\]\s]+)?\]|[\w$.]+)?$/;
+const JSDOC_NAME_TAGS = new Set(['@param', '@property', '@typedef', '@callback']);
+const JSDOC_TEMPLATE_NAMES = /^[\w$]+(?:\s*,\s*[\w$]+)*$/;
+
+/** @param {string} text @returns {string} */
+function withoutTypeExpressions(text) {
+  let depth = 0;
+  let kept = '';
+  for (const char of text) {
+    if (char === '{') depth += 1;
+    else if (char === '}') depth -= 1;
+    else if (depth === 0) kept += char;
+  }
+  return kept;
+}
+
+/** @param {string} tag @returns {boolean} */
+function isTypeOnlyTag(tag) {
+  if (!JSDOC_TYPE_TAG.test(tag)) return false;
+  const [name] = tag.split(/\s/, 1);
+  const rest = tag.slice(name.length).trim();
+  if (JSDOC_NAME_TAGS.has(name)) return JSDOC_NAME_ONLY.test(rest);
+  if (name === '@template') return JSDOC_TEMPLATE_NAMES.test(rest);
+  return rest === '';
+}
+
+/** @param {{ type: string, value: string }} comment @returns {boolean} */
+function isTypeOnlyJsdoc(comment) {
+  if (comment.type !== 'Block' || !comment.value.startsWith('*')) return false;
+  const text = withoutTypeExpressions(comment.value.slice(1).replace(/^\s*\*/gm, ' ')).trim();
+  if (!text.startsWith('@')) return false;
+  return text.split(/\s(?=@)/).every(tag => isTypeOnlyTag(tag.trim()));
+}
+
 const localPlugin = {
   rules: {
+    'no-comment': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        return {
+          Program() {
+            for (const comment of context.sourceCode.getAllComments()) {
+              if (comment.type !== 'Shebang' && !isTypeOnlyJsdoc(comment)) {
+                context.report({ loc: comment.loc, message: COMMENT_MESSAGE });
+              }
+            }
+          },
+        };
+      },
+    },
     'no-type-suppression': {
       meta: { type: 'problem', schema: [] },
       create(context) {
@@ -31,16 +81,12 @@ const localPlugin = {
 };
 const MAX_NESTING_DEPTH = 2;
 
-// Domain modules hold data, validation and the brew timer. They must not touch the DOM or import from src/views/.
-// Each file group lists its own `no-restricted-globals` because a later config block replaces an earlier one's list rather than merging with it.
 const DOMAIN_FILES = [
   'src/app-state.js', 'src/backup.js', 'src/brew-session.js', 'src/brew-timer.js', 'src/format.js', 'src/item-at.js',
   'src/recipe-filter.js', 'src/recipe-links.js', 'src/recipe-store.js', 'src/recipe-validation.js', 'src/settings-store.js', 'src/recipes.js', 'src/types.js',
 ];
 const DOM_GLOBALS = ['document', 'window', 'navigator', 'FormData'].map(name => ({ name, message: DOM_MESSAGE }));
 const TIMER_GLOBALS = ['setInterval', 'setTimeout'].map(name => ({ name, message: TIMER_MESSAGE }));
-// Remaining error-level violations are recorded in eslint-suppressions.json, a shrink-only baseline:
-// never add entries; fix the code, then run `npx eslint --prune-suppressions`.
 export default [
   { ignores: ['dist/', 'node_modules/'] },
   js.configs.recommended,
@@ -61,8 +107,12 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node } },
   },
   {
-    files: ['src/**/*.js', 'public/sw.js'],
+    files: ['**/*.js', '**/*.mjs'],
     plugins: { local: localPlugin },
+    rules: { 'local/no-comment': 'error' },
+  },
+  {
+    files: ['src/**/*.js', 'public/sw.js'],
     rules: {
       'local/no-type-suppression': 'error',
       eqeqeq: 'error',
@@ -79,7 +129,6 @@ export default [
       ],
       'no-restricted-properties': ['error', { object: 'localStorage', message: LOCAL_STORAGE_MESSAGE }],
       'no-restricted-globals': ['error', ...TIMER_GLOBALS],
-      // Fix: name this value as a constant at the top of the module. ESLint has no custom message for this rule.
       'no-magic-numbers': ['error', { ignore: [0, 1, -1], ignoreArrayIndexes: true, enforceConst: true }],
     },
   },
@@ -95,7 +144,6 @@ export default [
     },
   },
   {
-    // The only file allowed to create timers; it still may not touch the DOM.
     files: ['src/brew-timer.js'],
     rules: { 'no-restricted-globals': ['error', ...DOM_GLOBALS] },
   },

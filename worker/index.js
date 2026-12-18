@@ -1,5 +1,3 @@
-// The Worker behind /api/* (POUR-47); every other path is served from dist/ without reaching it (run_worker_first in wrangler.jsonc).
-// It reads no cookie and writes no log. The client IP is used only as the rate limiter's in-memory key and is never stored.
 import { POURS_PATH, TODAY_PATH, utcDay, validatePour } from '../src/pour-counter.js';
 import { POURS_TABLE_SQL, TODAY_SQL, UPSERT_POUR_SQL } from './schema.js';
 
@@ -12,7 +10,7 @@ function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 }
 
-/** @type {Promise<unknown> | null} Creates the table once per isolate. */
+/** @type {Promise<unknown> | null} */
 let schemaReady = null;
 /** @param {any} db */
 function ensureSchema(db) {

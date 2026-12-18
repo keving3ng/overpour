@@ -1,6 +1,5 @@
 /** @typedef {import('./types.js').Recipe} Recipe */
 
-/** Id of the recipe featured on the home screen until the user picks another default. */
 export const DEFAULT_RECIPE_ID = 'daily';
 
 /** @type {Recipe[]} */
@@ -290,6 +289,5 @@ export const builtInRecipes = [
   },
 ];
 
-/** Card colours for custom recipes, cycled in order. */
 export const RECIPE_COLORS = ['terracotta', 'gold', 'sage'];
 export const DEFAULT_RECIPE_COLOR = 'terracotta';

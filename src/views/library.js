@@ -32,14 +32,13 @@ function filterSelects() {
   return { portionSelect: requireElement('#portion-filter'), coffeeSelect: requireElement('#coffee-filter') };
 }
 
-/** Selects `amount` in a filter when it is one of the options; otherwise leaves "any". @param {HTMLSelectElement} select @param {number | null} amount */
+/** @param {HTMLSelectElement} select @param {number | null} amount */
 function restoreSelection(select, amount) {
   if (amount === null) return;
   const option = Array.from(select.options).find(candidate => Number(candidate.value) === amount);
   if (option) select.value = option.value;
 }
 
-/** Puts back the filters last chosen on this device and shows the matching recipes. */
 function restoreFilters() {
   const saved = savedLibraryFilters();
   const { portionSelect, coffeeSelect } = filterSelects();

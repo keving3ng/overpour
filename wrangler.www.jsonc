@@ -1,6 +1,3 @@
-// POUR-51: www.overpour.cafe answers with a 301 to https://overpour.cafe, keeping the path and query.
-// A separate Worker with no assets, so the main Worker's assets keep skipping the Worker (and keep their public/_headers).
-// Deployed after the main Worker by the `deploy` job in .github/workflows/ci.yml.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "overpour-www",
@@ -8,6 +5,5 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": false },
   "workers_dev": false,
-  // Cloudflare creates the www DNS record and certificate on deploy.
   "routes": [{ "pattern": "www.overpour.cafe", "custom_domain": true }]
 }

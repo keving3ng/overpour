@@ -1,13 +1,7 @@
-// POUR-45: keeps local recipes from vanishing. Asks the browser for persistent storage and offers a one-time Add to Home Screen hint.
-// WebKit deletes script-writable storage (localStorage included) after 7 days of Safari use without a visit, but exempts
-// Home Screen web apps (https://webkit.org/tracking-prevention/#7-day-cap-on-all-script-writeable-storage), and grants
-// persist() by heuristics such as being opened from the Home Screen (https://webkit.org/blog/14403/updates-to-storage-policy/).
 import { appState } from '../app-state.js';
 import { installHintShown, markInstallHintShown } from '../settings-store.js';
 
 /**
- * Asks once per session for storage the browser will not clear on its own, and records the answer in `appState.storagePersistence`.
- * Called only once the user has recipes of their own, because Firefox asks the user and an empty library is not worth a prompt.
  * @returns {Promise<void>}
  */
 export async function requestPersistentStorage() {
@@ -26,20 +20,19 @@ export async function requestPersistentStorage() {
   }
 }
 
-/** @returns {boolean} Whether the app runs from the Home Screen (or as an installed app), where the hint has nothing to add. */
+/** @returns {boolean} */
 function runsInstalled() {
   const iosStandalone = /** @type {{ standalone?: boolean }} */ (navigator).standalone === true;
   return iosStandalone || window.matchMedia('(display-mode: standalone)').matches;
 }
 
-/** After the first recipe of the user's own is saved: protect storage and, once ever, queue the Add to Home Screen hint. */
 export function protectFirstRecipe() {
   requestPersistentStorage();
   if (runsInstalled() || installHintShown()) return;
   if (markInstallHintShown()) appState.showInstallHint = true;
 }
 
-/** @returns {string} The hint, shown once; empty when it is not due. Showing it uses it up. */
+/** @returns {string} */
 export function installHintMarkup() {
   if (!appState.showInstallHint) return '';
   appState.showInstallHint = false;

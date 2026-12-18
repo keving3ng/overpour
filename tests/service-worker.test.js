@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-// The service worker is a plain script; it is loaded once with a fake ServiceWorkerGlobalScope (caches, fetch, self).
 const ORIGIN = 'https://overpour.cafe';
 /** @type {Map<string, Map<string, Response>>} */
 const stores = new Map();
@@ -43,7 +42,7 @@ await import('../public/sw.js');
 const fetchListener = listeners.fetch;
 assert.ok(fetchListener, 'sw.js registers a fetch listener');
 
-/** Dispatches a GET through the fetch listener; resolves to the body, or null when the worker leaves it to the browser. @param {string} pathname */
+/** @param {string} pathname */
 async function get(pathname) {
   /** @type {Promise<Response> | null} */
   let answer = null;

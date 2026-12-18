@@ -1,4 +1,3 @@
-# Keeps pinned GitHub Actions (full commit SHAs with a version comment) up to date via weekly PRs.
 version: 2
 updates:
   - package-ecosystem: github-actions

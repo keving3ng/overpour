@@ -28,6 +28,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 - Screens live in `src/views/` and reach each other only through `views/routes.js`. Lint fails if a domain module imports from `src/views/` or uses `document`, `window` or a timer.
 - All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
 - Name numbers (durations, limits) as constants; lint rejects magic numbers and lines over 160 characters.
+- Write no comments; say it in names and constants. Lint (`local/no-comment`) fails any comment except a JSDoc block holding only type tags (`@param {T} name`, `@returns {T}`, `@typedef`, `@property`, `@template`, `@type`, `@callback`) with no prose.
 
 ## Releases (Cloudflare CI)
 

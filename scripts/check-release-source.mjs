@@ -19,7 +19,6 @@ function isAncestorOfOriginMain(cwd) {
   }
 }
 
-/** Returns a list of problems that make this checkout unsafe to release; empty means safe. */
 export function findReleaseSourceProblems(cwd) {
   const problems = [];
   git(cwd, ['fetch', '--quiet', 'origin', 'main']);

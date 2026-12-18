@@ -1,5 +1,3 @@
-// Shareable links to built-in recipes (POUR-46): /r/<id> opens that recipe's detail screen, on a cold load and offline.
-// The build also writes one static page per built-in recipe at /r/<id> carrying its own Open Graph tags, so pasted links preview with the recipe name.
 import { builtInRecipes } from './recipes.js';
 
 /** @typedef {import('./types.js').Recipe} Recipe */
@@ -14,14 +12,12 @@ function escapeHtml(text) {
   return text.replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char);
 }
 
-/** The path that opens a recipe. @param {string} id @returns {string} */
+/** @param {string} id @returns {string} */
 export function recipePath(id) {
   return `${RECIPE_PATH_PREFIX}${encodeURIComponent(id)}`;
 }
 
 /**
- * The recipe id a path links to, or null when the path is not a recipe link.
- * Tolerates a trailing slash and a `.html` suffix, so `/r/daily/` and `/r/daily.html` open the same recipe as `/r/daily`.
  * @param {string} pathname
  * @returns {string | null}
  */
@@ -36,7 +32,7 @@ export function recipeIdFromPath(pathname) {
   }
 }
 
-/** Built-in recipes, the only ones a link can open in someone else's browser. @param {string} id @returns {boolean} */
+/** @param {string} id @returns {boolean} */
 export function isShareable(id) {
   return builtInRecipes.some(recipe => recipe.id === id);
 }
@@ -46,14 +42,13 @@ export function shareTitle(recipe) {
   return `${recipe.name} · Overpour`;
 }
 
-/** One line for link previews: the amounts, time and brewer. @param {Recipe} recipe @returns {string} */
+/** @param {Recipe} recipe @returns {string} */
 export function shareDescription(recipe) {
   return `${recipe.brewer} · ${recipe.coffee}g coffee · ${recipe.water}g water · ${recipe.time}. Brew it step by step with a pour timer.`;
 }
 
 /**
- * The app shell rewritten as a recipe's own page: its title, description and Open Graph tags replace the generic ones.
- * @param {string} shellHtml The built index.html.
+ * @param {string} shellHtml
  * @param {Recipe} recipe
  * @returns {string}
  */

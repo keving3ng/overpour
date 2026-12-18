@@ -34,7 +34,6 @@ test('library filter options are the sorted distinct positive amounts, and filte
   assert.deepEqual(sortedPositiveUnique(builtInRecipes.map(recipe => recipe.coffee)), [15, 20, 30, 45, 60]);
   assert.deepEqual(sortedPositiveUnique([300, '300', 0, -5, NaN, '250']), [250, 300]);
 
-  // [water, coffee, expected recipe count], with null meaning any. POUR-2 added the portion filter, POUR-11 the coffee weight filter.
   const cases = [
     [null, null, 11],
     [250, null, 3],

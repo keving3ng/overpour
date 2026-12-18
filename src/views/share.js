@@ -1,4 +1,3 @@
-// The Share action on a built-in recipe (POUR-46): the system share sheet where there is one, otherwise the link is copied.
 import { recipePath, shareDescription, shareTitle } from '../recipe-links.js';
 import { builtInRecipes } from '../recipes.js';
 import { requireElement } from './dom.js';
@@ -11,7 +10,6 @@ function showShareStatus(message) {
 }
 
 /**
- * Opens the system share sheet. Closing the sheet counts as done; any other failure returns false so the caller copies the link instead.
  * @param {ShareData} data
  * @returns {Promise<boolean>}
  */
@@ -26,7 +24,7 @@ async function openShareSheet(data) {
   }
 }
 
-/** Shares the link to a built-in recipe. @param {string} id */
+/** @param {string} id */
 export async function shareRecipe(id) {
   const recipe = builtInRecipes.find(item => item.id === id);
   if (!recipe) return;

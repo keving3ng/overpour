@@ -4,8 +4,6 @@ import { defineConfig } from 'vite';
 import { recipePageHtml } from './src/recipe-links.js';
 import { builtInRecipes } from './src/recipes.js';
 
-// POUR-46: writes dist/r/<id>.html for each built-in recipe, the app shell with that recipe's title and Open Graph tags,
-// so a shared /r/<id> link previews with the recipe name. The app itself reads the path and opens the recipe.
 const recipePages = {
   name: 'overpour-recipe-pages',
   apply: 'build',

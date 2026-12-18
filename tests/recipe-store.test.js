@@ -11,7 +11,6 @@ const CUSTOM_RECIPE = {
   id: 'custom-1', name: 'Mine', brewer: 'V60', coffee: 15, water: 250, time: '2:30', steps: [{ title: 'Pour', at: 0, note: 'Pour', target: 250 }],
 };
 
-/** Installs a stand-in for the browser's localStorage whose every call throws once `broken` is set. */
 function installStorage(initial) {
   const values = new Map(Object.entries(initial));
   const failIfBroken = () => {
@@ -51,6 +50,14 @@ test('saved recipes load, invalid ones are dropped, and the old saved-brew key i
   assert.equal(storage.values.has(LEGACY_BREW_KEY), false);
 });
 
+test('POUR-71 a failed removal of the old saved-brew key on load is logged, not ignored', t => {
+  const storage = installStorage({ [LEGACY_BREW_KEY]: '{}' });
+  storage.removeItem = () => { throw new Error('remove refused'); };
+  const warn = t.mock.method(console, 'warn', () => {});
+  loadSavedRecipes();
+  assert.ok(warn.mock.calls.some(call => /remove refused/.test(String(call.arguments[0]))));
+});
+
 test('POUR-17 unreadable storage on load tells the user and the built-in recipes still work', () => {
   const storage = installStorage({});
   storage.broken = true;
@@ -81,7 +88,6 @@ test('POUR-17 the default recipe falls back to the built-in one and tells the us
   storage.broken = true;
   assert.equal(preferredRecipeId(), DEFAULT_RECIPE_ID);
   assert.equal(appState.notice, 'Could not read your default recipe on this device.');
-  // An existing notice is not overwritten.
   appState.notice = 'Recipe saved on this device.';
   preferredRecipeId();
   assert.equal(appState.notice, 'Recipe saved on this device.');

@@ -1,4 +1,3 @@
-// Property-based tests (fast-check). The seed is fixed so every run, locally and in CI, sees the same cases; a failure prints the seed and counterexample.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fc from 'fast-check';
@@ -16,7 +15,6 @@ const CLOCK_START_MS = 1_000_000;
 const MS_PER_SECOND = 1000;
 const OPTIONS = { seed: SEED, numRuns: RUNS };
 
-/** A valid recipe: steps start at 0 and strictly increase, and the total time is at or after the last step. */
 const recipeArbitrary = fc.record({
   gaps: fc.array(fc.integer({ min: 1, max: 90 }), { minLength: 0, maxLength: 7 }),
   tail: fc.integer({ min: 0, max: 120 }),
@@ -54,7 +52,6 @@ test('the step index never decreases as elapsed time grows and always names a re
   }), OPTIONS);
 });
 
-/** One thing the user or the clock can do to a brew, with how far the clock moves first. */
 const commandArbitrary = fc.record({
   action: fc.constantFrom('toggle', 'tick', 'leave', 'sync', 'rebase', 'countdown', 'decrement'),
   jumpMs: fc.integer({ min: 0, max: MAX_CLOCK_JUMP_MS }),

@@ -49,7 +49,6 @@ function soundToggleMarkup(on) {
   ].join('');
 }
 
-/** Flips the sound cues switch and saves it; the label always shows what is saved. */
 function toggleSound() {
   const button = requireElement('#sound-toggle');
   const turnOn = button.getAttribute('aria-checked') !== 'true';
@@ -60,7 +59,7 @@ function toggleSound() {
   if (on) playConfirmation();
 }
 
-/** POUR-46: built-in recipes have a link that works in anyone's browser. @returns {string} */
+/** @returns {string} */
 function shareMarkup() {
   return [
     `<button class="share-button" id="share" type="button"><span aria-hidden="true">↗</span> Share recipe</button>`,
@@ -79,7 +78,6 @@ function methodMarkup(recipe) {
 
 export function renderDetail() {
   const recipe = appState.currentRecipe;
-  // Built-in recipes have no edit action (POUR-69); the spacer keeps the header label centred.
   const editButton = recipe.builtIn
     ? '<span class="header-spacer" aria-hidden="true"></span>'
     : '<button class="text-button edit-recipe" id="edit">Edit recipe</button>';
@@ -115,7 +113,7 @@ export function renderDetail() {
   };
 }
 
-/** Makes a recipe current and shows it; shows the library when the recipe no longer exists. @param {string} id */
+/** @param {string} id */
 export function selectRecipe(id) {
   setNotice('');
   const selected = appState.recipes.find(item => item.id === id);

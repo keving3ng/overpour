@@ -1,5 +1,4 @@
 /**
- * Returns the item at `index`, or throws when there is none. Replaces `items[index]` where the index must be valid.
  * @template T
  * @param {T[]} items
  * @param {number} index

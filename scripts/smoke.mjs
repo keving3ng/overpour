@@ -1,7 +1,3 @@
-// Post-release smoke check: confirms a deployed overpour is the build you meant to ship.
-// Usage: npm run smoke -- <live url> [--sha <commit>] (CI runs it against the workers.dev URL after each deploy)
-// It only reads (GET requests and a read-only browser run); it never writes to the server.
-// The local dist/ must be a build of the released commit, which `npm run smoke` makes by building first.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -64,10 +60,7 @@ async function checkBundle(baseUrl, distDir) {
   return { name: 'bundle', ok: same, detail: `${assetPath} live sha256 ${sha256(live).slice(0, SHORT_SHA_LENGTH)}, ${same ? 'matches' : 'differs from'} the local build` };
 }
 
-/**
- * POUR-47: the brewed-today API answers with counts and rejects an unknown method and recipe id. It writes nothing:
- * both posts are invalid, so no count changes. @param {string} baseUrl @returns {Promise<CheckResult>}
- */
+/** @param {string} baseUrl @returns {Promise<CheckResult>} */
 async function checkPourApi(baseUrl) {
   const today = await get(baseUrl, '/api/pours/today');
   const body = today.ok ? await today.json().catch(() => null) : null;
@@ -81,7 +74,7 @@ async function checkPourApi(baseUrl) {
   return { name: 'pour counter', ok: countsOk && rejects, detail };
 }
 
-/** Runs the read-only driver flows against the URL in a child process. @param {string} baseUrl @returns {Promise<CheckResult>} */
+/** @param {string} baseUrl @returns {Promise<CheckResult>} */
 async function runDriverFlows(baseUrl) {
   const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts/drive.mjs'), ...SMOKE_FLOWS], {
     cwd: ROOT,
@@ -93,15 +86,15 @@ async function runDriverFlows(baseUrl) {
 }
 
 /**
- * @param {{ url: string, expectedSha: string, distDir: string, skipApi?: boolean, runFlows?: (baseUrl: string) => Promise<CheckResult> }} options
+ * @param {{ url: string, expectedSha: string, distDir: string, runFlows?: (baseUrl: string) => Promise<CheckResult> }} options
  * @returns {Promise<{ ok: boolean, results: CheckResult[] }>}
  */
-export async function runSmoke({ url, expectedSha, distDir, skipApi = false, runFlows = runDriverFlows }) {
+export async function runSmoke({ url, expectedSha, distDir, runFlows = runDriverFlows }) {
   const results = [
     await checkVersion(url, expectedSha),
     ...(await Promise.all(SHELL_PATHS.map(urlPath => checkShellHeaders(url, urlPath)))),
     await checkBundle(url, distDir),
-    ...(skipApi ? [] : [await checkPourApi(url)]),
+    await checkPourApi(url),
     await runFlows(url),
   ];
   return { ok: results.every(result => result.ok), results };
@@ -113,20 +106,19 @@ export function formatEvidence(url, outcome) {
   return [`smoke ${url}`, ...lines, `RESULT: ${outcome.ok ? 'PASS' : 'FAIL'}`].join('\n');
 }
 
-/** @param {string[]} argv @returns {{ url: string, sha: string | undefined, skipApi: boolean }} */
+/** @param {string[]} argv @returns {{ url: string, sha: string | undefined }} */
 export function parseArgs(argv) {
   const shaFlag = argv.indexOf('--sha');
   const sha = shaFlag === -1 ? undefined : argv[shaFlag + 1];
   const url = argv.find((arg, index) => !arg.startsWith('--') && (shaFlag === -1 || index !== shaFlag + 1));
-  if (!url) throw new Error('Usage: npm run smoke -- <url> [--sha <commit>] [--skip-api]');
-  // --skip-api: the legacy Keg host serves static files only, so it has no /api/pours (POUR-47).
-  return { url, sha, skipApi: argv.includes('--skip-api') };
+  if (!url) throw new Error('Usage: npm run smoke -- <url> [--sha <commit>]');
+  return { url, sha };
 }
 
 async function main() {
-  const { url, sha, skipApi } = parseArgs(process.argv.slice(2));
+  const { url, sha } = parseArgs(process.argv.slice(2));
   const expectedSha = sha ?? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
-  const outcome = await runSmoke({ url, expectedSha, distDir: path.join(ROOT, 'dist'), skipApi });
+  const outcome = await runSmoke({ url, expectedSha, distDir: path.join(ROOT, 'dist') });
   console.log(formatEvidence(url, outcome));
   process.exitCode = outcome.ok ? 0 : 1;
 }

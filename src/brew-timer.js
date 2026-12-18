@@ -1,5 +1,3 @@
-// The brew timer: a state machine made of pure functions over a BrewState, plus the only timers (intervals) in the app.
-// Nothing here touches the DOM or storage, so it can be imported and tested in Node.
 import { itemAt } from './item-at.js';
 import { parseTime } from './recipe-validation.js';
 
@@ -20,7 +18,6 @@ export function createBrewState() {
 }
 
 /**
- * Seconds brewed at `nowMs`; while running this is derived from the clock and capped at the recipe's total time.
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @param {number} nowMs
@@ -31,7 +28,7 @@ export function elapsedAt(state, recipe, nowMs) {
   return Math.min(parseTime(recipe.time), state.runBase + (nowMs - state.runStartedAt) / MS_PER_SECOND);
 }
 
-/** The step a given elapsed time falls in. @param {Recipe} recipe @param {number} seconds @returns {number} */
+/** @param {Recipe} recipe @param {number} seconds @returns {number} */
 export function stepIndexAtElapsed(recipe, seconds) {
   let index = 0;
   while (index + 1 < recipe.steps.length && itemAt(recipe.steps, index + 1).at <= seconds) index++;
@@ -39,7 +36,6 @@ export function stepIndexAtElapsed(recipe, seconds) {
 }
 
 /**
- * The step to show: the next step is previewed during the last PHASE_PREVIEW_SECONDS before it starts.
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @returns {number}
@@ -52,12 +48,12 @@ export function visibleStepIndex(state, recipe) {
   return state.activeStep;
 }
 
-/** The countdown may only start from a fresh, stopped brew. @param {BrewState} state @returns {boolean} */
+/** @param {BrewState} state @returns {boolean} */
 export function canStartCountdown(state) {
   return !state.running && state.startCountdown === null && state.elapsed === 0;
 }
 
-/** The screen should stay on while the start countdown or the timer is running. @param {BrewState} state @returns {boolean} */
+/** @param {BrewState} state @returns {boolean} */
 export function shouldHoldWakeLock(state) {
   return state.running || state.startCountdown !== null;
 }
@@ -67,7 +63,7 @@ export function beginCountdown(state) {
   return { ...state, startCountdown: START_COUNTDOWN_SECONDS };
 }
 
-/** One tick of the 3-2-1 countdown that is not the last. @param {BrewState} state @returns {BrewState} */
+/** @param {BrewState} state @returns {BrewState} */
 export function decrementCountdown(state) {
   return state.startCountdown === null ? state : { ...state, startCountdown: state.startCountdown - 1 };
 }
@@ -78,8 +74,6 @@ export function cancelStartCountdown(state) {
 }
 
 /**
- * Pauses a running brew, or starts or resumes a stopped one. Always cancels the start countdown.
- * `stepChanged` is true when resuming moved the brew on to a later step.
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @param {number} nowMs
@@ -103,7 +97,6 @@ export function toggleRun(state, recipe, nowMs) {
 }
 
 /**
- * Advances a running brew to `nowMs`; finishes it when the recipe's total time is reached.
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @param {number} nowMs
@@ -125,7 +118,6 @@ export function tick(state, recipe, nowMs) {
 }
 
 /**
- * The cue to give after a tick: 'complete' when the brew just finished, 'step' when a new step just started, otherwise none.
  * @param {BrewState} before
  * @param {BrewState} after
  * @param {boolean} stepChanged
@@ -137,7 +129,6 @@ export function cueForTick(before, after, stepChanged) {
 }
 
 /**
- * How long to vibrate after a tick: a long buzz when the brew just finished, a short one when a new step just started, otherwise none.
  * @param {BrewState} before
  * @param {BrewState} after
  * @param {boolean} stepChanged
@@ -150,7 +141,6 @@ export function vibrationForTick(before, after, stepChanged) {
 }
 
 /**
- * Freezes the elapsed time and stops, as when the user leaves the brew screen.
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @param {number} nowMs
@@ -161,13 +151,12 @@ export function leaveBrew(state, recipe, nowMs) {
   return { ...state, startCountdown: null, elapsed, running: false };
 }
 
-/** Re-bases a running brew on `elapsed` so the clock restarts from this render. @param {BrewState} state @param {number} nowMs @returns {BrewState} */
+/** @param {BrewState} state @param {number} nowMs @returns {BrewState} */
 export function rebaseRun(state, nowMs) {
   return { ...state, runBase: state.elapsed, runStartedAt: nowMs };
 }
 
 /**
- * Brings `elapsed` up to date and re-bases, for when the page is hidden and timers may stop.
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @param {number} nowMs
@@ -179,7 +168,6 @@ export function syncElapsed(state, recipe, nowMs) {
 }
 
 /**
- * The two intervals a brew uses: the 3-2-1 countdown and the running tick. These are the only timers in the app.
  * @typedef {object} BrewIntervals
  * @property {(onStep: () => void) => void} startCountdown
  * @property {() => void} stopCountdown

@@ -16,7 +16,6 @@ export const FORM_ERROR_STEP_TIMES = 'Step times must increase and stay within t
 export const FORM_ERROR_WATER_TARGETS = 'Water targets must rise through the recipe and the last step must reach the full water amount.';
 
 /**
- * Parses m:ss into seconds; NaN when the text is not a valid time.
  * @param {unknown} value
  * @returns {number}
  */
@@ -30,7 +29,7 @@ export function fmt(seconds) {
   return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${padTwoDigits(seconds % SECONDS_PER_MINUTE)}`;
 }
 
-/** Water to coffee ratio such as 1:16.7. @param {{ coffee: number, water: number }} recipe @returns {string} */
+/** @param {{ coffee: number, water: number }} recipe @returns {string} */
 export function ratio(recipe) {
   return `1:${(Number(recipe.water) / Number(recipe.coffee)).toFixed(RATIO_DECIMALS).replace(/\.0$/, '')}`;
 }
@@ -69,17 +68,16 @@ export function isValidStoredRecipe(recipe) {
 }
 
 /**
- * What the recipe form contains once read from the page.
  * @typedef {object} RecipeFormInput
  * @property {string} name
  * @property {string} brewer
  * @property {number} coffee
  * @property {number} water
- * @property {string} time Total brew time as typed, m:ss.
+ * @property {string} time
  * @property {string} description
  * @property {string[]} prep
  * @property {string[]} stepTitles
- * @property {string[]} stepTimes Each step's start time as typed, m:ss.
+ * @property {string[]} stepTimes
  * @property {number[]} stepTargets
  * @property {string[]} stepNotes
  */
@@ -94,14 +92,10 @@ export function isValidStoredRecipe(recipe) {
  * @property {string[]} prep
  * @property {Step[]} steps
  */
-/**
- * Where a rejected form went wrong: the form field's name and, for step fields, which step (0-based).
- * @typedef {{ name: string, index: number }} FormFieldLocation
- */
+/** @typedef {{ name: string, index: number }} FormFieldLocation */
 /** @typedef {{ ok: true, value: ValidRecipeFields } | { ok: false, message: string, field?: FormFieldLocation }} RecipeFormResult */
 
 /**
- * The first recipe-level field that is missing or out of range, or null when they are all fine.
  * @param {RecipeFormInput} input
  * @returns {string | null}
  */
@@ -119,7 +113,6 @@ function firstInvalidRecipeField(input) {
 }
 
 /**
- * The first step field that is blank or out of range, or null when every step is complete.
  * @param {RecipeFormInput} input
  * @returns {FormFieldLocation | null}
  */
@@ -141,7 +134,6 @@ function firstIncompleteStepField(input) {
 }
 
 /**
- * Index of the first step that starts no later than the one before it, or after the total time; -1 when none.
  * @param {number[]} stepSeconds
  * @param {number} totalSeconds
  * @returns {number}
@@ -154,7 +146,6 @@ function firstMistimedStep(stepSeconds, totalSeconds) {
 }
 
 /**
- * Index of the first water target below the one before it, or of the last step when it stops short of the full water; -1 when fine.
  * @param {number[]} targets
  * @param {number} water
  * @returns {number}
@@ -166,7 +157,6 @@ function firstWrongWaterTarget(targets, water) {
 }
 
 /**
- * Validates the recipe form. Pure: returns the cleaned fields, or the message to show and the field to point at.
  * @param {RecipeFormInput} input
  * @returns {RecipeFormResult}
  */

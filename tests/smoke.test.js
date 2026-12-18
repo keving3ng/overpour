@@ -12,7 +12,6 @@ const ASSET_BODY = 'console.log("overpour");';
 const NO_STORE = 'no-store, no-cache, must-revalidate';
 const passingFlows = async () => ({ name: 'flows', ok: true, detail: 'stubbed' });
 
-/** Writes a fake dist/ whose bundle is ASSET_BODY. */
 function makeDist() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-dist-'));
   fs.mkdirSync(path.join(dir, 'assets'));
@@ -20,10 +19,7 @@ function makeDist() {
   return dir;
 }
 
-/**
- * Serves a fake release. `changes` doctors one aspect so each check can be shown to fail.
- * @param {{ sha?: string, shellEtag?: boolean, shellCache?: string, assetBody?: string, acceptsAnyPour?: boolean }} changes
- */
+/** @param {{ sha?: string, shellEtag?: boolean, shellCache?: string, assetBody?: string, acceptsAnyPour?: boolean }} changes */
 async function withServer(changes, run) {
   const { sha = SHA, shellEtag = false, shellCache = NO_STORE, assetBody = ASSET_BODY, acceptsAnyPour = false } = changes;
   const server = http.createServer((request, response) => {
@@ -101,9 +97,9 @@ test('POUR-47 a pour API that accepts unknown methods and recipe ids fails the p
   assert.deepEqual(failedNames(outcome), ['pour counter']);
 });
 
-test('arguments: the url alone, the url with --sha in either order, and --skip-api for the Keg host', () => {
-  assert.deepEqual(parseArgs(['https://x.test']), { url: 'https://x.test', sha: undefined, skipApi: false });
-  assert.deepEqual(parseArgs(['https://x.test', '--sha', 'abc']), { url: 'https://x.test', sha: 'abc', skipApi: false });
-  assert.deepEqual(parseArgs(['--sha', 'abc', 'https://x.test', '--skip-api']), { url: 'https://x.test', sha: 'abc', skipApi: true });
+test('arguments: the url alone, the url with --sha in either order', () => {
+  assert.deepEqual(parseArgs(['https://x.test']), { url: 'https://x.test', sha: undefined });
+  assert.deepEqual(parseArgs(['https://x.test', '--sha', 'abc']), { url: 'https://x.test', sha: 'abc' });
+  assert.deepEqual(parseArgs(['--sha', 'abc', 'https://x.test']), { url: 'https://x.test', sha: 'abc' });
   assert.throws(() => parseArgs([]), /Usage/);
 });

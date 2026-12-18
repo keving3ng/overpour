@@ -4,7 +4,7 @@ import { appState } from '../app-state.js';
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /**
- * @template {HTMLElement} [T=HTMLElement]
+ * @template {HTMLElement} T
  * @param {string} selector
  * @returns {T}
  */
@@ -30,7 +30,7 @@ export function queryAll(selector) {
   return /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll(selector)));
 }
 
-/** Escapes text for use in HTML. @param {unknown} value @returns {string} */
+/** @param {unknown} value @returns {string} */
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char);
 }

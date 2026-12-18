@@ -93,14 +93,14 @@ function editorFormMarkup(initial, editing) {
   ].join('');
 }
 
-/** @param {HTMLDetailsElement} opened Closes every other step, for browsers without exclusive `<details name>`. */
+/** @param {HTMLDetailsElement} opened */
 function closeOtherSteps(opened) {
   queryAll('.editor-step').forEach(step => {
     if (step !== opened && step instanceof HTMLDetailsElement) step.open = false;
   });
 }
 
-/** @param {HTMLElement} step Rewrites the step's one-line summary from its fields. */
+/** @param {HTMLElement} step */
 function refreshStepSummary(step) {
   const field = (/** @type {string} */ name) => /** @type {HTMLInputElement | null} */ (step.querySelector(`[name="${name}"]`))?.value.trim() ?? '';
   const seconds = parseTime(field('stepAt'));
@@ -164,7 +164,6 @@ function wireStepList(form) {
     const step = event.target instanceof Element ? event.target.closest('.editor-step') : null;
     if (step instanceof HTMLElement) refreshStepSummary(step);
   });
-  // `toggle` does not bubble, so listen in the capture phase.
   list.addEventListener('toggle', event => {
     if (event.target instanceof HTMLDetailsElement && event.target.open) closeOtherSteps(event.target);
   }, true);
@@ -174,7 +173,6 @@ function wireStepList(form) {
 }
 
 /**
- * Opens whatever holds the field the form error is about (a closed step or the Notes), marks it and moves focus to it.
  * @param {HTMLFormElement} form
  * @param {import('../recipe-validation.js').FormFieldLocation | undefined} location
  */
@@ -192,7 +190,6 @@ function showInvalidField(form, location) {
 }
 
 /**
- * Shows the recipe editor: your own recipe `id` opens for editing; anything else (none, a built-in or a deleted recipe) opens a new recipe.
  * @param {string | null} [id]
  */
 export function renderEditor(id = null) {

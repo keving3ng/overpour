@@ -1,4 +1,3 @@
-// Keeps the phone screen on while a brew is in progress, using the Screen Wake Lock API where the browser has it.
 import { appState } from '../app-state.js';
 import { shouldHoldWakeLock } from '../brew-timer.js';
 
@@ -24,11 +23,9 @@ async function acquireWakeLock() {
   } finally {
     requestPending = false;
   }
-  // The brew may have paused or ended while the request was in flight.
   if (sentinel && !shouldHoldWakeLock(appState.brew)) releaseWakeLock();
 }
 
-/** Holds the wake lock exactly while a brew is counting down or running, and drops it otherwise. Safe to call as often as you like. */
 export function syncWakeLock() {
   if (shouldHoldWakeLock(appState.brew)) {
     void acquireWakeLock();

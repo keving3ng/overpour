@@ -8,11 +8,9 @@ import { builtInRecipes } from '../src/recipes.js';
 
 const START = 1_000_000;
 const MS = 1000;
-// Tetsu Kasuya 4:6: steps at 0, 45, 90, 130, 160 and 210 s (the last is the drawdown), 210 s in all.
 const recipe = builtInRecipes[0];
 if (!recipe) throw new Error('The first built-in recipe is missing');
 
-/** A brew that started running at START. */
 function runningBrew() {
   return toggleRun(createBrewState(), recipe, START).state;
 }
@@ -65,7 +63,6 @@ test('elapsed time comes from the clock while running, capped at the recipe time
   assert.equal(elapsedAt(running, recipe, START + 12 * MS), 12);
   assert.equal(elapsedAt(running, recipe, START + 9999 * MS), 210);
   assert.equal(elapsedAt({ ...running, running: false, elapsed: 7 }, recipe, START + 99 * MS), 7);
-  // Re-basing (as the page does when hidden) keeps the same elapsed time but restarts the clock from now.
   const rebased = syncElapsed(running, recipe, START + 20 * MS);
   assert.deepEqual([rebased.elapsed, rebased.runBase, rebased.runStartedAt], [20, 20, START + 20 * MS]);
   assert.equal(elapsedAt(rebaseRun(rebased, START + 30 * MS), recipe, START + 35 * MS), 25);
@@ -78,7 +75,6 @@ test('POUR-3 leaving the brew during the 3-2-1 countdown cancels it, so no start
   assert.equal(left.running, false);
   assert.equal(left.elapsed, 0);
   assert.equal(cancelStartCountdown(counting).startCountdown, null);
-  // Leaving mid-brew freezes the elapsed time instead.
   assert.deepEqual([leaveBrew(runningBrew(), recipe, START + 20 * MS).elapsed, leaveBrew(runningBrew(), recipe, START).running], [20, false]);
 });
 

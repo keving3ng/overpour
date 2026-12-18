@@ -11,7 +11,6 @@ const MINE = { id: 'custom-1', name: 'Mine', brewer: 'V60', coffee: 15, water: 2
 const OTHER = { ...MINE, id: 'custom-2', name: 'Other', prep: ['Rinse the filter'], description: 'Bright' };
 const NOW = new Date('2026-12-13T10:00:00Z');
 
-/** Installs a stand-in for localStorage; setting `failingWrite` to n makes the nth write from then on throw (once). */
 function installStorage() {
   const values = new Map();
   const storage = {

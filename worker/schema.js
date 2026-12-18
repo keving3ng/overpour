@@ -1,5 +1,3 @@
-// The counter's only table (POUR-47). One row per UTC day, method and built-in recipe id (or "custom"), holding a count.
-// It has no column for a user, device, cookie, IP or time of day, so no request can be traced back to anyone.
 export const POURS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS pours (
   day       TEXT    NOT NULL,
   method    TEXT    NOT NULL,

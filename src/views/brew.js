@@ -24,7 +24,6 @@ const FULL_CIRCLE_DEGREES = 360;
 const STEP_SLIDE_PX = 8;
 
 /**
- * What the brew screen shows, worked out once per render from the brew state.
  * @typedef {object} BrewView
  * @property {number} displayIndex
  * @property {number} duration
@@ -213,7 +212,6 @@ function onCountdownStep() {
   toggleTimer();
 }
 
-/** Pauses the brew and stops its timers; the brew stays in memory, so Forward can show it again. */
 export function leaveBrewScreen() {
   appState.intervals.stopCountdown();
   appState.brew = leaveBrew(appState.brew, appState.currentRecipe, Date.now());
@@ -221,14 +219,12 @@ export function leaveBrewScreen() {
   syncWakeLock();
 }
 
-/** The exit button goes back in history when the brew has its own entry (POUR-57), so it and browser Back are the same move. */
 function exitBrew() {
   leaveBrewScreen();
   if (brewHasOwnEntry()) window.history.back();
   else routes().detail();
 }
 
-/** Shows the brew screen again with the brew as it was left. */
 export function resumeBrew() {
   renderBrew();
 }
@@ -270,7 +266,6 @@ function tickBrew() {
   if (stepChanged || !state.running) renderBrew(stepChanged);
 }
 
-/** Keeps the brew's clock honest when the page is hidden and the browser may pause timers. */
 export function handleVisibilityChange() {
   if (document.visibilityState === 'hidden' && appState.brew.running) {
     appState.brew = syncElapsed(appState.brew, appState.currentRecipe, Date.now());

@@ -1,5 +1,3 @@
-// The app side of the anonymous brewed-today counter (POUR-47). Requests carry no cookie and no id, and a failure is dropped:
-// the app works the same offline, with no retry queue. When the user has switched counting off, nothing is sent at all.
 import { POURS_PATH, TODAY_PATH, pourFor, todayLine } from '../pour-counter.js';
 import { brewCountingEnabled, saveBrewCounting } from '../settings-store.js';
 import { setNotice } from '../app-state.js';
@@ -7,7 +5,7 @@ import { requireElement } from './dom.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
-/** Adds one finished brew of this recipe's method to today's count. @param {Recipe} recipe */
+/** @param {Recipe} recipe */
 export function reportPour(recipe) {
   if (!brewCountingEnabled()) return;
   const request = { method: 'POST', credentials: /** @type {const} */ ('omit'), keepalive: true, headers: { 'content-type': 'application/json' } };
@@ -25,7 +23,7 @@ export function countBrewsMarkup() {
   ].join('');
 }
 
-/** Shows today's count for the recipe's method, when counting is on and the server answers. @param {Recipe} recipe */
+/** @param {Recipe} recipe */
 async function showToday(recipe) {
   const line = requireElement('#pours-today');
   line.hidden = true;
@@ -37,7 +35,6 @@ async function showToday(recipe) {
     line.textContent = text;
     line.hidden = false;
   } catch (error) {
-    // Offline or no API on this host: show nothing.
     console.warn(`Today's brew count unavailable: ${error}`);
   }
 }
