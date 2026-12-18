@@ -39,3 +39,26 @@ Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the le
 ## Post-release smoke check
 
 To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live.
+
+## Code Review Rules
+
+Lint, typecheck, `npm test` and `npm run e2e` already run in CI; don't repeat their findings. Review what they cannot see.
+
+Blockers (request changes):
+
+- A CI step fails, or the change adds an `eslint-disable`, an entry in `eslint-suppressions.json`, or a `@ts-` suppression.
+- A domain module gains DOM, timer or `localStorage` use, or a screen reaches another screen without `views/routes.js`.
+- New mutable state outside `appState`, or a caught error that is swallowed instead of returned, logged or shown with `setNotice()`.
+- A change to stored data (storage keys, recipe shape, the backup file) that breaks existing saved recipes or older backups without a version bump and a migration, or a change to `public/sw.js` that would cache `/version.json`, `/api/` or stale HTML.
+- A bug fix without a regression test that names the bug and fails without the fix.
+- A new or renamed control missing from `docs/feature-map.md` or not exercised in `scripts/drive.mjs`.
+- A visible change without driver screenshots at 390x844 and 1280x800.
+- Secrets or credentials in code, config, tests or logs.
+
+Tests expected:
+
+- New domain behaviour gets `node:test` cases in `tests/` that import the module directly, table-driven where there are several inputs. No mocks, no fake DOM, no `node:vm`, no tests of trivial code.
+- New screen behaviour gets a driver flow, not a unit test.
+- Flag duplicate or redundant tests as a non-blocking finding.
+
+Not blockers (comment only): naming, wording of user-facing text, and refactors the ticket did not ask for.
