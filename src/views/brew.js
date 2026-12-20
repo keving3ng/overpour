@@ -105,7 +105,7 @@ function stepCardMarkup(brew, recipe, view) {
     return `<i class="${state}" aria-hidden="true"></i>`;
   }).join('');
   return [
-    `<section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}" aria-live="polite">`,
+    `<section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}">`,
     `<div class="step-count">${isUpcoming ? 'UP NEXT' : 'CURRENT PHASE'} `,
     `<span>· ${padTwoDigits(displayIndex + 1)} / ${padTwoDigits(recipe.steps.length)}</span></div>`,
     `<h1>${esc(step.title)}</h1>`,
@@ -123,7 +123,7 @@ function controlsMarkup(brew, view) {
   const { running } = brew;
   const pauseState = `${running ? 'is-running' : ''} ${view.isPaused ? 'is-paused' : ''}`;
   return [
-    `<div class="brew-controls"><span class="timer-status" role="status" aria-live="polite">${statusText(brew, view)}</span>`,
+    `<div class="brew-controls"><span class="timer-status">${statusText(brew, view)}</span>`,
     `<button class="pause-button ${pauseState}" id="pause" type="button" aria-label="${running ? 'Pause timer' : 'Resume timer'}"`,
     ` ${!running && !view.isPaused ? 'disabled' : ''}>`,
     `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button></div>`,
@@ -149,17 +149,51 @@ function playBrewAnimations(animateStep, isCountingDown) {
   if (isCountingDown) popIn(document.querySelector('#elapsed'), COUNTDOWN_NUMBER_MS);
 }
 
+/** @param {Recipe} recipe @param {BrewView} view @returns {string} */
+function stepAnnouncement(recipe, view) {
+  const step = itemAt(recipe.steps, view.displayIndex);
+  const position = `Step ${view.displayIndex + 1} of ${recipe.steps.length}: ${step.title}. ${step.note}`;
+  return view.isUpcoming ? `Up next. ${position}` : position;
+}
+
+/** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @param {boolean} entering */
+function announceBrew(brew, recipe, view, entering) {
+  const announcer = requireElement('#brew-announcer');
+  if (entering) {
+    delete announcer.dataset.step;
+    delete announcer.dataset.status;
+  }
+  const step = String(view.displayIndex);
+  const status = statusText(brew, view);
+  const changes = [
+    announcer.dataset.status === status ? '' : status,
+    announcer.dataset.step === step ? '' : stepAnnouncement(recipe, view),
+  ].filter(Boolean);
+  announcer.dataset.step = step;
+  announcer.dataset.status = status;
+  if (changes.length > 0) announcer.textContent = changes.join(' ');
+}
+
+/** @param {string} focusedId */
+function restoreFocus(focusedId) {
+  if (focusedId) document.getElementById(focusedId)?.focus();
+}
+
 /** @param {boolean} [animateStep] */
 function renderBrew(animateStep = false) {
   appState.intervals.stopTicking();
   const { brew, currentRecipe } = appState;
   const view = describeBrew(brew, currentRecipe);
+  const entering = appState.page !== 'brew';
+  const focusedId = entering ? '' : document.activeElement?.id ?? '';
   shell([
     brewHeaderMarkup(currentRecipe),
     timerRingMarkup(brew, currentRecipe, view),
     stepCardMarkup(brew, currentRecipe, view),
     controlsMarkup(brew, view),
   ].join(''), 'brew');
+  restoreFocus(focusedId);
+  announceBrew(brew, currentRecipe, view, entering);
   playBrewAnimations(animateStep, view.isCountingDown);
   requireElement('#exit-brew').onclick = exitBrew;
   requireElement('#reset').onclick = resetBrew;

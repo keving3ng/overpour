@@ -15,6 +15,7 @@ const VIEWPORTS = [
 const COUNTDOWN_SETTLE_MS = 2200;
 const HALF_COUNTDOWN_MS = 1500;
 const RUNNING_SAMPLE_MS = 5000;
+const STEP_TWO_MS = 45_000;
 const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
 const BREW_SECONDS = 210;
@@ -71,7 +72,45 @@ async function assertBrewControlsAreTheTimerControls(page) {
   assert.equal(await page.locator('#prev').count(), 0, 'the old Back button (#prev) must not exist');
   assert.equal(await page.getByRole('button', { name: /^(Back|Skip|Previous|Next)/ }).count(), 0, 'no Back or Skip control on the brew screen');
   assert.equal(await page.getByRole('button', { name: 'Resume timer' }).isDisabled(), true, 'the pause control is disabled before the brew starts');
-  assert.equal(await page.getByText('Tap Start to begin').count(), 1);
+  assert.equal(await screenText(page, 'Tap Start to begin').count(), 1);
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} text */
+function screenText(page, text) {
+  return page.locator('#app').getByText(text);
+}
+
+/** @param {import('@playwright/test').Page} page @returns {Promise<string>} */
+function focusedId(page) {
+  return page.evaluate(() => globalThis.document.activeElement?.id ?? '');
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertKeyboardPauseKeepsFocus(page) {
+  await page.locator('#pause').focus();
+  await page.keyboard.press('Enter');
+  await screenText(page, 'Timer running').waitFor();
+  assert.equal(await focusedId(page), 'pause', 'focus stays on the control after Resume with the keyboard (POUR-58)');
+  await page.keyboard.press('Enter');
+  await screenText(page, 'Timer paused').waitFor();
+  assert.equal(await focusedId(page), 'pause', 'focus stays on the control after Pause with the keyboard (POUR-58)');
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertStepChangeAnnouncedOnce(page) {
+  const liveRegions = page.locator('[aria-live], [role="status"]');
+  assert.equal(await liveRegions.count(), 1, 'the brew screen has a single live region (POUR-58)');
+  await liveRegions.evaluate(region => region.setAttribute('data-original', 'yes'));
+  await page.keyboard.press('Enter');
+  await screenText(page, 'Timer running').waitFor();
+  await page.clock.runFor(STEP_TWO_MS);
+  await page.locator('.step-card[data-step="1"]').waitFor();
+  assert.equal(await liveRegions.count(), 1, 'step changes add no live region (POUR-58)');
+  assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'the live region is not recreated by renders (POUR-58)');
+  assert.match((await liveRegions.textContent()) ?? '', /Step 2 of 6: Pour 2/, 'the new step is announced (POUR-58)');
+  await page.clock.runFor(RUNNING_SAMPLE_MS);
+  assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'timer ticks keep the same live region (POUR-58)');
+  assert.equal(await focusedId(page), 'pause', 'step changes keep focus on the control (POUR-58)');
 }
 
 /** @typedef {(label: string) => Promise<void>} Snap */
@@ -324,7 +363,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
-    await page.getByText('Brew complete').waitFor();
+    await screenText(page, 'Brew complete').waitFor();
     assert.equal(await beeps(), 6, 'a beep per new step and a double beep at the end');
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('switch', { name: /Sound cues/ }).click();
@@ -347,7 +386,7 @@ const FLOWS = {
       await page.getByRole('button', { name: 'Start brew timer' }).click();
       await page.clock.runFor(COUNTDOWN_SETTLE_MS);
       await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
-      await page.getByText('Brew complete').waitFor();
+      await screenText(page, 'Brew complete').waitFor();
     };
     await openApp(page);
     await openRecipeFromLibrary(page, DEFAULT_RECIPE);
@@ -398,19 +437,21 @@ const FLOWS = {
     await page.getByText('GET READY').waitFor();
     await snap('countdown');
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
-    await page.getByText('Timer running').waitFor();
+    await screenText(page, 'Timer running').waitFor();
     await page.clock.runFor(RUNNING_SAMPLE_MS);
     assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[4-6]$/);
     await snap('running');
     assert.equal(await heldWakeLocks(), 1, 'the screen is held awake while the timer runs (POUR-35)');
     await page.getByRole('button', { name: 'Pause timer' }).click();
-    await page.getByText('Timer paused').waitFor();
+    await screenText(page, 'Timer paused').waitFor();
     assert.equal(await heldWakeLocks(), 0, 'the screen wake lock is released on pause (POUR-35)');
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
     await snap('paused');
+    await assertKeyboardPauseKeepsFocus(page);
+    await assertStepChangeAnnouncedOnce(page);
     await page.getByRole('button', { name: 'Restart brew' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
-    await page.getByText('Tap Start to begin').waitFor();
+    await screenText(page, 'Tap Start to begin').waitFor();
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
   },
@@ -428,10 +469,10 @@ const FLOWS = {
     await page.getByText('GET READY').waitFor();
     await page.clock.runFor(HALF_COUNTDOWN_MS);
     await snap('countdown-still-running');
-    assert.equal(await page.getByText('Timer running').count(), 0, 'an abandoned countdown is still ticking');
+    assert.equal(await screenText(page, 'Timer running').count(), 0, 'an abandoned countdown is still ticking');
     await page.getByText('GET READY').waitFor();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
-    await page.getByText('Timer running').waitFor();
+    await screenText(page, 'Timer running').waitFor();
   },
 
   async 'back-navigation'(page, snap) {
@@ -444,7 +485,7 @@ const FLOWS = {
     await page.getByRole('button', { name: /Brew this recipe/ }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS + RUNNING_SAMPLE_MS);
-    await page.getByText('Timer running').waitFor();
+    await screenText(page, 'Timer running').waitFor();
     assert.equal(await historyLength(), homeEntries + 2, 'home, recipe and brew are three history entries');
     await page.goBack();
     await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
@@ -452,9 +493,9 @@ const FLOWS = {
     assert.equal(new URL(page.url()).pathname, `/r/${DEFAULT_RECIPE_ID}`, 'Back from the brew stays on the site, on the recipe');
     await snap('back-from-brew');
     await page.goForward();
-    await page.getByText('Timer paused').waitFor();
+    await screenText(page, 'Timer paused').waitFor();
     await page.clock.runFor(RUNNING_SAMPLE_MS);
-    await page.getByText('Timer paused').waitFor();
+    await screenText(page, 'Timer paused').waitFor();
     await page.goBack();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
     await page.reload();
@@ -499,7 +540,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
-    await page.getByText('Brew complete').waitFor();
+    await screenText(page, 'Brew complete').waitFor();
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
     await snap('complete');
