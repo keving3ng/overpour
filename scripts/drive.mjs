@@ -124,6 +124,8 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Home' }).waitFor();
     await page.getByRole('button', { name: 'Library' }).waitFor();
     assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 1);
+    await screenText(page, 'Not yet available offline').waitFor();
+    assert.equal(await screenText(page, 'Offline ready').count(), 0, 'no offline claim when service worker registration fails (POUR-64)');
   },
 
   async 'library-filter'(page, snap) {
@@ -561,6 +563,8 @@ const FLOWS = {
   async 'offline-shell'(page, snap) {
     await openApp(page);
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await screenText(page, 'Offline ready').waitFor();
+    await snap('home-ready');
     await page.reload();
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     await page.evaluate(async () => { await Promise.allSettled([fetch('/version.json'), fetch('/api/pours/today')]); });

@@ -3,6 +3,7 @@ import { itemAt } from '../item-at.js';
 import { preferredRecipeId } from '../recipe-store.js';
 import { esc, noticeMarkup, queryAll, requireElement } from './dom.js';
 import { nav, wireNav } from './nav.js';
+import { offlineLabelContent } from './offline-status.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
@@ -18,7 +19,7 @@ export function renderHome() {
     : '';
   shell([
     `<header class="home-header"><div class="wordmark"><span class="drop" aria-hidden="true">●</span> overpour</div>`,
-    `<span class="offline-label"><i></i> Offline ready</span></header>`,
+    `<span class="offline-label">${offlineLabelContent()}</span></header>`,
     `<section class="hero"><h1>Choose a<br><em>recipe.</em></h1></section>`,
     `<button class="featured card" data-open="${esc(featured.id)}" aria-label="Open ${esc(featured.name)} recipe">`,
     `<span class="featured-copy"><span class="eyebrow">FEATURED</span><strong class="featured-title">${esc(featured.name)}</strong>`,

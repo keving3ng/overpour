@@ -5,6 +5,7 @@ import { builtInRecipes } from './recipes.js';
 /** @typedef {import('./types.js').BrewState} BrewState */
 /** @typedef {import('./types.js').Recipe} Recipe */
 /** @typedef {import('./brew-timer.js').BrewIntervals} BrewIntervals */
+/** @typedef {import('./offline-status.js').OfflineStatus} OfflineStatus */
 
 /**
  * @typedef {object} AppState
@@ -20,6 +21,7 @@ import { builtInRecipes } from './recipes.js';
  * @property {StoragePersistence} storagePersistence
  * @property {boolean} showInstallHint
  * @property {boolean} restoringHistory
+ * @property {OfflineStatus} offlineStatus
  */
 /** @typedef {'not-requested' | 'persistent' | 'best-effort' | 'unsupported'} StoragePersistence */
 
@@ -37,6 +39,7 @@ export const appState = {
   storagePersistence: 'not-requested',
   showInstallHint: false,
   restoringHistory: false,
+  offlineStatus: 'checking',
 };
 
 /** @param {string} message */
