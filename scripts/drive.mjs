@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
+import { PREVIEW_IMAGE_URL, SITE_ORIGIN } from '../src/recipe-links.js';
 
 const PREVIEW_PORT = 4173;
 const ARTIFACT_DIR = 'artifacts';
@@ -192,6 +193,8 @@ const FLOWS = {
     const base = process.env.BASE_URL ?? `http://127.0.0.1:${PREVIEW_PORT}/`;
     const preview = await (await page.request.get(new URL(`/r/${HOFFMANN_ID}`, base).href)).text();
     assert.match(preview, new RegExp(`<meta property="og:title" content="${HOFFMANN_RECIPE}`), 'the recipe page previews with the recipe name');
+    assert.ok(preview.includes(`<meta property="og:url" content="${SITE_ORIGIN}/r/${HOFFMANN_ID}" />`), 'the recipe page has an absolute og:url');
+    assert.ok(preview.includes(`<meta property="og:image" content="${PREVIEW_IMAGE_URL}" />`), 'the recipe page has an absolute og:image');
     await page.goto(new URL(`/r/${HOFFMANN_ID}`, base).href);
     await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
     await snap('opened');

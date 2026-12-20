@@ -3,6 +3,10 @@ import { builtInRecipes } from './recipes.js';
 /** @typedef {import('./types.js').Recipe} Recipe */
 
 export const RECIPE_PATH_PREFIX = '/r/';
+export const SITE_ORIGIN = 'https://overpour.cafe';
+export const PREVIEW_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`;
+const PREVIEW_IMAGE_WIDTH = 1200;
+const PREVIEW_IMAGE_HEIGHT = 630;
 
 /** @type {Record<string, string>} */
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -61,8 +65,12 @@ export function recipePageHtml(shellHtml, recipe) {
     `<meta property="og:site_name" content="Overpour" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
-    `<meta property="og:image" content="/icon.png" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:url" content="${SITE_ORIGIN}${escapeHtml(recipePath(recipe.id))}" />`,
+    `<meta property="og:image" content="${PREVIEW_IMAGE_URL}" />`,
+    `<meta property="og:image:width" content="${PREVIEW_IMAGE_WIDTH}" />`,
+    `<meta property="og:image:height" content="${PREVIEW_IMAGE_HEIGHT}" />`,
+    `<meta property="og:image:alt" content="Overpour" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
     `<title>${title}</title>`,
   ].join('\n    ');
   const page = shellHtml

@@ -7,6 +7,8 @@ const PNG_SIGNATURE_BYTES = 8;
 const PNG_WIDTH_OFFSET = 16;
 const PNG_HEIGHT_OFFSET = 20;
 const APPLE_TOUCH_SIZE = '180x180';
+const PREVIEW_MIN_WIDTH = 1200;
+const PREVIEW_MIN_HEIGHT = 630;
 const publicFile = (/** @type {string} */ src) => new URL(`../public${src}`, import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(publicFile('/manifest.webmanifest'), 'utf8'));
 const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -37,4 +39,10 @@ test('POUR-59: home screen icons include 192 and 512 PNGs, a maskable PNG and a 
   assert.ok(has('512x512', 'maskable'), '512 px maskable PNG');
   assert.equal(appleTouchHref?.[1], APPLE_TOUCH_SIZE);
   assert.match(appleTouchHref?.[2] ?? '', /\.png$/);
+});
+
+test('POUR-60: the link preview image named by og:image is a PNG of at least 1200x630', () => {
+  const previewUrl = indexHtml.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? '';
+  const [width, height] = pngSize(new URL(previewUrl).pathname).split('x').map(Number);
+  assert.ok(width >= PREVIEW_MIN_WIDTH && height >= PREVIEW_MIN_HEIGHT, `${previewUrl} is ${width}x${height}`);
 });
