@@ -1,4 +1,5 @@
 const RECIPES_KEY = 'overpour.recipes.v1';
+const SET_ASIDE_KEY = 'overpour.recipes-set-aside.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const SOUND_KEY = 'overpour.sound.v1';
 const COUNT_BREWS_KEY = 'overpour.count-brews.v1';
@@ -53,7 +54,41 @@ function writeJson(key, value) {
 export function loadRecipes(isValid) {
   const result = readJson(RECIPES_KEY);
   if (!result.ok) return result;
-  return { ok: true, value: Array.isArray(result.value) ? result.value.filter(isValid) : [] };
+  if (result.value === undefined) return { ok: true, value: [] };
+  const entries = Array.isArray(result.value) ? result.value : [result.value];
+  const valid = entries.filter(isValid);
+  if (valid.length === entries.length) return { ok: true, value: valid };
+  const setAside = loadSetAsideRecipes();
+  if (!setAside.ok) return setAside;
+  const moved = writeJson(SET_ASIDE_KEY, withSetAside(setAside.value, entries.filter(entry => !isValid(entry))));
+  if (!moved.ok) return moved;
+  const saved = writeJson(RECIPES_KEY, valid);
+  if (!saved.ok) return saved;
+  return { ok: true, value: valid };
+}
+
+/** @returns {LoadResult<unknown[]>} */
+export function loadSetAsideRecipes() {
+  const result = readJson(SET_ASIDE_KEY);
+  if (!result.ok) return result;
+  return { ok: true, value: Array.isArray(result.value) ? result.value : [] };
+}
+
+/**
+ * @param {unknown} existing
+ * @param {unknown[]} entries
+ * @returns {unknown[]}
+ */
+export function withSetAside(existing, entries) {
+  const kept = Array.isArray(existing) ? existing : [];
+  const seen = new Set(kept.map(entry => JSON.stringify(entry)));
+  const added = entries.filter(entry => {
+    const text = JSON.stringify(entry);
+    if (seen.has(text)) return false;
+    seen.add(text);
+    return true;
+  });
+  return [...kept, ...added];
 }
 
 /** @param {string | null} key @returns {boolean} */
@@ -167,15 +202,18 @@ export function saveCopiesRemoved() {
  * @property {unknown} preferredId
  * @property {unknown} soundEnabled
  * @property {unknown} libraryFilters
+ * @property {unknown} setAside
  */
 
 /** @type {Record<keyof StoredData, string>} */
-const BACKUP_KEYS = { recipes: RECIPES_KEY, preferredId: PREFERRED_KEY, soundEnabled: SOUND_KEY, libraryFilters: FILTERS_KEY };
+const BACKUP_KEYS = {
+  recipes: RECIPES_KEY, preferredId: PREFERRED_KEY, soundEnabled: SOUND_KEY, libraryFilters: FILTERS_KEY, setAside: SET_ASIDE_KEY,
+};
 
 /** @returns {LoadResult<StoredData>} */
 export function readStoredData() {
   /** @type {StoredData} */
-  const data = { recipes: undefined, preferredId: undefined, soundEnabled: undefined, libraryFilters: undefined };
+  const data = { recipes: undefined, preferredId: undefined, soundEnabled: undefined, libraryFilters: undefined, setAside: undefined };
   for (const field of /** @type {Array<keyof StoredData>} */ (Object.keys(BACKUP_KEYS))) {
     const result = readJson(BACKUP_KEYS[field]);
     if (!result.ok) return result;

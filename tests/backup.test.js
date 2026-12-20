@@ -30,6 +30,7 @@ function installStorage() {
 function resetApp() {
   appState.customRecipes = [];
   appState.lastStoredRecipes = [];
+  appState.setAsideRecipes = 0;
   appState.recipes = [...builtInRecipes];
 }
 
@@ -132,4 +133,25 @@ test('POUR-45 bad backup files are rejected whole, with the reason', async t => 
       assert.match(result.ok ? '' : result.message, message);
     });
   }
+});
+
+test('POUR-62 recipes set aside because they failed validation are exported and come back on import', () => {
+  const broken = { id: 'broken', name: 'Half a recipe' };
+  const storage = installStorage();
+  storage.setItem('overpour.recipes.v1', JSON.stringify([MINE, broken]));
+  loadSavedRecipes();
+  const exported = createBackup(NOW);
+  assert.ok(exported.ok);
+  assert.deepEqual(exported.value.recipes, [MINE]);
+  assert.deepEqual(exported.value.setAside, [broken]);
+
+  installStorage();
+  resetApp();
+  const parsed = parseBackup(JSON.stringify(exported.value));
+  assert.ok(parsed.ok);
+  assert.deepEqual(restoreBackup(parsed.value), { ok: true, value: { imported: 1 } });
+  assert.equal(appState.setAsideRecipes, 1);
+  const again = createBackup(NOW);
+  assert.ok(again.ok);
+  assert.deepEqual(again.value.setAside, [broken]);
 });

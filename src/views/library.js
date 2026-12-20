@@ -1,6 +1,6 @@
 import { appState } from '../app-state.js';
 import { filterRecipes, sortedPositiveUnique } from '../recipe-filter.js';
-import { noticeMarkup, queryAll, requireElement } from './dom.js';
+import { esc, noticeMarkup, queryAll, requireElement } from './dom.js';
 import { FILTER_RESULTS_MS, slideUpIn } from './motion.js';
 import { nav, wireNav } from './nav.js';
 import { recipeRow } from './recipe-row.js';
@@ -67,6 +67,15 @@ function applyFilters() {
   slideUpIn(results, { fromOpacity: FILTER_FADE_FROM_OPACITY, offsetPx: FILTER_SLIDE_PX, durationMs: FILTER_RESULTS_MS });
 }
 
+/** @returns {string} */
+function setAsideMarkup() {
+  const count = appState.setAsideRecipes;
+  if (count === 0) return '';
+  const one = count === 1;
+  const text = `${count} saved ${one ? 'recipe' : 'recipes'} could not be read and ${one ? 'was' : 'were'} set aside. Export recipes keeps a copy.`;
+  return `<p class="set-aside" id="set-aside" role="note">${esc(text)}</p>`;
+}
+
 export function renderLibrary() {
   const { recipes } = appState;
   const portionSizes = sortedPositiveUnique(recipes.map(recipe => recipe.water));
@@ -74,6 +83,7 @@ export function renderLibrary() {
   shell([
     `<header class="page-header"><button class="icon-button" id="back" aria-label="Back">←</button><div><h1>Library</h1></div><span></span></header>`,
     `<p class="page-intro">Recipes save on this device and work offline.</p>`,
+    setAsideMarkup(),
     `<button class="primary-button create-recipe" id="create">＋ Create a recipe</button>`,
     `<section class="library-filters" aria-label="Filter recipes">`,
     filterField('portion-filter', 'PORTION SIZE', 'ml', portionSizes),

@@ -10,6 +10,7 @@ import { builtInRecipes } from './recipes.js';
  * @typedef {object} AppState
  * @property {Recipe[]} customRecipes
  * @property {Recipe[]} lastStoredRecipes
+ * @property {number} setAsideRecipes
  * @property {Recipe[]} recipes
  * @property {Recipe} currentRecipe
  * @property {string} notice
@@ -26,6 +27,7 @@ import { builtInRecipes } from './recipes.js';
 export const appState = {
   customRecipes: [],
   lastStoredRecipes: [],
+  setAsideRecipes: 0,
   recipes: [...builtInRecipes],
   currentRecipe: itemAt(builtInRecipes, 0),
   notice: '',

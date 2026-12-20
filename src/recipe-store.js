@@ -1,6 +1,6 @@
 import { appState, rebuildRecipes, setNotice } from './app-state.js';
 import {
-  loadCopiesRemoved, loadPreferredId, loadRecipes, removeLegacyBrew, saveCopiesRemoved, savePreferredId, saveRecipes,
+  loadCopiesRemoved, loadPreferredId, loadRecipes, loadSetAsideRecipes, removeLegacyBrew, saveCopiesRemoved, savePreferredId, saveRecipes,
 } from './storage.js';
 import { isValidStoredRecipe } from './recipe-validation.js';
 import { builtInRecipes, DEFAULT_RECIPE_ID } from './recipes.js';
@@ -49,6 +49,13 @@ function useStoredRecipes(recipes) {
   appState.customRecipes = recipes;
   appState.lastStoredRecipes = recipes;
   rebuildRecipes();
+  countSetAsideRecipes();
+}
+
+function countSetAsideRecipes() {
+  const setAside = loadSetAsideRecipes();
+  if (setAside.ok) appState.setAsideRecipes = setAside.value.length;
+  else logStorageFailure(setAside);
 }
 
 /** @param {Recipe} left @param {Recipe} right @returns {boolean} */

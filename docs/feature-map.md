@@ -21,6 +21,12 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Empty state `No recipes match these filters.`
 - Button `Create a recipe`
 
+## Set-aside recipes (flow: `set-aside-recipes`)
+
+- A saved recipe that no longer passes validation is moved out of the recipe list into its own storage key instead of being deleted on the next save (POUR-62); it is never repaired automatically
+- The Library then shows one line that starts `1 saved recipe could not be read and was set aside.` (with the count)
+- `Export recipes` writes them into the backup file's `setAside` list and the notice says `Exported 1 recipe (plus 1 set aside)`; importing that file sets them aside again on the new device
+
 ## Your data (flow: `backup-export-import`)
 
 - On the Library, under the recipes: status text that starts `This browser has agreed to keep your recipes.` when persistent storage is granted, otherwise it says the browser may clear them

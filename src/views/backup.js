@@ -43,7 +43,9 @@ function exportBackup() {
   link.download = backupFileName(now);
   link.click();
   URL.revokeObjectURL(link.href);
-  setNotice(`Exported ${recipeCount(backup.value.recipes.length)} and your settings to ${link.download}.`);
+  const setAside = backup.value.setAside.length;
+  const setAsideText = setAside > 0 ? ` (plus ${setAside} set aside)` : '';
+  setNotice(`Exported ${recipeCount(backup.value.recipes.length)}${setAsideText} and your settings to ${link.download}.`);
   routes().library();
 }
 

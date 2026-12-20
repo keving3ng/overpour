@@ -2,7 +2,7 @@ import { appState, rebuildRecipes } from './app-state.js';
 import { parseStoredFilters } from './recipe-filter.js';
 import { isValidStoredRecipe } from './recipe-validation.js';
 import { builtInRecipes, DEFAULT_RECIPE_ID } from './recipes.js';
-import { loadRecipes, readStoredData, writeStoredData } from './storage.js';
+import { loadRecipes, loadSetAsideRecipes, readStoredData, withSetAside, writeStoredData } from './storage.js';
 
 export const BACKUP_FORMAT = 'overpour-backup';
 export const BACKUP_VERSION = 1;
@@ -23,6 +23,7 @@ const ISO_DATE_LENGTH = 10;
  * @property {number} version
  * @property {string} exportedAt
  * @property {Recipe[]} recipes
+ * @property {unknown[]} setAside
  * @property {BackupSettings} settings
  */
 /**
@@ -51,14 +52,16 @@ function storedForm(recipe) {
 export function createBackup(now) {
   const stored = readStoredData();
   if (!stored.ok) return stored;
-  const { recipes, preferredId, soundEnabled, libraryFilters } = stored.value;
+  const { recipes, preferredId, soundEnabled, libraryFilters, setAside } = stored.value;
+  const storedRecipes = Array.isArray(recipes) ? recipes : [];
   return {
     ok: true,
     value: {
       format: BACKUP_FORMAT,
       version: BACKUP_VERSION,
       exportedAt: now.toISOString(),
-      recipes: Array.isArray(recipes) ? recipes.filter(isValidStoredRecipe).map(storedForm) : [],
+      recipes: storedRecipes.filter(isValidStoredRecipe).map(storedForm),
+      setAside: withSetAside(setAside, storedRecipes.filter(recipe => !isValidStoredRecipe(recipe))),
       settings: {
         defaultRecipeId: typeof preferredId === 'string' ? preferredId : DEFAULT_RECIPE_ID,
         soundCues: soundEnabled === true,
@@ -119,6 +122,7 @@ export function parseBackup(text) {
       version: data.version,
       exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
       recipes: /** @type {Recipe[]} */ (data.recipes).map(storedForm),
+      setAside: Array.isArray(data.setAside) ? data.setAside : [],
       settings: { ...settings, libraryFilters: parseStoredFilters(settings.libraryFilters) },
     },
   };
@@ -134,11 +138,15 @@ export function restoreBackup(backup) {
   const importedIds = new Set(backup.recipes.map(recipe => recipe.id));
   const kept = stored.value.filter(recipe => !importedIds.has(recipe.id)).map(storedForm);
   const recipes = [...kept, ...backup.recipes];
+  const storedSetAside = loadSetAsideRecipes();
+  if (!storedSetAside.ok) return storedSetAside;
+  const setAside = withSetAside(storedSetAside.value, backup.setAside);
   const { defaultRecipeId, soundCues, libraryFilters } = backup.settings;
-  const written = writeStoredData({ recipes, preferredId: defaultRecipeId, soundEnabled: soundCues, libraryFilters });
+  const written = writeStoredData({ recipes, preferredId: defaultRecipeId, soundEnabled: soundCues, libraryFilters, setAside });
   if (!written.ok) return written;
   appState.customRecipes = recipes;
   appState.lastStoredRecipes = recipes;
+  appState.setAsideRecipes = setAside.length;
   rebuildRecipes();
   return { ok: true, value: { imported: backup.recipes.length } };
 }

@@ -30,6 +30,7 @@ function installStorage(initial) {
 beforeEach(() => {
   appState.customRecipes = [];
   appState.lastStoredRecipes = [];
+  appState.setAsideRecipes = 0;
   appState.recipes = [...builtInRecipes];
   appState.notice = '';
 });
@@ -38,7 +39,7 @@ afterEach(() => {
   delete globalThis.localStorage;
 });
 
-test('saved recipes load, invalid ones are dropped, and the old saved-brew key is removed on load', () => {
+test('saved recipes load, invalid ones are left out of the list, and the old saved-brew key is removed on load', () => {
   const storage = installStorage({
     [RECIPES_KEY]: JSON.stringify([CUSTOM_RECIPE, { id: 'broken' }]),
     [LEGACY_BREW_KEY]: JSON.stringify({ recipeId: 'daily', elapsed: 90 }),
@@ -151,4 +152,17 @@ test('POUR-61 reloading after another tab saved shows its recipes, so a later sa
   appState.customRecipes = [...appState.customRecipes, CUSTOM_RECIPE];
   assert.equal(persistRecipes(), true);
   assert.deepEqual(JSON.parse(storage.values.get(RECIPES_KEY) ?? '[]').map(recipe => recipe.id), ['custom-2', 'custom-1']);
+});
+
+test('POUR-62 a stored recipe that fails validation is set aside, not deleted by the next save', () => {
+  const SET_ASIDE_KEY = 'overpour.recipes-set-aside.v1';
+  const broken = { id: 'broken', name: 'Half a recipe' };
+  const storage = installStorage({ [RECIPES_KEY]: JSON.stringify([CUSTOM_RECIPE, broken]) });
+  loadSavedRecipes();
+  assert.deepEqual(appState.customRecipes.map(recipe => recipe.id), ['custom-1']);
+  assert.equal(appState.setAsideRecipes, 1);
+  appState.customRecipes = [...appState.customRecipes, { ...CUSTOM_RECIPE, id: 'custom-2' }];
+  assert.equal(persistRecipes(), true);
+  assert.deepEqual(JSON.parse(storage.values.get(RECIPES_KEY) ?? '[]').map(recipe => recipe.id), ['custom-1', 'custom-2']);
+  assert.deepEqual(JSON.parse(storage.values.get(SET_ASIDE_KEY) ?? '[]'), [broken]);
 });

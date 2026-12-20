@@ -317,6 +317,27 @@ const FLOWS = {
     await snap('library');
   },
 
+  async 'set-aside-recipes'(page, snap) {
+    const broken = { id: 'driver-broken', name: 'Half a recipe' };
+    await openApp(page);
+    await page.evaluate(value => localStorage.setItem('overpour.recipes.v1', value), JSON.stringify([broken]));
+    await openApp(page);
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    await snap('library');
+    await page.getByText('1 saved recipe could not be read and was set aside.').waitFor();
+    await createRecipe(page, 'Kept V60');
+    const setAside = await page.evaluate(() => localStorage.getItem('overpour.recipes-set-aside.v1'));
+    assert.deepEqual(JSON.parse(setAside ?? '[]'), [broken], 'saving a recipe keeps the set-aside one');
+    await page.getByRole('button', { name: 'Back' }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export recipes' }).click();
+    const file = path.join(ARTIFACT_DIR, 'overpour-backup-set-aside.json');
+    await (await download).saveAs(file);
+    await page.getByText('Exported 1 recipe (plus 1 set aside)').waitFor();
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).setAside, [broken], 'the backup file carries the set-aside recipe');
+  },
+
   async 'backup-export-import'(page, snap) {
     await page.addInitScript(() => {
       Object.defineProperty(globalThis.navigator, 'storage', { value: { persisted: async () => false, persist: async () => true } });
