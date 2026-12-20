@@ -76,6 +76,24 @@ async function assertBrewControlsAreTheTimerControls(page) {
   assert.equal(await screenText(page, 'Tap Start to begin').count(), 1);
 }
 
+/**
+ * @param {import('@playwright/test').Locator} field
+ * @param {string} message
+ */
+async function assertFieldError(field, message) {
+  await field.page().locator('.field-error').filter({ hasText: message }).waitFor();
+  const state = await field.evaluate(element => {
+    const doc = element.ownerDocument;
+    const ids = (element.getAttribute('aria-describedby') ?? '').split(' ');
+    return {
+      focused: element === doc.activeElement,
+      invalid: element.getAttribute('aria-invalid'),
+      description: doc.getElementById(ids[0] ?? '')?.textContent,
+    };
+  });
+  assert.deepEqual(state, { focused: true, invalid: 'true', description: message }, `${message} is beside the focused field and describes it`);
+}
+
 /** @param {import('@playwright/test').Page} page @param {string} text */
 function screenText(page, text) {
   return page.locator('#app').getByText(text);
@@ -221,9 +239,8 @@ const FLOWS = {
     await page.getByRole('button', { name: /Create a recipe/ }).click();
     await page.getByRole('heading', { name: 'New recipe' }).waitFor();
     await page.getByRole('button', { name: 'Save recipe' }).click();
-    await page.getByRole('alert').filter({ hasText: 'Add a name, brewer' }).waitFor();
+    await assertFieldError(page.getByLabel('Name', { exact: true }), 'Name: add a name for the recipe.');
     await snap('validation-error');
-    assert.equal(await page.getByLabel('Name', { exact: true }).evaluate(field => field === field.ownerDocument.activeElement), true, 'focus moves to the blank name');
     await page.getByLabel('Name', { exact: true }).fill('Driver V60');
     await page.getByLabel('Brewer').fill('V60');
     await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
@@ -253,12 +270,20 @@ const FLOWS = {
     await steps.nth(1).locator('summary').click();
     assert.match(await steps.nth(1).locator('summary').innerText(), /Finish\s*1:00 · 250 g/, 'the closed line shows name, time and water');
     await page.getByRole('button', { name: 'Save recipe' }).click();
-    await page.getByRole('alert').filter({ hasText: 'Complete each step' }).waitFor();
     assert.notEqual(await steps.nth(1).getAttribute('open'), null, 'the step with the blank instruction opens');
     const blankNote = steps.nth(1).getByLabel('What to do');
-    assert.equal(await blankNote.evaluate(field => field === field.ownerDocument.activeElement && field.getAttribute('aria-invalid') === 'true'), true);
+    await assertFieldError(blankNote, 'Step 2, What to do: say how to pour in this step.');
     await snap('step-error');
     await blankNote.fill('Pour to 250g and let it drain.');
+    assert.equal(await page.locator('.field-error').count(), 0, 'typing in the field clears its error');
+    await steps.nth(0).locator('summary').click();
+    await steps.nth(0).getByLabel('Starts at').fill('1:30');
+    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await assertFieldError(steps.nth(1).getByLabel('Starts at'), 'Step 2, Starts at: start after step 1 at 1:30.');
+    assert.equal(await steps.nth(1).getByLabel('Starts at').getAttribute('aria-describedby'), 'field-error time-help', 'the help text stays described');
+    await snap('step-time-error');
+    await steps.nth(0).locator('summary').click();
+    await steps.nth(0).getByLabel('Starts at').fill('0:00');
     await page.getByRole('button', { name: /Add a step/ }).click();
     assert.equal(await steps.count(), 3);
     assert.notEqual(await steps.nth(2).getAttribute('open'), null, 'a new step opens by itself');

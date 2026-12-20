@@ -1,6 +1,6 @@
 import { appState, setNotice } from '../app-state.js';
 import { clearBrew } from '../brew-session.js';
-import { fmt, MAX_STEPS, parseTime, validateRecipeForm } from '../recipe-validation.js';
+import { fmt, FORM_ERROR_TOO_MANY_STEPS, MAX_STEPS, parseTime, validateRecipeForm } from '../recipe-validation.js';
 import { persistRecipes, preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { DEFAULT_RECIPE_COLOR, DEFAULT_RECIPE_ID, RECIPE_COLORS } from '../recipes.js';
 import { esc, noticeMarkup, queryAll, requireElement, setFormError } from './dom.js';
@@ -17,6 +17,7 @@ import { protectFirstRecipe } from './storage-protection.js';
 const ADD_STEP_SLIDE_PX = 8;
 const RANDOM_ID_RADIX = 36;
 const DECIMAL_POINT_PREFIX_LENGTH = 2;
+const FIELD_ERROR_ID = 'field-error';
 /** @type {RecipeDraft} */
 const NEW_RECIPE_DEFAULTS = {
   name: '',
@@ -132,7 +133,7 @@ function renumberEditorSteps() {
 function addEditorStep() {
   const list = requireElement('#step-list');
   if (list.children.length >= MAX_STEPS) {
-    setFormError(`A recipe can have up to ${MAX_STEPS} steps.`);
+    setFormError(FORM_ERROR_TOO_MANY_STEPS);
     return;
   }
   list.insertAdjacentHTML('beforeend', editorStep({ title: '', at: '', note: '', target: '' }, list.children.length));
@@ -168,25 +169,46 @@ function wireStepList(form) {
     if (event.target instanceof HTMLDetailsElement && event.target.open) closeOtherSteps(event.target);
   }, true);
   form.addEventListener('input', event => {
-    if (event.target instanceof Element) event.target.removeAttribute('aria-invalid');
+    if (event.target instanceof Element && event.target.hasAttribute('aria-invalid')) clearFieldError(form);
+  });
+}
+
+/** @param {HTMLFormElement} form */
+function clearFieldError(form) {
+  form.querySelector(`#${FIELD_ERROR_ID}`)?.remove();
+  form.querySelectorAll('[aria-invalid]').forEach(field => {
+    field.removeAttribute('aria-invalid');
+    const describedBy = (field.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id && id !== FIELD_ERROR_ID);
+    if (describedBy.length) field.setAttribute('aria-describedby', describedBy.join(' '));
+    else field.removeAttribute('aria-describedby');
   });
 }
 
 /**
  * @param {HTMLFormElement} form
- * @param {import('../recipe-validation.js').FormFieldLocation | undefined} location
+ * @param {import('../recipe-validation.js').FormFieldLocation} location
+ * @param {string} message
+ * @returns {boolean}
  */
-function showInvalidField(form, location) {
-  if (!location) return;
+function showInvalidField(form, location, message) {
   const field = /** @type {HTMLElement | undefined} */ (Array.from(form.querySelectorAll(`[name="${location.name}"]`))[location.index]);
-  if (!field) return;
+  const besideField = field?.closest('.field-pair, .field-trio') ?? field?.closest('label');
+  if (!field || !besideField) return false;
   const holder = field.closest('details');
   if (holder) {
     holder.open = true;
     if (holder.classList.contains('editor-step')) closeOtherSteps(holder);
   }
+  const error = document.createElement('p');
+  error.className = 'field-error';
+  error.id = FIELD_ERROR_ID;
+  error.textContent = message;
+  besideField.after(error);
   field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', [FIELD_ERROR_ID, field.getAttribute('aria-describedby')].filter(Boolean).join(' '));
   field.focus();
+  error.scrollIntoView({ block: 'nearest' });
+  return true;
 }
 
 /**
@@ -249,10 +271,10 @@ function saveRecipe(event, id) {
   event.preventDefault();
   const form = /** @type {HTMLFormElement} */ (event.currentTarget);
   const result = validateRecipeForm(readRecipeForm(new FormData(form)));
-  form.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+  clearFieldError(form);
+  setFormError('');
   if (!result.ok) {
-    setFormError(result.message);
-    showInvalidField(form, result.field);
+    if (!result.field || !showInvalidField(form, result.field, result.message)) setFormError(result.message);
     return;
   }
   const recipe = { id: id || newRecipeId(), color: recipeColor(id), ...result.value };

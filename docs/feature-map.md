@@ -69,11 +69,11 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Row `Notes` (closed unless the recipe has notes) holding `Flavor notes` and `Prep notes`
 - Each step is one line (number, name, start time, water) that opens to edit; one step is open at a time, and a new step opens by itself with focus on its name
 - Per step: `Step name`, `Starts at`, `Pour to (g)`, `What to do`, and button `Remove step 3` (the number is the step)
-- Saving with an error opens the closed step or Notes that holds the field, marks it and moves focus to it
+- Saving with an error opens the closed step or Notes that holds the field, marks it, shows the error beside it (linked with aria-describedby) and moves focus to it
 - Button `Add a step`
 - Button `Save recipe` (new) or `Save changes` (existing)
 - Button `Delete this recipe` (your own recipes only)
-- Form error, an alert that starts `Add a name, brewer`
+- Field errors name the step and field, for example `Name: add a name for the recipe.`, `Step 2, What to do: say how to pour in this step.` and `Step 2, Starts at: start after step 1 at 1:30.`; typing in the field clears its error
 - Notices `Recipe saved on this device.` and `Driver V60 deleted.` (the name is the recipe)
 
 ## Two tabs (flow: `two-tabs`)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  FORM_ERROR_RECIPE_FIELDS, FORM_ERROR_STEP_FIELDS, FORM_ERROR_STEP_TIMES, FORM_ERROR_WATER_TARGETS,
+  FORM_ERROR_NO_STEPS, FORM_ERROR_TOO_MANY_STEPS,
   fmt, isValidStoredRecipe, parseTime, ratio, validateRecipeForm,
 } from '../src/recipe-validation.js';
 
@@ -32,23 +32,23 @@ test('a valid form returns the cleaned recipe fields with steps in seconds', () 
   assert.deepEqual(result.ok && result.value.prep, ['Rinse filter', '93C water']);
 });
 
-test('POUR-68 the form is rejected with the message to show and the field to open when a field, step, time or water target is wrong', () => {
+test('POUR-65 each rejected form names the step and field that is wrong, and the field to open', () => {
   const rejected = [
-    ['blank name', { name: '' }, FORM_ERROR_RECIPE_FIELDS, ['name', 0]],
-    ['blank brewer', { brewer: '' }, FORM_ERROR_RECIPE_FIELDS, ['brewer', 0]],
-    ['zero coffee', { coffee: 0 }, FORM_ERROR_RECIPE_FIELDS, ['coffee', 0]],
-    ['non-numeric water', { water: NaN }, FORM_ERROR_RECIPE_FIELDS, ['water', 0]],
-    ['total time under 0:30', { time: '0:29' }, FORM_ERROR_RECIPE_FIELDS, ['time', 0]],
-    ['no steps', { stepTitles: [], stepTimes: [], stepTargets: [], stepNotes: [] }, FORM_ERROR_STEP_FIELDS, null],
-    ['more than 8 steps', manySteps(9), FORM_ERROR_STEP_FIELDS, null],
-    ['blank step name', { stepTitles: ['Bloom', '', 'Drawdown'] }, FORM_ERROR_STEP_FIELDS, ['stepTitle', 1]],
-    ['blank step note', { stepNotes: ['Swirl gently', '', 'Let drain'] }, FORM_ERROR_STEP_FIELDS, ['stepNote', 1]],
-    ['step target above the recipe water', { stepTargets: [50, 400, 400] }, FORM_ERROR_STEP_FIELDS, ['stepTarget', 1]],
-    ['unparseable step time', { stepTimes: ['0:00', 'soon', '1:45'] }, FORM_ERROR_STEP_FIELDS, ['stepAt', 1]],
-    ['step times that do not increase', { stepTimes: ['0:00', '0:45', '0:45'] }, FORM_ERROR_STEP_TIMES, ['stepAt', 2]],
-    ['step after the total time', { stepTimes: ['0:00', '0:45', '3:01'] }, FORM_ERROR_STEP_TIMES, ['stepAt', 2]],
-    ['water targets that fall', { stepTargets: [50, 300, 250] }, FORM_ERROR_WATER_TARGETS, ['stepTarget', 2]],
-    ['last target short of the full water', { stepTargets: [50, 200, 250] }, FORM_ERROR_WATER_TARGETS, ['stepTarget', 2]],
+    ['blank name', { name: '' }, 'Name: add a name for the recipe.', ['name', 0]],
+    ['blank brewer', { brewer: '' }, 'Brewer: add the brewer you use.', ['brewer', 0]],
+    ['zero coffee', { coffee: 0 }, 'Coffee (g): enter more than 0 g.', ['coffee', 0]],
+    ['non-numeric water', { water: NaN }, 'Water (g): enter more than 0 g.', ['water', 0]],
+    ['total time under 0:30', { time: '0:29' }, 'Total time: enter at least 0:30 as minutes:seconds.', ['time', 0]],
+    ['no steps', { stepTitles: [], stepTimes: [], stepTargets: [], stepNotes: [] }, FORM_ERROR_NO_STEPS, null],
+    ['more than 8 steps', manySteps(9), FORM_ERROR_TOO_MANY_STEPS, null],
+    ['blank step name', { stepTitles: ['Bloom', '', 'Drawdown'] }, 'Step 2, Step name: add a name for this step.', ['stepTitle', 1]],
+    ['blank step note', { stepNotes: ['Swirl gently', 'Pour in circles', ''] }, 'Step 3, What to do: say how to pour in this step.', ['stepNote', 2]],
+    ['step target above the recipe water', { stepTargets: [50, 400, 400] }, 'Step 2, Pour to (g): enter more than 0 g and no more than the 300 g of water.', ['stepTarget', 1]],
+    ['unparseable step time', { stepTimes: ['soon', '0:45', '1:45'] }, 'Step 1, Starts at: enter minutes:seconds, like 0:45.', ['stepAt', 0]],
+    ['step times that do not increase', { stepTimes: ['0:00', '0:45', '0:45'] }, 'Step 3, Starts at: start after step 2 at 0:45.', ['stepAt', 2]],
+    ['step after the total time', { stepTimes: ['0:00', '3:01', '3:30'] }, 'Step 2, Starts at: start by the total time, 3:00.', ['stepAt', 1]],
+    ['water targets that fall', { stepTargets: [50, 300, 250] }, "Step 3, Pour to (g): pour to at least step 2's 300 g.", ['stepTarget', 2]],
+    ['last target short of the full water', { stepTargets: [50, 200, 250] }, 'Step 3, Pour to (g): the last step pours to the full 300 g of water.', ['stepTarget', 2]],
   ];
   for (const [label, change, message, field] of rejected) {
     const expected = field ? { ok: false, message, field: { name: field[0], index: field[1] } } : { ok: false, message };
