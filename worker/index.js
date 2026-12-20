@@ -25,11 +25,11 @@ function ensureSchema(db) {
 async function recordPour(request, env) {
   const { success } = await env.POUR_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' });
   if (!success) return json({ error: 'Too many requests' }, STATUS.tooMany);
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return json({ error: 'Body too large' }, STATUS.tooLarge);
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY_BYTES) return json({ error: 'Body too large' }, STATUS.tooLarge);
   let body;
   try {
-    body = JSON.parse(text);
+    body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return json({ error: 'Expected JSON' }, STATUS.badRequest);
   }

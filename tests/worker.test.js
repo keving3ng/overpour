@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import worker from '../worker/index.js';
+import { POURS_PATH, TODAY_PATH, utcDay } from '../src/pour-counter.js';
+import { POURS_TABLE_SQL, TODAY_SQL, UPSERT_POUR_SQL } from '../worker/schema.js';
+
+const ORIGIN = 'https://overpour.cafe';
+const MAX_BODY_BYTES = 256;
+const TWO_BYTE_CHAR = 'é';
+
+/** @param {{ limited?: boolean, todayRows?: object[], schemaFailures?: number }} [options] */
+function fakeEnv({ limited = false, todayRows = [], schemaFailures = 0 } = {}) {
+  const calls = [];
+  let failuresLeft = schemaFailures;
+  const POURS_DB = {
+    prepare(sql) {
+      const statement = {
+        args: [],
+        bind(...args) {
+          statement.args = args;
+          return statement;
+        },
+        async run() {
+          calls.push({ sql, args: statement.args });
+          if (sql === POURS_TABLE_SQL && failuresLeft > 0) {
+            failuresLeft -= 1;
+            throw new Error('D1 not ready');
+          }
+          return {};
+        },
+        async all() {
+          calls.push({ sql, args: statement.args });
+          return { results: todayRows };
+        },
+      };
+      return statement;
+    },
+  };
+  const limiterKeys = [];
+  const POUR_LIMITER = {
+    async limit({ key }) {
+      limiterKeys.push(key);
+      return { success: !limited };
+    },
+  };
+  return { env: { POURS_DB, POUR_LIMITER }, calls, limiterKeys };
+}
+
+/** @param {string} body */
+function postPour(body) {
+  return new Request(`${ORIGIN}${POURS_PATH}`, { method: 'POST', body, headers: { 'cf-connecting-ip': '203.0.113.7' } });
+}
+
+test('POST /api/pours records a valid pour for today and answers 204', async () => {
+  const { env, calls, limiterKeys } = fakeEnv();
+  const response = await worker.fetch(postPour(JSON.stringify({ method: 'v60', recipeId: 'daily' })), env);
+  assert.equal(response.status, 204);
+  assert.deepEqual(limiterKeys, ['203.0.113.7']);
+  assert.deepEqual(calls.find(call => call.sql === UPSERT_POUR_SQL)?.args, [utcDay(new Date()), 'v60', 'daily']);
+});
+
+test('POST /api/pours rejects without writing: rate limited, too large, bad JSON, invalid pour', async () => {
+  const oversizeAscii = JSON.stringify({ method: 'v60', recipeId: 'x'.repeat(MAX_BODY_BYTES) });
+  const cases = [
+    { name: 'rate limited', limited: true, body: JSON.stringify({ method: 'v60' }), status: 429 },
+    { name: 'oversize body', body: oversizeAscii, status: 413 },
+    { name: 'bad JSON', body: '{"method":', status: 400, error: 'Expected JSON' },
+    { name: 'unknown method', body: JSON.stringify({ method: 'espresso' }), status: 400, error: 'Unknown method' },
+  ];
+  for (const { name, limited, body, status, error } of cases) {
+    const { env, calls } = fakeEnv({ limited });
+    const response = await worker.fetch(postPour(body), env);
+    assert.equal(response.status, status, name);
+    if (error) assert.equal((await response.json()).error, error, name);
+    assert.equal(calls.some(call => call.sql === UPSERT_POUR_SQL), false, name);
+  }
+});
+
+test('POUR-63 the body size limit counts bytes, not characters', async () => {
+  const prefix = '{"method":"v60","recipeId":"';
+  const suffix = '"}';
+  const filler = TWO_BYTE_CHAR.repeat(MAX_BODY_BYTES / 2);
+  const body = `${prefix}${filler}${suffix}`;
+  assert.ok(body.length <= MAX_BODY_BYTES && new TextEncoder().encode(body).length > MAX_BODY_BYTES);
+  const { env } = fakeEnv();
+  const response = await worker.fetch(postPour(body), env);
+  assert.equal(response.status, 413);
+});
+
+test('GET /api/pours/today returns counts per method, cacheable for 60 seconds', async () => {
+  const { env, calls } = fakeEnv({ todayRows: [{ method: 'v60', count: 3 }, { method: 'chemex', count: '2' }] });
+  const response = await worker.fetch(new Request(`${ORIGIN}${TODAY_PATH}`), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'application/json');
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=60');
+  const day = utcDay(new Date());
+  assert.deepEqual(await response.json(), { day, methods: { v60: 3, chemex: 2 } });
+  assert.deepEqual(calls.find(call => call.sql === TODAY_SQL)?.args, [day]);
+});
+
+test('other methods answer 405 and other paths 404', async () => {
+  const cases = [
+    ['GET', POURS_PATH, 405],
+    ['PUT', POURS_PATH, 405],
+    ['POST', TODAY_PATH, 405],
+    ['GET', '/api/other', 404],
+    ['POST', '/', 404],
+  ];
+  for (const [method, path, status] of cases) {
+    const { env } = fakeEnv();
+    const response = await worker.fetch(new Request(`${ORIGIN}${path}`, { method }), env);
+    assert.equal(response.status, status, `${method} ${path}`);
+  }
+});
+
+test('a failed schema setup is retried on the next request, then not repeated', async () => {
+  const { default: freshWorker } = await import('../worker/index.js?schema-retry');
+  const { env, calls } = fakeEnv({ schemaFailures: 1 });
+  const todayRequest = () => new Request(`${ORIGIN}${TODAY_PATH}`);
+  await assert.rejects(freshWorker.fetch(todayRequest(), env), /D1 not ready/);
+  assert.equal((await freshWorker.fetch(todayRequest(), env)).status, 200);
+  assert.equal((await freshWorker.fetch(todayRequest(), env)).status, 200);
+  assert.equal(calls.filter(call => call.sql === POURS_TABLE_SQL).length, 2);
+});
