@@ -1,6 +1,7 @@
 import './style.css';
 import { appState } from './app-state.js';
-import { loadSavedRecipes } from './recipe-store.js';
+import { loadSavedRecipes, reloadSavedRecipes } from './recipe-store.js';
+import { mayChangeRecipes } from './storage.js';
 import { beginBrew, handleVisibilityChange, leaveBrewScreen, resumeBrew } from './views/brew.js';
 import { renderDetail, selectRecipe } from './views/detail.js';
 import { renderEditor } from './views/editor.js';
@@ -19,6 +20,7 @@ showStartScreen(appState.recipes);
 if (appState.customRecipes.length > 0) requestPersistentStorage();
 
 document.addEventListener('visibilitychange', handleVisibilityChange);
+window.addEventListener('storage', event => { if (mayChangeRecipes(event.key)) reloadSavedRecipes(); });
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

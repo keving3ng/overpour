@@ -69,6 +69,11 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Form error, an alert that starts `Add a name, brewer`
 - Notices `Recipe saved on this device.` and `Driver V60 deleted.` (the name is the recipe)
 
+## Two tabs (flow: `two-tabs`)
+
+- A recipe saved in one tab (for example Safari and the Home Screen app) shows in the other tab's `Library` without a reload
+- Saving in one tab keeps the other tab's recipes, and a recipe deleted in one tab is not brought back by a save in the other
+
 ## Brew (flow: `brew-start-pause-reset`)
 
 - Button `Start brew timer` (the Start overlay on the ring; only before the brew starts)

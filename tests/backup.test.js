@@ -29,6 +29,7 @@ function installStorage() {
 
 function resetApp() {
   appState.customRecipes = [];
+  appState.lastStoredRecipes = [];
   appState.recipes = [...builtInRecipes];
 }
 
@@ -79,6 +80,18 @@ test('POUR-45 import keeps recipes already on the device and replaces ones with 
   resetApp();
   loadSavedRecipes();
   assert.deepEqual(appState.customRecipes, [OTHER, renamed]);
+});
+
+test('POUR-61 import keeps a recipe another tab saved after this tab loaded', () => {
+  const storage = installStorage();
+  loadSavedRecipes();
+  storage.setItem('overpour.recipes.v1', JSON.stringify([OTHER]));
+  const settings = { defaultRecipeId: DEFAULT_RECIPE_ID, soundCues: false, libraryFilters: { water: null, coffee: null } };
+  const parsed = parseBackup(JSON.stringify({ format: BACKUP_FORMAT, version: 1, recipes: [MINE], settings }));
+  assert.ok(parsed.ok);
+  assert.equal(restoreBackup(parsed.value).ok, true);
+  assert.deepEqual(appState.customRecipes, [OTHER, MINE]);
+  assert.deepEqual(JSON.parse(storage.values.get('overpour.recipes.v1') ?? '[]'), [OTHER, MINE]);
 });
 
 test('POUR-45 a failed import write puts the previous data back', () => {

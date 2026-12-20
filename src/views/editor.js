@@ -257,7 +257,9 @@ function saveRecipe(event, id) {
   }
   const recipe = { id: id || newRecipeId(), color: recipeColor(id), ...result.value };
   const previous = appState.customRecipes;
-  appState.customRecipes = id ? previous.map(item => item.id === id ? recipe : item) : [...previous, recipe];
+  appState.customRecipes = previous.some(item => item.id === recipe.id)
+    ? previous.map(item => item.id === recipe.id ? recipe : item)
+    : [...previous, recipe];
   if (!persistRecipes()) {
     appState.customRecipes = previous;
     setFormError('Could not save recipes on this device. Check available storage and try again.');

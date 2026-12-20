@@ -2,7 +2,7 @@ import { appState, rebuildRecipes } from './app-state.js';
 import { parseStoredFilters } from './recipe-filter.js';
 import { isValidStoredRecipe } from './recipe-validation.js';
 import { builtInRecipes, DEFAULT_RECIPE_ID } from './recipes.js';
-import { readStoredData, writeStoredData } from './storage.js';
+import { loadRecipes, readStoredData, writeStoredData } from './storage.js';
 
 export const BACKUP_FORMAT = 'overpour-backup';
 export const BACKUP_VERSION = 1;
@@ -129,13 +129,16 @@ export function parseBackup(text) {
  * @returns {Result<{ imported: number }>}
  */
 export function restoreBackup(backup) {
+  const stored = loadRecipes(isValidStoredRecipe);
+  if (!stored.ok) return stored;
   const importedIds = new Set(backup.recipes.map(recipe => recipe.id));
-  const kept = appState.customRecipes.filter(recipe => !importedIds.has(recipe.id)).map(storedForm);
+  const kept = stored.value.filter(recipe => !importedIds.has(recipe.id)).map(storedForm);
   const recipes = [...kept, ...backup.recipes];
   const { defaultRecipeId, soundCues, libraryFilters } = backup.settings;
   const written = writeStoredData({ recipes, preferredId: defaultRecipeId, soundEnabled: soundCues, libraryFilters });
   if (!written.ok) return written;
   appState.customRecipes = recipes;
+  appState.lastStoredRecipes = recipes;
   rebuildRecipes();
   return { ok: true, value: { imported: backup.recipes.length } };
 }

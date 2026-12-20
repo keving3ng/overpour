@@ -21,8 +21,7 @@ function removeSavedCopies() {
     const kept = appState.customRecipes.filter(recipe => !removedIds.has(recipe.id));
     const saved = saveRecipes(kept);
     if (!saved.ok) return logStorageFailure(saved);
-    appState.customRecipes = kept;
-    rebuildRecipes();
+    useStoredRecipes(kept);
     const preferred = loadPreferredId(DEFAULT_RECIPE_ID);
     if (preferred.ok && removedIds.has(preferred.value)) savePreferredRecipeId(DEFAULT_RECIPE_ID);
   }
@@ -35,8 +34,7 @@ export function loadSavedRecipes() {
   if (!legacyRemoved.ok) logStorageFailure(legacyRemoved);
   const saved = loadRecipes(isValidStoredRecipe);
   if (saved.ok) {
-    appState.customRecipes = saved.value;
-    rebuildRecipes();
+    useStoredRecipes(saved.value);
     removeSavedCopies();
     return;
   }
@@ -44,15 +42,61 @@ export function loadSavedRecipes() {
   setNotice('Could not read saved recipes on this device. Built-in recipes still work.');
 }
 
+/** @typedef {import('./types.js').Recipe} Recipe */
+
+/** @param {Recipe[]} recipes */
+function useStoredRecipes(recipes) {
+  appState.customRecipes = recipes;
+  appState.lastStoredRecipes = recipes;
+  rebuildRecipes();
+}
+
+/** @param {Recipe} left @param {Recipe} right @returns {boolean} */
+function sameRecipe(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/**
+ * @param {Recipe[]} base
+ * @param {Recipe[]} local
+ * @param {Recipe[]} stored
+ * @returns {Recipe[]}
+ */
+function mergeRecipeChanges(base, local, stored) {
+  const baseById = new Map(base.map(recipe => [recipe.id, recipe]));
+  const localById = new Map(local.map(recipe => [recipe.id, recipe]));
+  const deletedHere = new Set(base.filter(recipe => !localById.has(recipe.id)).map(recipe => recipe.id));
+  const changedHere = local.filter(recipe => {
+    const before = baseById.get(recipe.id);
+    return !before || !sameRecipe(before, recipe);
+  });
+  const changedById = new Map(changedHere.map(recipe => [recipe.id, recipe]));
+  const merged = stored.filter(recipe => !deletedHere.has(recipe.id)).map(recipe => changedById.get(recipe.id) ?? recipe);
+  const mergedIds = new Set(merged.map(recipe => recipe.id));
+  return [...merged, ...changedHere.filter(recipe => !mergedIds.has(recipe.id))];
+}
+
 /** @returns {boolean} */
 export function persistRecipes() {
-  const result = saveRecipes(appState.customRecipes);
+  const stored = loadRecipes(isValidStoredRecipe);
+  if (!stored.ok) {
+    logStorageFailure(stored);
+    return false;
+  }
+  const merged = mergeRecipeChanges(appState.lastStoredRecipes, appState.customRecipes, stored.value);
+  const result = saveRecipes(merged);
   if (!result.ok) {
     logStorageFailure(result);
     return false;
   }
-  rebuildRecipes();
+  useStoredRecipes(merged);
   return true;
+}
+
+export function reloadSavedRecipes() {
+  const saved = loadRecipes(isValidStoredRecipe);
+  if (saved.ok) return useStoredRecipes(saved.value);
+  logStorageFailure(saved);
 }
 
 /** @returns {string} */

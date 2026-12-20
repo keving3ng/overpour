@@ -289,6 +289,34 @@ const FLOWS = {
     assert.equal(await page.getByRole('button', { name: /Driver V60/ }).count(), 0);
   },
 
+  async 'two-tabs'(page, snap) {
+    const other = await page.context().newPage();
+    await openApp(page);
+    await openApp(other);
+    await createRecipe(other, 'Tab B brew');
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('button', { name: /Tab B brew/ }).waitFor();
+    await createRecipe(page, 'Tab A brew');
+    await other.getByRole('button', { name: 'Back' }).click();
+    await other.getByRole('button', { name: 'Library' }).click();
+    await other.getByRole('button', { name: /Tab A brew/ }).waitFor();
+    await other.getByRole('button', { name: /Tab B brew/ }).waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('button', { name: /Tab B brew/ }).click();
+    await page.getByRole('button', { name: 'Edit recipe' }).click();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Delete this recipe' }).click();
+    await page.getByText('Tab B brew deleted.').waitFor();
+    await createRecipe(other, 'Tab B second');
+    await page.reload();
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('button', { name: /Tab B second/ }).waitFor();
+    await page.getByRole('button', { name: /Tab A brew/ }).waitFor();
+    assert.equal(await page.getByRole('button', { name: /Tab B brew/ }).count(), 0, 'a recipe deleted in one tab is not brought back by the other');
+    await snap('library');
+  },
+
   async 'backup-export-import'(page, snap) {
     await page.addInitScript(() => {
       Object.defineProperty(globalThis.navigator, 'storage', { value: { persisted: async () => false, persist: async () => true } });

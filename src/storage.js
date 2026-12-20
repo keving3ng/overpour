@@ -56,6 +56,11 @@ export function loadRecipes(isValid) {
   return { ok: true, value: Array.isArray(result.value) ? result.value.filter(isValid) : [] };
 }
 
+/** @param {string | null} key @returns {boolean} */
+export function mayChangeRecipes(key) {
+  return key === null || key === RECIPES_KEY;
+}
+
 /**
  * @param {unknown[]} recipes
  * @returns {SaveResult}
