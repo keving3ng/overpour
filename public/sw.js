@@ -1,5 +1,5 @@
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'overpour-shell-v9';
+const CACHE_NAME = 'overpour-shell-v10';
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
 
 /**

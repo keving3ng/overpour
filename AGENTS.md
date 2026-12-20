@@ -27,6 +27,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 - Domain modules are DOM-free and importable in Node: `recipes.js` (data), `recipe-validation.js` (time parsing, formatting, form validation), `recipe-filter.js`, `brew-timer.js` (pure brew state functions and the only timers), `backup.js` (the versioned export/import file), plus `app-state.js`, `recipe-store.js`, `brew-session.js`, `storage.js` (the only `localStorage` user).
 - Screens live in `src/views/` and reach each other only through `views/routes.js`. Lint fails if a domain module imports from `src/views/` or uses `document`, `window` or a timer.
 - All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
+- Home screen icons (`public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) are generated from `public/icon.svg` by `npm run icons`; rerun it and commit the PNGs after changing the SVG. `tests/icons.test.js` fails if a manifest or apple-touch icon file is missing or the wrong size.
 - Name numbers (durations, limits) as constants; lint rejects magic numbers and lines over 160 characters.
 - Write no comments; say it in names and constants. Lint (`local/no-comment`) fails any comment except a JSDoc block holding only type tags (`@param {T} name`, `@returns {T}`, `@typedef`, `@property`, `@template`, `@type`, `@callback`) with no prose.
 
