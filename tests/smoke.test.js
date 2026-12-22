@@ -85,10 +85,10 @@ test('a failing brew flow fails the run and the evidence says FAIL', async () =>
   assert.match(formatEvidence(url, outcome), /RESULT: FAIL/);
 });
 
-test('homelab:deploy runs the smoke check after keg deploy, and the chain stops on its failure', () => {
+test('homelab:deploy runs the smoke check after manta deploy, and the chain stops on its failure', () => {
   const { scripts } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const steps = scripts['homelab:deploy'].split(' && ');
-  assert.ok(steps.findIndex(step => step.includes('keg deploy')) < steps.indexOf('npm run homelab:smoke'), 'smoke must come after keg deploy');
+  assert.ok(steps.findIndex(step => step.includes('manta deploy')) < steps.indexOf('npm run homelab:smoke'), 'smoke must come after manta deploy');
   assert.equal(steps.at(-1), 'npm run homelab:smoke', 'smoke must be the last step so its exit code is the deploy exit code');
 });
 
