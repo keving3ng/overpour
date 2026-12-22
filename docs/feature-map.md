@@ -61,6 +61,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Back during a brew does what `Return to recipe` does: the brew pauses and the recipe shows; Forward shows the paused brew. The brew itself is never in the address or storage (POUR-17)
 - Leaving the editor (save, cancel or delete) replaces its entry, so Back after saving goes to where the editor was opened from
 - Back from the first screen leaves the app, as on any site
+- A new screen opens at the top; Back returns to the same place in the list (POUR-81)
 
 ## Editor (flow: `editor-create-validate-save-delete`)
 

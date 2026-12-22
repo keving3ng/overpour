@@ -103,6 +103,22 @@ function screenText(page, text) {
   return page.locator('#app').getByText(text);
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function assertListKeepsItsPlace(page) {
+  const scrollY = () => page.evaluate(() => globalThis.scrollY);
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.locator('.recipe-row').last().scrollIntoViewIfNeeded();
+  await page.evaluate(() => globalThis.scrollBy(0, 1));
+  const listPosition = await scrollY();
+  assert.ok(listPosition > 0, 'the library is long enough to scroll');
+  await page.locator('.recipe-row').last().click();
+  await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  assert.equal(await scrollY(), 0, 'a recipe opens at the top (POUR-81)');
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Library' }).waitFor();
+  assert.equal(await scrollY(), listPosition, 'Back returns to the same place in the list (POUR-81)');
+}
+
 /** @param {import('@playwright/test').Page} page @returns {Promise<string>} */
 function focusedId(page) {
   return page.evaluate(() => globalThis.document.activeElement?.id ?? '');
@@ -614,6 +630,7 @@ const FLOWS = {
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/');
     await snap('back-to-home');
+    await assertListKeepsItsPlace(page);
   },
 
   async 'offline-shell'(page, snap) {
