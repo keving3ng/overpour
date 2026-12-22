@@ -103,6 +103,41 @@ function screenText(page, text) {
   return page.locator('#app').getByText(text);
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function assertUnsavedChangesAreKept(page) {
+  const name = page.getByLabel('Name', { exact: true });
+  const typed = await name.inputValue();
+  /** @param {() => Promise<unknown>} leave */
+  const declineToLeave = async leave => {
+    const question = page.waitForEvent('dialog').then(async dialog => {
+      await dialog.dismiss();
+      return dialog.message();
+    });
+    await Promise.all([question, leave()]);
+    assert.match(await question, /Leave without saving/);
+    assert.equal(await name.inputValue(), typed, 'choosing to stay keeps what was typed (POUR-82)');
+  };
+  await declineToLeave(() => page.getByRole('button', { name: 'Cancel' }).click());
+  await declineToLeave(() => page.evaluate(() => globalThis.history.back()));
+  await declineToLeave(() => page.evaluate(() => globalThis.history.back()));
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertListKeepsItsPlace(page) {
+  const scrollY = () => page.evaluate(() => globalThis.scrollY);
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.locator('.recipe-row').last().scrollIntoViewIfNeeded();
+  await page.evaluate(() => globalThis.scrollBy(0, 1));
+  const listPosition = await scrollY();
+  assert.ok(listPosition > 0, 'the library is long enough to scroll');
+  await page.locator('.recipe-row').last().click();
+  await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  assert.equal(await scrollY(), 0, 'a recipe opens at the top (POUR-81)');
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Library' }).waitFor();
+  assert.equal(await scrollY(), listPosition, 'Back returns to the same place in the list (POUR-81)');
+}
+
 /** @param {import('@playwright/test').Page} page @returns {Promise<string>} */
 function focusedId(page) {
   return page.evaluate(() => globalThis.document.activeElement?.id ?? '');
@@ -259,6 +294,7 @@ const FLOWS = {
     await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
     await page.getByLabel('Water (g)', { exact: true }).fill('250');
     await page.getByLabel('Total time').fill('2:30');
+    await assertUnsavedChangesAreKept(page);
     const steps = page.locator('.editor-step');
     const notes = page.locator('.editor-notes');
     assert.equal(await notes.getAttribute('open'), null, 'empty Notes start closed');
@@ -614,6 +650,7 @@ const FLOWS = {
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/');
     await snap('back-to-home');
+    await assertListKeepsItsPlace(page);
   },
 
   async 'offline-shell'(page, snap) {

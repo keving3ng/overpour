@@ -13,10 +13,12 @@ import { installRoutes } from './views/routes.js';
 import { showStartScreen } from './views/start.js';
 import { requestPersistentStorage } from './views/storage-protection.js';
 import { renderSummary } from './views/summary.js';
+import { warnBeforeClosingWithChanges } from './views/unsaved-changes.js';
 
 installRoutes({ home: renderHome, library: renderLibrary, detail: renderDetail, selectRecipe, editor: renderEditor, beginBrew,
   leaveBrew: leaveBrewScreen, resumeBrew, summary: renderSummary });
 installBackNavigation();
+warnBeforeClosingWithChanges();
 watchOfflineStatus();
 loadSavedRecipes();
 showStartScreen(appState.recipes);

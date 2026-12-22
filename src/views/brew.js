@@ -5,7 +5,7 @@ import {
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
 import { fmt, parseTime } from '../recipe-validation.js';
-import { padTwoDigits } from '../format.js';
+import { gramsToAdd, padTwoDigits } from '../format.js';
 import { esc, optionalElement, requireElement } from './dom.js';
 import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUpIn } from './motion.js';
 import { buzz } from './haptics.js';
@@ -118,7 +118,7 @@ function stepCardMarkup(brew, recipe, view) {
   const { displayIndex, isUpcoming } = view;
   const step = itemAt(recipe.steps, displayIndex);
   const previousTarget = displayIndex > 0 ? Number(itemAt(recipe.steps, displayIndex - 1).target) : 0;
-  const phaseAmount = Math.max(0, Number(step.target) - previousTarget);
+  const phaseAmount = gramsToAdd(Number(step.target), previousTarget);
   const startsIn = fmt(Math.max(0, Math.floor(step.at - brew.elapsed)));
   const dots = recipe.steps.map((_, index) => {
     const state = index === displayIndex ? 'active' : index < brew.activeStep ? 'done' : '';

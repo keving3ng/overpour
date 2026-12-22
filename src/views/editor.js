@@ -7,6 +7,7 @@ import { esc, noticeMarkup, queryAll, requireElement, setFormError } from './dom
 import { ADD_STEP_MS, slideUpIn } from './motion.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
+import { mayLeaveEditor, watchForUnsavedChanges } from './unsaved-changes.js';
 import { protectFirstRecipe } from './storage-protection.js';
 
 /** @typedef {import('../types.js').EditorStepDraft} EditorStepDraft */
@@ -225,10 +226,15 @@ export function renderEditor(id = null) {
     `<div><h1>${editing ? 'Edit recipe' : 'New recipe'}</h1></div><span></span></header>`,
     `${editorFormMarkup(initial, editing)}${noticeMarkup()}`,
   ].join(''), 'editor', { recipeId: id });
-  requireElement('#cancel').onclick = () => found ? routes().selectRecipe(found.id) : routes().library();
+  requireElement('#cancel').onclick = () => {
+    if (!mayLeaveEditor()) return;
+    if (found) routes().selectRecipe(found.id);
+    else routes().library();
+  };
   requireElement('#add-step').onclick = addEditorStep;
   const form = requireElement('#recipe-form');
   wireStepList(/** @type {HTMLFormElement} */ (form));
+  watchForUnsavedChanges(/** @type {HTMLFormElement} */ (form));
   const editedId = found ? found.id : null;
   form.addEventListener('submit', event => saveRecipe(event, editedId));
   document.querySelector('#delete-recipe')?.addEventListener('click', () => { if (editedId) deleteRecipe(editedId); });

@@ -11,7 +11,9 @@ import { recordScreen } from './history.js';
 export function shell(content, page = 'home', route = {}) {
   if (page !== 'brew') stopBrewActivity();
   recordScreen(page, route);
-  const enterClass = page !== appState.page ? ' page-enter' : '';
+  const opening = page !== appState.page;
+  const enterClass = opening ? ' page-enter' : '';
   appState.page = page;
   requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
+  if (opening) window.scrollTo(0, 0);
 }
