@@ -22,6 +22,8 @@ const COUNTDOWN_SETTLE_MS = 2200;
 const HALF_COUNTDOWN_MS = 1500;
 const RUNNING_SAMPLE_MS = 5000;
 const STEP_TWO_MS = 45_000;
+const STEP_PREVIEW_MS = 32_000;
+const DOUBLE_TAP_MS = 120;
 const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
 const BREW_SECONDS = 210;
@@ -153,8 +155,15 @@ async function assertStepChangeAnnouncedOnce(page) {
   await liveRegions.evaluate(region => region.setAttribute('data-original', 'yes'));
   await page.keyboard.press('Enter');
   await screenText(page, 'Timer running').waitFor();
-  await page.clock.runFor(STEP_TWO_MS);
+  await page.clock.runFor(STEP_PREVIEW_MS);
+  await screenText(page, 'UP NEXT').waitFor();
+  const secondsLeft = async () => Number((await page.locator('#phase-countdown').textContent())?.split(':')[1]);
+  const before = await secondsLeft();
+  await page.clock.runFor(SECONDS_TO_MS);
+  assert.equal(await secondsLeft(), before - 1, 'the time to the next step counts down (POUR-88)');
+  await page.clock.runFor(STEP_TWO_MS - STEP_PREVIEW_MS - SECONDS_TO_MS);
   await page.locator('.step-card[data-step="1"]').waitFor();
+  assert.equal(await page.locator('.water-target b').textContent(), '+70g TO ADD THIS PHASE', 'the water to add is the step total less the one before (POUR-88)');
   assert.equal(await liveRegions.count(), 1, 'step changes add no live region (POUR-58)');
   assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'the live region is not recreated by renders (POUR-58)');
   assert.match((await liveRegions.textContent()) ?? '', /Step 2 of 6: Pour 2/, 'the new step is announced (POUR-58)');
@@ -237,6 +246,9 @@ const FLOWS = {
     await page.getByRole('button', { name: '☆ Set as default' }).click();
     await page.getByRole('button', { name: '★ Default recipe' }).waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Home' }).click();
+    await page.getByRole('button', { name: `Open ${HOFFMANN_RECIPE} recipe` }).waitFor();
+    await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     await page.getByRole('button', { name: /Chad Wong V60/ }).click();
     const credit = page.getByRole('link', { name: '@dailycafeclub' });
@@ -286,7 +298,7 @@ const FLOWS = {
       const countBeep = () => Object.assign(globalThis, { beeps: Reflect.get(globalThis, 'beeps') + 1 });
       class StubAudioContext {
         currentTime = 0;
-        state = 'running';
+        state = 'suspended';
         destination = {};
         constructor() { Object.assign(globalThis, { audio: this }); }
         async resume() { this.state = 'running'; }
@@ -311,6 +323,7 @@ const FLOWS = {
     await page.clock.pauseAt(CLOCK_START_MS);
     await page.getByRole('button', { name: /Brew this recipe/ }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).click();
+    assert.equal(await page.evaluate(() => Reflect.get(globalThis, 'audio')?.state), 'running', 'the Start tap turns the sound on (POUR-88)');
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.evaluate(() => Object.assign(Reflect.get(globalThis, 'audio'), { state: 'interrupted' }));
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
@@ -422,8 +435,9 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Restart brew' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
     await screenText(page, 'Tap Start to begin').waitFor();
-    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('button', { name: 'Return to recipe' }).dblclick({ delay: DOUBLE_TAP_MS });
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: DEFAULT_RECIPE }).count(), 1, 'a double tap leaves only one screen (POUR-88)');
   },
 
   async 'brew-exit-during-countdown'(page, snap) {
@@ -565,7 +579,7 @@ const FLOWS = {
     assert.equal(await focusedId(page), 'finish-brew', 'focus moves from Pause to Finish when the brew ends (POUR-88)');
     assert.equal(await page.getByText('Steps advance automatically.').count(), 0, 'a finished brew has no steps left to advance (POUR-80)');
     await snap('complete');
-    await page.getByRole('button', { name: 'Finish' }).click();
+    await page.getByRole('button', { name: 'Finish' }).dblclick({ delay: DOUBLE_TAP_MS });
     await page.getByRole('heading', { name: /brewing|enjoy|next time|good morning/ }).waitFor();
     await snap('summary');
     await page.getByRole('button', { name: 'Brew again' }).click();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
-import { saveLibraryFilterChoice, savedLibraryFilters, saveSoundCues, soundCuesEnabled } from '../src/settings-store.js';
+import { brewCountingEnabled, saveBrewCounting, saveLibraryFilterChoice, savedLibraryFilters, saveSoundCues, soundCuesEnabled } from '../src/settings-store.js';
 
 const SOUND_KEY = 'overpour.sound.v1';
 
@@ -46,4 +46,14 @@ test('POUR-42 library filters are remembered, and unreadable storage means no fi
   storage.broken = true;
   assert.deepEqual(savedLibraryFilters(), { water: null, coffee: null });
   assert.equal(saveLibraryFilterChoice({ water: 250, coffee: 15 }), false);
+});
+
+test('POUR-88 brews are counted until switched off, and never when the choice cannot be read', () => {
+  const storage = installStorage({});
+  assert.equal(brewCountingEnabled(), true);
+  assert.equal(saveBrewCounting(false), true);
+  assert.equal(brewCountingEnabled(), false);
+  saveBrewCounting(true);
+  storage.broken = true;
+  assert.equal(brewCountingEnabled(), false);
 });

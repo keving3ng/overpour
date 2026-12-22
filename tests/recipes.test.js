@@ -60,3 +60,12 @@ test('POUR-42 saved library filters keep positive numbers and treat anything els
   ];
   for (const [stored, expected] of cases) assert.deepEqual(parseStoredFilters(stored), expected, JSON.stringify(stored));
 });
+
+test('POUR-88 the total written in a step note is the total the step aims for', () => {
+  for (const recipe of builtInRecipes) {
+    for (const step of recipe.steps) {
+      const totals = [...step.note.matchAll(/to (\d+)\s?g/gi)].map(match => Number(match[1]));
+      if (totals.length > 0) assert.ok(totals.includes(step.target), `${recipe.id} ${step.title}: note says ${totals}, target is ${step.target}`);
+    }
+  }
+});

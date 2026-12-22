@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pourFor, todayLine, validatePour } from '../src/pour-counter.js';
+import { pourFor, todayLine, utcDay, validatePour } from '../src/pour-counter.js';
 import { builtInRecipes } from '../src/recipes.js';
 import { POURS_TABLE_SQL } from '../worker/schema.js';
 
@@ -37,4 +37,9 @@ test('POUR-47 today\'s line names the recipe\'s method, and a broken answer show
 test('POUR-47 schema review: the pours table stores only day, method, recipe id and a count', () => {
   const columns = [...POURS_TABLE_SQL.matchAll(/^\s+(\w+)\s+(?:TEXT|INTEGER)/gm)].map(match => match[1]);
   assert.deepEqual(columns, ['day', 'method', 'recipe_id', 'count']);
+});
+
+test('POUR-88 brews are counted by calendar day in UTC', () => {
+  assert.equal(utcDay(new Date('2026-12-22T23:30:00Z')), '2026-12-22');
+  assert.equal(utcDay(new Date('2026-12-22T19:30:00-05:00')), '2026-12-23');
 });

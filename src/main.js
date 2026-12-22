@@ -3,6 +3,7 @@ import { appState } from './app-state.js';
 import { forgetLegacyBrew } from './recipe-store.js';
 import { beginBrew, handleVisibilityChange, leaveBrewScreen, resumeBrew } from './views/brew.js';
 import { renderDetail, selectRecipe } from './views/detail.js';
+import { installDoubleTapGuard } from './views/double-tap.js';
 import { installBackNavigation } from './views/history.js';
 import { renderHome } from './views/home.js';
 import { renderLibrary } from './views/library.js';
@@ -14,6 +15,7 @@ import { renderSummary } from './views/summary.js';
 installRoutes({ home: renderHome, library: renderLibrary, detail: renderDetail, selectRecipe, beginBrew,
   leaveBrew: leaveBrewScreen, resumeBrew, summary: renderSummary });
 installBackNavigation();
+installDoubleTapGuard();
 watchOfflineStatus();
 forgetLegacyBrew();
 showStartScreen(appState.recipes);
