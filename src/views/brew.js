@@ -22,6 +22,7 @@ import { syncWakeLock } from './wake-lock.js';
 const PERCENT = 100;
 const FULL_CIRCLE_DEGREES = 360;
 const STEP_SLIDE_PX = 8;
+const FOCUS_HANDOFF = new Map([['timer-start', 'timer-ring'], ['timer-ring', 'pause']]);
 
 /**
  * @typedef {object} BrewView
@@ -85,7 +86,7 @@ function timerRingMarkup(brew, recipe, view) {
     : '';
   const reading = view.isCountingDown ? brew.startCountdown : fmt(Math.floor(brew.elapsed));
   return [
-    `<section class="timer-stage"><div class="progress-ring ${ringClasses}" style="--progress:${progress}%" role="timer"`,
+    `<section class="timer-stage"><div class="progress-ring ${ringClasses}" id="timer-ring" tabindex="-1" style="--progress:${progress}%" role="timer"`,
     ` aria-label="${fmt(Math.floor(brew.elapsed))} elapsed of ${esc(recipe.time)}">${markers}${startButton}`,
     `<div class="timer-inner ${view.isCountingDown ? 'is-counting' : ''}"><span>${timerLabel(brew, view)}</span>`,
     `<strong id="elapsed">${reading}</strong>`,
@@ -176,7 +177,10 @@ function announceBrew(brew, recipe, view, entering) {
 
 /** @param {string} focusedId */
 function restoreFocus(focusedId) {
-  if (focusedId) document.getElementById(focusedId)?.focus();
+  if (!focusedId) return;
+  const handoffId = FOCUS_HANDOFF.get(focusedId);
+  const handoff = handoffId ? document.getElementById(handoffId) : null;
+  (handoff ?? document.getElementById(focusedId))?.focus();
 }
 
 /** @param {boolean} [animateStep] */

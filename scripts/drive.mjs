@@ -512,12 +512,14 @@ const FLOWS = {
     await startBrewScreen(page);
     await assertBrewControlsAreTheTimerControls(page);
     await snap('unstarted');
-    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.locator('#timer-start').focus();
+    await page.keyboard.press('Enter');
     await page.getByText('GET READY').waitFor();
     assert.equal(await page.locator('#pause').count(), 0, 'no pause or resume control during the start countdown (POUR-74)');
     await snap('countdown');
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await screenText(page, 'Timer running').waitFor();
+    assert.equal(await focusedId(page), 'pause', 'focus moves from Start to Pause once the timer runs (POUR-76)');
     await page.clock.runFor(RUNNING_SAMPLE_MS);
     assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[4-6]$/);
     await snap('running');

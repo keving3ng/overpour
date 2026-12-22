@@ -89,7 +89,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Restart brew`
 - Button `Return to recipe`
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
-- Keyboard focus stays on the pause control through pause, resume and step changes; one hidden live region outside the screen announces each step and status change once (POUR-58)
+- Keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each step and status change once (POUR-58)
 
 - Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
 
