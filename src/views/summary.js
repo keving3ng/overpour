@@ -1,6 +1,5 @@
 import { appState } from '../app-state.js';
 import { itemAt } from '../item-at.js';
-import { ratio } from '../recipe-validation.js';
 import { ANYTIME_LINES, MORNING_END_HOUR, MORNING_LINES, MORNING_START_HOUR, SUMMARY_SCENE } from '../summary-art.js';
 import { esc, requireElement } from './dom.js';
 import { routes } from './routes.js';
@@ -23,10 +22,7 @@ function summaryMarkup(recipe, line) {
     `<figure class="summary-art" aria-hidden="true">${SUMMARY_SCENE}</figure>`,
     `<button class="icon-button summary-back" id="summary-back" type="button" aria-label="Back to recipe">←</button>`,
     `<section class="summary-copy"><h1>${esc(line.start)} <em>${esc(line.emphasis)}</em></h1>`,
-    `<p>${esc(recipe.name)} · ${esc(recipe.brewer)}</p></section>`,
-    `<section class="metrics" aria-label="Brew measurements">`,
-    `<div><strong>${esc(recipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(recipe.water)}g</strong><span>WATER</span></div>`,
-    `<div><strong>${ratio(recipe)}</strong><span>RATIO</span></div><div><strong>${esc(recipe.time)}</strong><span>TIME</span></div></section>`,
+    `<p>${esc(recipe.name)}</p><p>${esc(recipe.coffee)}g coffee · ${esc(recipe.water)}g water · ${esc(recipe.time)}</p></section>`,
     `<div class="sticky-action">`,
     `<button class="primary-button" id="summary-brew-again" type="button">Brew again</button>`,
     `<button class="favorite-button" id="summary-recipes" type="button">Back to recipes</button></div>`,

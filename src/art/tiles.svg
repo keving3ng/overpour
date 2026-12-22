@@ -1,98 +1,32 @@
 <svg viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
 <rect x="0" y="0" width="390" height="420" rx="0" fill="#f7f1e8" />
-<svg x="-1" y="-35" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
+<svg x="-15" y="0" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#ecb866" />
 <path d="M0 0H98A98 98 0 0 1 0 98Z" fill="#d8784d" />
-<path d="M0 0H58A58 58 0 0 1 0 58Z" fill="#ecb866" /></g></svg>
-<svg x="97" y="-35" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#ecb866" />
-<path d="M18 40H68V62A25 25 0 0 1 18 62Z" fill="#153f37" />
-<path d="M68 48H74A10 10 0 0 1 74 68H66" fill="none" stroke="#153f37" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<rect x="14" y="90" width="60" height="5" rx="2" fill="#d8784d" />
-<path d="M34 32C26 24 42 18 34 9M52 32C44 24 60 18 52 9" fill="none" stroke="#fffaf4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="195" y="-35" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#829e78" />
-<path d="M0 98C0 40 40 0 98 0C98 58 58 98 0 98Z" fill="#153f37" />
-<path d="M4 94L84 14M30 68V42M30 68H56M52 46V26M52 46H72" fill="none" stroke="#b7c6a6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="293" y="-35" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#d8784d" />
-<circle cx="49" cy="49" r="40" fill="#fffaf4" />
-<circle cx="49" cy="49" r="28" fill="#153f37" />
-<circle cx="49" cy="49" r="16" fill="#ecb866" />
-<circle cx="49" cy="49" r="6" fill="#fffaf4" /></g></svg>
-<svg x="-1" y="63" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#fffaf4" />
-<g transform="translate(49 49) rotate(-40)" ><ellipse cx="0" cy="0" rx="37" ry="25" fill="#3a2118" />
-<path d="M-35 3C-14 -17 12 19 35 -3" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg>
-<svg x="97" y="63" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#d8784d" />
-<circle cx="49" cy="98" r="44" fill="#ecb866" />
-<circle cx="49" cy="98" r="28" fill="#fffaf4" />
-<path d="M95.8 71.0L113.1 61.0" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M76.0 51.2L86.0 33.9" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M49.0 44.0L49.0 24.0" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M22.0 51.2L12.0 33.9" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M2.2 71.0L-15.1 61.0" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="195" y="63" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
+<path d="M0 0H58A58 58 0 0 1 0 58Z" fill="#d8784d" /></g></svg>
+<svg x="125" y="0" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
 <path d="M13 18H85L60 62H38Z" fill="#fffaf4" />
-<path d="M30 26L43 56M49 26V56M68 26L55 56" fill="none" stroke="#829e78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M30 26L43 56M49 26V56M68 26L55 56" fill="none" stroke="#fffaf4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
 <rect x="28" y="62" width="42" height="8" rx="4" fill="#d8784d" />
 <path d="M49 76C40 88 45 94 49 94S58 88 49 76Z" fill="#d8784d" /></g></svg>
-<svg x="293" y="63" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#b7c6a6" />
-<path d="M-2 18C14 2 34 2 49 18S84 34 100 18" fill="none" stroke="#153f37" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M-2 40C14 24 34 24 49 40S84 56 100 40" fill="none" stroke="#153f37" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M-2 62C14 46 34 46 49 62S84 78 100 62" fill="none" stroke="#153f37" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M-2 84C14 68 34 68 49 84S84 100 100 84" fill="none" stroke="#153f37" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="-1" y="161" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#829e78" />
-<circle cx="49" cy="49" r="40" fill="#153f37" />
-<circle cx="49" cy="49" r="28" fill="#f7f1e8" />
-<circle cx="49" cy="49" r="16" fill="#d8784d" />
-<circle cx="49" cy="49" r="6" fill="#153f37" /></g></svg>
-<svg x="97" y="161" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
-<path d="M27 13C12 33 18 43 27 43S42 33 27 13Z" fill="#ecb866" />
-<path d="M71 13C56 33 62 43 71 43S86 33 71 13Z" fill="#fffaf4" />
-<path d="M27 57C12 77 18 87 27 87S42 77 27 57Z" fill="#fffaf4" />
-<path d="M71 57C56 77 62 87 71 87S86 77 71 57Z" fill="#ecb866" /></g></svg>
-<svg x="195" y="161" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#f3c9a8" />
+<svg x="265" y="0" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#829e78" />
+<path d="M0 0H98A98 98 0 0 1 0 98Z" fill="#153f37" />
+<path d="M0 0H58A58 58 0 0 1 0 58Z" fill="#153f37" /></g></svg>
+<svg x="-15" y="140" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#fffaf4" />
+<g transform="translate(49 49) rotate(-40)" ><ellipse cx="0" cy="0" rx="37" ry="25" fill="#3a2118" />
+<path d="M-35 3C-14 -17 12 19 35 -3" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg>
+<svg x="125" y="140" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#d8784d" />
+<circle cx="49" cy="98" r="40" fill="#fffaf4" /></g></svg>
+<svg x="265" y="140" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#f3c9a8" />
 <path d="M18 40H68V62A25 25 0 0 1 18 62Z" fill="#b4552f" />
 <path d="M68 48H74A10 10 0 0 1 74 68H66" fill="none" stroke="#b4552f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
 <rect x="14" y="90" width="60" height="5" rx="2" fill="#153f37" />
 <path d="M34 32C26 24 42 18 34 9M52 32C44 24 60 18 52 9" fill="none" stroke="#fffaf4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="293" y="161" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#ecb866" />
-<g transform="translate(49 49) rotate(-40)" ><ellipse cx="0" cy="0" rx="37" ry="25" fill="#153f37" />
-<path d="M-35 3C-14 -17 12 19 35 -3" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg>
-<svg x="-1" y="259" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#d8784d" />
-<path d="M0 98C0 40 40 0 98 0C98 58 58 98 0 98Z" fill="#fffaf4" />
-<path d="M4 94L84 14M30 68V42M30 68H56M52 46V26M52 46H72" fill="none" stroke="#d8784d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="97" y="259" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#b7c6a6" />
-<path d="M13 18H85L60 62H38Z" fill="#153f37" />
-<path d="M30 26L43 56M49 26V56M68 26L55 56" fill="none" stroke="#b7c6a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-<rect x="28" y="62" width="42" height="8" rx="4" fill="#b4552f" />
-<path d="M49 76C40 88 45 94 49 94S58 88 49 76Z" fill="#b4552f" /></g></svg>
-<svg x="195" y="259" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#fffaf4" />
-<path d="M-2 18C14 2 34 2 49 18S84 34 100 18" fill="none" stroke="#d8784d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M-2 40C14 24 34 24 49 40S84 56 100 40" fill="none" stroke="#d8784d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M-2 62C14 46 34 46 49 62S84 78 100 62" fill="none" stroke="#d8784d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M-2 84C14 68 34 68 49 84S84 100 100 84" fill="none" stroke="#d8784d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="293" y="259" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
-<circle cx="49" cy="98" r="44" fill="#d8784d" />
-<circle cx="49" cy="98" r="28" fill="#ecb866" />
-<path d="M95.8 71.0L113.1 61.0" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M76.0 51.2L86.0 33.9" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M49.0 44.0L49.0 24.0" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M22.0 51.2L12.0 33.9" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M2.2 71.0L-15.1 61.0" fill="none" stroke="#d8784d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="-1" y="357" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
-<circle cx="49" cy="98" r="44" fill="#ecb866" />
-<circle cx="49" cy="98" r="28" fill="#d8784d" />
-<path d="M95.8 71.0L113.1 61.0" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M76.0 51.2L86.0 33.9" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M49.0 44.0L49.0 24.0" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M22.0 51.2L12.0 33.9" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M2.2 71.0L-15.1 61.0" fill="none" stroke="#ecb866" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
-<svg x="97" y="357" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#d8784d" />
-<path d="M27 13C12 33 18 43 27 43S42 33 27 13Z" fill="#fffaf4" />
-<path d="M71 13C56 33 62 43 71 43S86 33 71 13Z" fill="#153f37" />
-<path d="M27 57C12 77 18 87 27 87S42 77 27 57Z" fill="#153f37" />
-<path d="M71 57C56 77 62 87 71 87S86 77 71 57Z" fill="#fffaf4" /></g></svg>
-<svg x="195" y="357" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#829e78" />
-<g transform="translate(49 49) rotate(-40)" ><ellipse cx="0" cy="0" rx="37" ry="25" fill="#fffaf4" />
-<path d="M-35 3C-14 -17 12 19 35 -3" fill="none" stroke="#153f37" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg>
-<svg x="293" y="357" width="98" height="98" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#ecb866" />
-<path d="M0 0H98A98 98 0 0 1 0 98Z" fill="#153f37" />
-<path d="M0 0H58A58 58 0 0 1 0 58Z" fill="#d8784d" /></g></svg>
+<svg x="-15" y="280" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#153f37" />
+<circle cx="49" cy="49" r="30" fill="#ecb866" /></g></svg>
+<svg x="125" y="280" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#b7c6a6" />
+<path d="M0 98C0 40 40 0 98 0C98 58 58 98 0 98Z" fill="#153f37" />
+<path d="M4 94L84 14M30 68V42M30 68H56M52 46V26M52 46H72" fill="none" stroke="#153f37" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
+<svg x="265" y="280" width="140.5" height="140.5" viewBox="0 0 98 98"><g transform="translate(0 0)" ><rect x="0" y="0" width="98" height="98" rx="0" fill="#d8784d" />
+<path d="M0 0H98A98 98 0 0 1 0 98Z" fill="#fffaf4" />
+<path d="M0 0H58A58 58 0 0 1 0 58Z" fill="#fffaf4" /></g></svg>
 </svg>
