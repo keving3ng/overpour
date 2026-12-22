@@ -8,6 +8,7 @@
  * @property {(id: string) => void} selectRecipe Makes a recipe current and shows it, or shows the library if it is gone.
  * @property {(id?: string | null, duplicate?: boolean) => void} editor
  * @property {() => void} beginBrew
+ * @property {() => void} summary Shows the summary of the brew that just finished.
  */
 
 /** @type {Routes | null} */

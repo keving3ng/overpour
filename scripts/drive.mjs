@@ -495,11 +495,18 @@ const FLOWS = {
     // Tetsu Kasuya 4:6 starts new steps at 0:45, 1:30, 2:10 and 2:40, then finishes at 3:30.
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
     await snap('complete');
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await page.getByText('Finished in 3:30 against a target of 3:30.').waitFor();
+    await snap('summary');
     await page.getByRole('button', { name: 'Brew again' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
     assert.equal(await page.locator('#pause').isHidden(), true, 'Brew again resets to an unstarted brew (POUR-75)');
-    await page.getByRole('button', { name: 'Return to recipe' }).click();
-    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await page.getByRole('button', { name: 'Back to recipes' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
   },
 };
 
