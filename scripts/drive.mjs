@@ -496,7 +496,7 @@ const FLOWS = {
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
     await snap('complete');
     await page.getByRole('button', { name: 'Finish' }).click();
-    await page.getByText('Finished in 3:30 against a target of 3:30.').waitFor();
+    await page.getByRole('heading', { name: /brewing|enjoy|next time|good morning/ }).waitFor();
     await snap('summary');
     await page.getByRole('button', { name: 'Brew again' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();

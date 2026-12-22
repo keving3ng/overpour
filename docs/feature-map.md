@@ -75,6 +75,6 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Status text `Brew complete`
 - Elapsed time `3:30` for the default recipe
 - Button `Finish` (opens the summary)
-- Summary screen with text `Finished in 3:30 against a target of 3:30.`
+- Summary screen with an illustration, a short closing line and the recipe's measurements
 - Button `Brew again` (summary and brew), `Back to recipes` (summary)
 - Button `Return to recipe`

@@ -1,29 +1,29 @@
 import { appState } from '../app-state.js';
-import { fmt, ratio } from '../recipe-validation.js';
-import { ACTIVE_DESIGN_ID, MORNING_ENDS_BEFORE_HOUR, MORNING_LINE, SUMMARY_DESIGNS, SUMMARY_LINES } from '../summary-art.js';
+import { itemAt } from '../item-at.js';
+import { ratio } from '../recipe-validation.js';
+import { ANYTIME_LINES, MORNING_END_HOUR, MORNING_LINES, MORNING_START_HOUR, SUMMARY_SCENE } from '../summary-art.js';
 import { esc, requireElement } from './dom.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 
-export function thanksLine(now = new Date()) {
-  if (now.getHours() < MORNING_ENDS_BEFORE_HOUR) return MORNING_LINE;
-  return SUMMARY_LINES[Math.floor(Math.random() * SUMMARY_LINES.length)] ?? SUMMARY_LINES[0];
+/** @typedef {import('../types.js').Recipe} Recipe */
+/** @typedef {import('../summary-art.js').SummaryLine} SummaryLine */
+
+/** @param {Date} now @returns {SummaryLine} */
+function pickLine(now) {
+  const hour = now.getHours();
+  const isMorning = hour >= MORNING_START_HOUR && hour < MORNING_END_HOUR;
+  const lines = isMorning ? [...MORNING_LINES, ...ANYTIME_LINES] : ANYTIME_LINES;
+  return itemAt(lines, Math.floor(Math.random() * lines.length));
 }
 
-export function activeDesign() {
-  return SUMMARY_DESIGNS.find(design => design.id === ACTIVE_DESIGN_ID) ?? SUMMARY_DESIGNS[0];
-}
-
-function summaryMarkup(recipe, elapsedSeconds) {
+/** @param {Recipe} recipe @param {SummaryLine} line @returns {string} */
+function summaryMarkup(recipe, line) {
   return [
-    `<header class="detail-header"><button class="icon-button" id="summary-back" type="button" aria-label="Back to recipe">←</button>`,
-    `<span>SUMMARY</span><span></span></header>`,
-    `<section class="detail-hero">`,
-    `<p class="eyebrow">${esc(recipe.brewer).toUpperCase()}</p><h1>${esc(recipe.name)}</h1>`,
-    `<p class="recipe-description">Finished in ${fmt(elapsedSeconds)} against a target of ${esc(recipe.time)}.</p>`,
-    `</section>`,
-    `<figure class="summary-art" aria-hidden="true">${activeDesign().svg}</figure>`,
-    `<p class="summary-thanks" id="summary-thanks">${esc(thanksLine())}</p>`,
+    `<figure class="summary-art" aria-hidden="true">${SUMMARY_SCENE}</figure>`,
+    `<button class="icon-button summary-back" id="summary-back" type="button" aria-label="Back to recipe">←</button>`,
+    `<section class="summary-copy"><h1>${esc(line.start)} <em>${esc(line.emphasis)}</em></h1>`,
+    `<p>${esc(recipe.name)} · ${esc(recipe.brewer)}</p></section>`,
     `<section class="metrics" aria-label="Brew measurements">`,
     `<div><strong>${esc(recipe.coffee)}g</strong><span>COFFEE</span></div><div><strong>${esc(recipe.water)}g</strong><span>WATER</span></div>`,
     `<div><strong>${ratio(recipe)}</strong><span>RATIO</span></div><div><strong>${esc(recipe.time)}</strong><span>TIME</span></div></section>`,
@@ -33,9 +33,9 @@ function summaryMarkup(recipe, elapsedSeconds) {
   ].join('');
 }
 
+/** Shows the page a finished brew leads to. */
 export function renderSummary() {
-  const { brew, currentRecipe } = appState;
-  shell(summaryMarkup(currentRecipe, brew.elapsed), 'summary');
+  shell(summaryMarkup(appState.currentRecipe, pickLine(new Date())), 'summary');
   requireElement('#summary-back').onclick = () => routes().detail();
   requireElement('#summary-brew-again').onclick = () => routes().beginBrew();
   requireElement('#summary-recipes').onclick = () => routes().library();
