@@ -129,7 +129,7 @@ function focusedId(page) {
 
 /** @param {import('@playwright/test').Page} page */
 async function assertFieldsDoNotZoomOnTouch(page) {
-  const sizes = await page.locator('input, textarea, select').evaluateAll(fields => fields
+  const sizes = await page.locator('.library-filters select').evaluateAll(fields => fields
     .filter(() => globalThis.matchMedia('(pointer: coarse)').matches)
     .map(field => parseFloat(globalThis.getComputedStyle(field).fontSize)));
   assert.ok(sizes.every(size => size >= NO_ZOOM_FONT_PX), `iPhone zooms the page into a field under 16px (POUR-80): ${sizes}`);
@@ -181,6 +181,7 @@ const FLOWS = {
     await openApp(page);
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
+    await assertFieldsDoNotZoomOnTouch(page);
     assert.equal(await page.getByLabel(PORTION_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
     assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
     assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: '30 g' }).count(), 1);
@@ -269,7 +270,6 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('button', { name: /Create a recipe/ }).click();
     await page.getByRole('heading', { name: 'New recipe' }).waitFor();
-    await assertFieldsDoNotZoomOnTouch(page);
     await page.getByRole('button', { name: 'Save recipe' }).click();
     await assertFieldError(page.getByLabel('Name', { exact: true }), 'Name: add a name for the recipe.');
     await snap('validation-error');

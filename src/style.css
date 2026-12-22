@@ -82,7 +82,7 @@
 .phone.summary{padding-top:0}.summary-art{position:relative;margin:0 -24px;height:clamp(200px,50svh,430px);overflow:hidden;border-radius:0 0 34px 34px}.summary-art svg{display:block;width:100%;height:100%}.summary-back{position:absolute;z-index:2;top:calc(20px + env(safe-area-inset-top));left:20px;border-radius:50%;background:var(--paper);box-shadow:0 3px 12px #0003}.summary-copy{display:grid;align-content:center;text-align:center;min-height:calc(50svh - 145px);padding:14px 0}.summary-copy h1{font-size:clamp(30px,4.8svh,40px)}.summary-copy h1 em{white-space:nowrap}.summary-copy p{margin-top:14px;color:var(--muted);font-size:14px}
 @media(prefers-reduced-motion:no-preference){.summary-art .steam path{animation:steam-drift 4s ease-in-out infinite alternate}.summary-art .steam path:nth-child(2){animation-delay:-1.3s}.summary-art .steam path:nth-child(3){animation-delay:-2.6s}}
 @keyframes steam-drift{from{transform:translate(-2px,3px);opacity:.65}to{transform:translate(3px,-4px);opacity:1}}
-@media(pointer:coarse){.phone input,.phone textarea,.phone select,.library-filters select{font-size:16px}}
+@media(pointer:coarse){.library-filters select{font-size:16px}}
 @media(orientation:landscape) and (max-height:500px){
   body{padding:0}
   .phone{min-height:100dvh;border-radius:0}
