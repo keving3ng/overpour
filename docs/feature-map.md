@@ -75,5 +75,6 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Finish` (opens the summary)
 - Summary screen with an illustration, a short closing line and the recipe's name and time
 - Back from the summary shows the recipe, and Forward shows the summary again (POUR-91)
+- On a phone held sideways the closing line and recipe name show above the summary buttons, not behind them (flow: `brew-sideways`, POUR-91)
 - Button `Brew again` (summary), `Back to recipes` (summary)
 - Button `Return to recipe`

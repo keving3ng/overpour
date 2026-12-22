@@ -1,8 +1,8 @@
 <svg viewBox="0 0 390 420" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
-<rect x="-400" y="-200" width="1190" height="820" rx="0" fill="#f3c9a8" />
+<rect x="-2000" y="-200" width="4390" height="820" rx="0" fill="#f3c9a8" />
 <path d="M75 340V170A120 120 0 0 1 315 170V340Z" fill="#fffaf4" />
 <circle cx="248" cy="146" r="40" fill="#d8784d" />
-<rect x="-400" y="334" width="1190" height="286" rx="0" fill="#d8784d" />
+<rect x="-2000" y="334" width="4390" height="286" rx="0" fill="#d8784d" />
 <path d="M118 322C78 336 86 388 114 398C132 402 134 386 122 382" fill="none" stroke="#153f37" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
 <path d="M92 335C78 262 104 222 126 212C118 194 116 170 120 150L140 168C150 164 164 164 174 168L194 150C198 170 196 194 188 212C210 222 236 262 222 335Z" fill="#153f37" />
 <path d="M137 190Q143 184 149 190M165 190Q171 184 177 190" fill="none" stroke="#fffaf4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />

@@ -66,6 +66,8 @@
   .brew .step-card,.brew .step-dots,.brew .timer-hint{grid-column:2}
   .brew .step-card{align-self:center}
   .brew .brew-controls{grid-row:5}
+  .summary-art{height:calc(100svh - 210px - env(safe-area-inset-bottom))}
+  .summary-copy{min-height:0}
 }
 @media(orientation:landscape) and (max-height:360px){
   .brew .timer-hint{display:none}

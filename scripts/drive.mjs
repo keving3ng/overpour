@@ -219,6 +219,19 @@ async function assertFitsSidewaysPhones(page) {
   }
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function assertSummaryLineShowsSideways(page) {
+  for (const phone of SIDEWAYS_PHONES) {
+    await page.setViewportSize(phone);
+    await page.screenshot();
+    const { lineBottom, actionTop } = await page.evaluate(() => ({
+      lineBottom: globalThis.document.querySelector('.summary-copy p')?.getBoundingClientRect().bottom ?? Infinity,
+      actionTop: globalThis.document.querySelector('.sticky-action')?.getBoundingClientRect().top ?? 0,
+    }));
+    assert.ok(lineBottom <= actionTop, `POUR-91 the summary's closing line is not hidden behind its buttons on a ${phone.width}x${phone.height} phone: ${lineBottom} > ${actionTop}`);
+  }
+}
+
 /** @typedef {(label: string) => Promise<void>} Snap */
 /** @type {Record<string, (page: import('@playwright/test').Page, snap: Snap) => Promise<void>>} */
 const FLOWS = {
@@ -563,6 +576,11 @@ const FLOWS = {
     await screenText(page, 'Brew complete').waitFor();
     await assertFitsSidewaysPhones(page);
     await snap('complete');
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await page.getByRole('button', { name: 'Brew again' }).waitFor();
+    await assertSummaryLineShowsSideways(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await snap('summary');
   },
 
   async 'brew-press-during-change'(page) {
