@@ -70,6 +70,21 @@ test('stored recipes from older versions are accepted only when every required f
   for (const recipe of invalid) assert.equal(isValidStoredRecipe(recipe), false, JSON.stringify(recipe));
 });
 
+test('POUR-79 stored recipes need steps in time order, starting within the total time', () => {
+  const recipeWithSteps = (...times) => ({
+    id: 'a', name: 'A', brewer: 'B', coffee: 15, water: 250, time: '2:30',
+    steps: times.map(at => ({ title: 'Pour', at, note: 'Pour', target: 250 })),
+  });
+  const cases = [
+    ['in order', recipeWithSteps(0, 45, 150), true],
+    ['out of order', recipeWithSteps(0, 90, 45), false],
+    ['two steps at once', recipeWithSteps(0, 45, 45), false],
+    ['past the total time', recipeWithSteps(0, 151), false],
+    ['before the start', recipeWithSteps(-5, 45), false],
+  ];
+  for (const [label, recipe, valid] of cases) assert.equal(isValidStoredRecipe(recipe), valid, label);
+});
+
 function manySteps(count) {
   const indexes = [...Array(count).keys()];
   return {
