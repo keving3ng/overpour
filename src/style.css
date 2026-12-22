@@ -53,3 +53,5 @@
 .backup{margin:34px 0 10px;padding-top:20px;border-top:1px solid var(--line)}.backup-status{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 0 14px}.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .install-hint{display:flex;gap:10px;align-items:start;justify-content:space-between;margin:0 0 22px;padding:14px 14px 12px 16px;border-radius:15px;background:#153f37;color:#fffaf4}.install-hint p{font-size:12px;line-height:1.5}.install-hint strong{display:block;font-size:13px;margin-bottom:4px}.install-hint .text-button{color:#cfe0d8;flex:none;padding:6px 4px;font-weight:700}
 .pours-today{margin-top:-18px;color:var(--ink,inherit);font-weight:700}
+
+.summary-art{display:grid;justify-items:center;margin:18px 0 6px}.summary-art svg{width:min(240px,70%);height:auto;display:block}.summary-thanks{text-align:center;font-size:18px;font-weight:700;color:var(--ink);margin:4px 0 14px}
