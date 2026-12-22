@@ -46,24 +46,6 @@ async function openRecipeFromLibrary(page, recipeName) {
   await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
 }
 
-/** @param {import('@playwright/test').Page} page @param {string} name */
-async function createRecipe(page, name) {
-  await page.getByRole('button', { name: 'Library' }).click();
-  await page.getByRole('button', { name: /Create a recipe/ }).click();
-  await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByLabel('Brewer').fill('V60');
-  await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
-  await page.getByLabel('Water (g)', { exact: true }).fill('250');
-  const steps = page.locator('.editor-step');
-  for (const [index, [target, note]] of [['50', 'Wet all the grounds.'], ['250', 'Pour to 250g.']].entries()) {
-    await steps.nth(index).locator('summary').click();
-    await steps.nth(index).getByLabel('Pour to (g)').fill(target);
-    await steps.nth(index).getByLabel('What to do').fill(note);
-  }
-  await page.getByRole('button', { name: 'Save recipe' }).click();
-  await page.getByRole('heading', { name }).waitFor();
-}
-
 /** @param {import('@playwright/test').Page} page */
 async function startBrewScreen(page) {
   await openRecipeFromLibrary(page, DEFAULT_RECIPE);
@@ -78,24 +60,6 @@ async function assertBrewControlsAreTheTimerControls(page) {
   assert.equal(await page.getByRole('button', { name: /^(Back|Skip|Previous|Next)/ }).count(), 0, 'no Back or Skip control on the brew screen');
   assert.equal(await page.locator('#pause').count(), 0, 'no pause or resume control before the brew starts (POUR-74)');
   assert.equal(await screenText(page, 'Tap Start to begin').count(), 1);
-}
-
-/**
- * @param {import('@playwright/test').Locator} field
- * @param {string} message
- */
-async function assertFieldError(field, message) {
-  await field.page().locator('.field-error').filter({ hasText: message }).waitFor();
-  const state = await field.evaluate(element => {
-    const doc = element.ownerDocument;
-    const ids = (element.getAttribute('aria-describedby') ?? '').split(' ');
-    return {
-      focused: element === doc.activeElement,
-      invalid: element.getAttribute('aria-invalid'),
-      description: doc.getElementById(ids[0] ?? '')?.textContent,
-    };
-  });
-  assert.deepEqual(state, { focused: true, invalid: 'true', description: message }, `${message} is beside the focused field and describes it`);
 }
 
 /** @param {import('@playwright/test').Page} page @param {string} text */
@@ -265,181 +229,30 @@ const FLOWS = {
     await page.getByText('That recipe link is not in Overpour').waitFor();
   },
 
-  async 'editor-create-validate-save-delete'(page, snap) {
-    await openApp(page);
-    await page.getByRole('button', { name: 'Library' }).click();
-    await page.getByRole('button', { name: /Create a recipe/ }).click();
-    await page.getByRole('heading', { name: 'New recipe' }).waitFor();
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    await assertFieldError(page.getByLabel('Name', { exact: true }), 'Name: add a name for the recipe.');
-    await snap('validation-error');
-    await page.getByLabel('Name', { exact: true }).fill('Driver V60');
-    await page.getByLabel('Brewer').fill('V60');
-    await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
-    await page.getByLabel('Water (g)', { exact: true }).fill('250');
-    await page.getByLabel('Total time').fill('2:30');
-    const steps = page.locator('.editor-step');
-    const notes = page.locator('.editor-notes');
-    assert.equal(await notes.getAttribute('open'), null, 'empty Notes start closed');
-    assert.equal(await page.locator('.editor-step[open]').count(), 0, 'every step starts closed');
-    await notes.locator('summary').filter({ hasText: 'Notes' }).click();
-    await page.getByLabel('Flavor notes').fill('Sweet and round.');
-    await page.getByLabel('Prep notes').fill('Rinse the filter.\nHeat water to 94C.');
-    /** @param {number} index @param {string[]} values */
-    const fillStep = async (index, [name, at, target, note]) => {
-      const step = steps.nth(index);
-      await step.getByLabel('Step name').fill(name ?? '');
-      await step.getByLabel('Starts at').fill(at ?? '');
-      await step.getByLabel('Pour to (g)').fill(target ?? '');
-      await step.getByLabel('What to do').fill(note ?? '');
+  async 'saved-recipes'(page, snap) {
+    const own = {
+      id: 'driver-own', name: 'My morning V60', brewer: 'V60', coffee: 15, water: 250, time: '2:30',
+      steps: [{ title: 'Bloom', at: 0, note: 'Wet all the grounds.', target: 50 }, { title: 'Pour', at: 45, note: 'Slow circles.', target: 250 }],
     };
-    await steps.nth(0).locator('summary').focus();
-    await page.keyboard.press('Enter');
-    await fillStep(0, ['Bloom', '0:00', '50', 'Wet all the grounds.']);
-    await steps.nth(1).locator('summary').click();
-    assert.equal(await steps.nth(0).getAttribute('open'), null, 'opening a step closes the one before');
-    await fillStep(1, ['Finish', '1:00', '250', '']);
-    await steps.nth(1).locator('summary').click();
-    assert.match(await steps.nth(1).locator('summary').innerText(), /Finish\s*1:00 · 250 g/, 'the closed line shows name, time and water');
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    assert.notEqual(await steps.nth(1).getAttribute('open'), null, 'the step with the blank instruction opens');
-    const blankNote = steps.nth(1).getByLabel('What to do');
-    await assertFieldError(blankNote, 'Step 2, What to do: say how to pour in this step.');
-    await snap('step-error');
-    await blankNote.fill('Pour to 250g and let it drain.');
-    assert.equal(await page.locator('.field-error').count(), 0, 'typing in the field clears its error');
-    await steps.nth(0).locator('summary').click();
-    await steps.nth(0).getByLabel('Starts at').fill('1:30');
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    await assertFieldError(steps.nth(1).getByLabel('Starts at'), 'Step 2, Starts at: start after step 1 at 1:30.');
-    assert.equal(await steps.nth(1).getByLabel('Starts at').getAttribute('aria-describedby'), 'field-error time-help', 'the help text stays described');
-    await snap('step-time-error');
-    await steps.nth(0).locator('summary').click();
-    await steps.nth(0).getByLabel('Starts at').fill('0:00');
-    await page.getByRole('button', { name: /Add a step/ }).click();
-    assert.equal(await steps.count(), 3);
-    assert.notEqual(await steps.nth(2).getAttribute('open'), null, 'a new step opens by itself');
-    assert.equal(await steps.nth(2).getByLabel('Step name').evaluate(field => field === field.ownerDocument.activeElement), true, 'focus moves to the new step');
-    assert.equal(await page.locator('.editor-step[open]').count(), 1, 'only one step is open');
-    await page.getByRole('button', { name: 'Remove step 3' }).click();
-    assert.equal(await steps.count(), 2);
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    await page.getByRole('heading', { name: 'Driver V60' }).waitFor();
-    await page.getByText('Recipe saved on this device.').waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Share recipe' }).count(), 0, 'POUR-46: a recipe saved on this device has no link to share');
-    await snap('saved');
-    const storedRecipes = () => page.evaluate(() => localStorage.getItem('overpour.recipes.v1'));
-    const savedOnce = await storedRecipes();
-    await page.getByRole('button', { name: 'Edit recipe' }).click();
-    await page.getByRole('heading', { name: 'Edit recipe' }).waitFor();
-    assert.notEqual(await page.locator('.editor-notes').getAttribute('open'), null, 'Notes with text start open');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('Recipe saved on this device.').waitFor();
-    assert.equal(await storedRecipes(), savedOnce, 'saving untouched changes nothing');
-    await page.getByRole('button', { name: 'Edit recipe' }).click();
-    await page.getByRole('heading', { name: 'Edit recipe' }).waitFor();
-    await page.getByLabel('Brewer').fill('V60 02');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('V60 02').first().waitFor();
-    await page.getByRole('button', { name: 'Edit recipe' }).click();
-    page.once('dialog', dialog => dialog.accept());
-    await page.getByRole('button', { name: 'Delete this recipe' }).click();
-    await page.getByText('Driver V60 deleted.').waitFor();
-    assert.equal(await page.getByRole('button', { name: /Driver V60/ }).count(), 0);
-  },
-
-  async 'two-tabs'(page, snap) {
-    const other = await page.context().newPage();
-    await openApp(page);
-    await openApp(other);
-    await createRecipe(other, 'Tab B brew');
-    await page.getByRole('button', { name: 'Library' }).click();
-    await page.getByRole('button', { name: /Tab B brew/ }).waitFor();
-    await createRecipe(page, 'Tab A brew');
-    await other.getByRole('button', { name: 'Back' }).click();
-    await other.getByRole('button', { name: 'Library' }).click();
-    await other.getByRole('button', { name: /Tab A brew/ }).waitFor();
-    await other.getByRole('button', { name: /Tab B brew/ }).waitFor();
-    await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('button', { name: 'Library' }).click();
-    await page.getByRole('button', { name: /Tab B brew/ }).click();
-    await page.getByRole('button', { name: 'Edit recipe' }).click();
-    page.once('dialog', dialog => dialog.accept());
-    await page.getByRole('button', { name: 'Delete this recipe' }).click();
-    await page.getByText('Tab B brew deleted.').waitFor();
-    await createRecipe(other, 'Tab B second');
-    await page.reload();
-    await page.getByRole('button', { name: 'Library' }).click();
-    await page.getByRole('button', { name: /Tab B second/ }).waitFor();
-    await page.getByRole('button', { name: /Tab A brew/ }).waitFor();
-    assert.equal(await page.getByRole('button', { name: /Tab B brew/ }).count(), 0, 'a recipe deleted in one tab is not brought back by the other');
-    await snap('library');
-  },
-
-  async 'set-aside-recipes'(page, snap) {
-    const broken = { id: 'driver-broken', name: 'Half a recipe' };
-    await openApp(page);
-    await page.evaluate(value => localStorage.setItem('overpour.recipes.v1', value), JSON.stringify([broken]));
+    const notice = page.getByRole('region', { name: 'Your own recipes' });
     await openApp(page);
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
-    await snap('library');
-    await page.getByText('1 saved recipe could not be read and was set aside.').waitFor();
-    await createRecipe(page, 'Kept V60');
-    const setAside = await page.evaluate(() => localStorage.getItem('overpour.recipes-set-aside.v1'));
-    assert.deepEqual(JSON.parse(setAside ?? '[]'), [broken], 'saving a recipe keeps the set-aside one');
-    await page.getByRole('button', { name: 'Back' }).click();
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export recipes' }).click();
-    const file = path.join(ARTIFACT_DIR, 'overpour-backup-set-aside.json');
-    await (await download).saveAs(file);
-    await page.getByText('Exported 1 recipe (plus 1 set aside)').waitFor();
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).setAside, [broken], 'the backup file carries the set-aside recipe');
-  },
-
-  async 'backup-export-import'(page, snap) {
-    await page.addInitScript(() => {
-      Object.defineProperty(globalThis.navigator, 'storage', { value: { persisted: async () => false, persist: async () => true } });
-    });
-    const recipeName = 'Backup V60';
+    assert.equal(await notice.count(), 0, 'someone without recipes of their own sees no notice');
+    const stored = { 'overpour.recipes.v1': JSON.stringify([own]), 'overpour.preferred.v1': JSON.stringify(own.id) };
+    await page.evaluate(values => Object.entries(values).forEach(([key, value]) => localStorage.setItem(key, value)), stored);
     await openApp(page);
-    await createRecipe(page, recipeName);
-    const hint = page.getByRole('complementary', { name: 'Keep your recipes' });
-    await hint.getByText('Add to Home Screen').waitFor();
-    await page.evaluate(() => globalThis.scrollTo(0, 0));
-    await snap('install-hint');
-    await hint.getByRole('button', { name: 'Dismiss' }).click();
-    assert.equal(await hint.count(), 0, 'Dismiss removes the hint');
-    await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('heading', { name: 'Library' }).waitFor();
-    await page.getByText('This browser has agreed to keep your recipes.').waitFor();
-    await page.getByRole('button', { name: /Create a recipe/ }).click();
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: new RegExp(recipeName) }).click();
-    assert.equal(await hint.count(), 0, 'the hint shows only once');
-    await page.getByRole('button', { name: 'Set as default' }).click();
-    await page.getByRole('button', { name: 'Back' }).click();
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export recipes' }).click();
-    const file = path.join(ARTIFACT_DIR, 'overpour-backup.json');
-    await (await download).saveAs(file);
-    await page.getByText('Exported 1 recipe and your settings').waitFor();
-    await snap('exported');
-    await page.evaluate(() => localStorage.clear());
-    await openApp(page);
-    assert.equal(await page.getByRole('button', { name: new RegExp(recipeName) }).count(), 0, 'clearing site data removes the recipe');
+    await page.getByRole('button', { name: `Open ${DEFAULT_RECIPE} recipe` }).waitFor();
     await page.getByRole('button', { name: 'Library' }).click();
-    const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Import recipes' }).click();
-    await (await chooser).setFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello": 1}') });
-    await page.getByText('This file cannot be imported: it is not an Overpour backup.').waitFor();
-    await snap('rejected');
-    await page.getByLabel('Backup file').setInputFiles(file);
-    await page.getByText('Imported 1 recipe and your settings.').waitFor();
-    await page.getByRole('button', { name: new RegExp(recipeName) }).waitFor();
-    await page.getByRole('button', { name: 'Home' }).click();
-    await page.getByRole('button', { name: `Open ${recipeName} recipe` }).waitFor();
-    await snap('imported');
+    await notice.getByText('Your recipe is still saved on this device').waitFor();
+    await snap('notice');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save a copy' }).click();
+    const file = path.join(ARTIFACT_DIR, 'my-overpour-recipes.txt');
+    await (await download).saveAs(file);
+    assert.match(fs.readFileSync(file, 'utf8'), /My morning V60[\s\S]*0:45 Pour, pour to 250g\. Slow circles\./);
+    const kept = await page.evaluate(() => localStorage.getItem('overpour.recipes.v1'));
+    assert.equal(kept, stored['overpour.recipes.v1'], 'the recipes stay on the device untouched');
   },
 
   async 'sound-cues'(page, snap) {

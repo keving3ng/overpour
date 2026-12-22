@@ -1,5 +1,5 @@
 import { itemAt } from './item-at.js';
-import { parseTime } from './recipe-validation.js';
+import { parseTime } from './format.js';
 
 /** @typedef {import('./types.js').BrewState} BrewState */
 /** @typedef {import('./types.js').Recipe} Recipe */

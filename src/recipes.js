@@ -12,7 +12,6 @@ export const builtInRecipes = [
     water: 300,
     time: '3:30',
     color: 'terracotta',
-    builtIn: true,
     description:
       'The 2016 World Brewers Cup champion’s 4:6 method. A smaller first pour than second is the sweeter-leaning starting point; reversing them ' +
       'shifts the balance toward acidity. Coarse grounds and five pours divide the rest for strength.',
@@ -38,7 +37,6 @@ export const builtInRecipes = [
     water: 320,
     time: '3:15',
     color: 'gold',
-    builtIn: true,
     description:
       'A steady, four-pour 1:16 recipe for a balanced, easy-drinking cup. The flat-bottom Wave and level bed make this a forgiving everyday brew; ' +
       'the flavor will still depend on the coffee and grind.',
@@ -61,7 +59,6 @@ export const builtInRecipes = [
     water: 250,
     time: '2:30',
     color: 'sage',
-    builtIn: true,
     description:
       'A compact 1:16.7 recipe with a small bloom and two pours. Try it with a light, washed coffee when you want its brighter fruit and acidity ' +
       'to stand out.',
@@ -84,7 +81,6 @@ export const builtInRecipes = [
     water: 500,
     time: '3:30',
     color: 'gold',
-    builtIn: true,
     description:
       'James Hoffmann’s HARIO-published V60 recipe uses a bloom swirl, two main pours, then a gentle stir and final swirl to level the bed for an ' +
       'even finish. A clear, balanced baseline for a two-cup brew.',
@@ -110,7 +106,6 @@ export const builtInRecipes = [
     water: 250,
     time: '2:30',
     color: 'sage',
-    builtIn: true,
     description:
       'A smaller, simple pulse-pour V60 for one cup. The short sequence and medium-fine grind give you a quick starting point; grind finer or ' +
       'coarser to suit the coffee and your drawdown.',
@@ -136,7 +131,6 @@ export const builtInRecipes = [
     water: 750,
     time: '5:00',
     color: 'terracotta',
-    builtIn: true,
     description:
       'Counter Culture Coffee’s 1:17 Chemex recipe, sized for a small group (their guide calls it two 12 oz cups). Medium-coarse grounds and a ' +
       '30-second bloom; repeated pours keep the bed evenly wet. The thick Chemex filter makes a particularly clear, light-bodied cup.',
@@ -169,7 +163,6 @@ export const builtInRecipes = [
     water: 1000,
     time: '5:30',
     color: 'gold',
-    builtIn: true,
     description:
       'A one-litre group batch scaled from Counter Culture Coffee’s 1:17 Chemex recipe. The pour pattern is adapted for a larger bed, with a ' +
       'coarse grind as a practical starting point. Expect a clean, light-bodied cup from the thick Chemex filter; this larger dose may drain more ' +
@@ -203,7 +196,6 @@ export const builtInRecipes = [
     water: 250,
     time: '2:15',
     color: 'sage',
-    builtIn: true,
     description: 'Chad Wong’s 2017 World Brewers Cup–winning V60 recipe: a 30g spiral bloom, then a single centre pour to 250g.',
     prep: [
       'Water: 93°C',
@@ -223,7 +215,6 @@ export const builtInRecipes = [
     water: 300,
     time: '3:30',
     color: 'terracotta',
-    builtIn: true,
     description:
       'Tetsu Kasuya’s 10-pour method: a 30g bloom, then 30g every 15 seconds for ten pours in total, for big body and sweetness with almost no bitterness.',
     prep: [
@@ -252,7 +243,6 @@ export const builtInRecipes = [
     water: 225,
     time: '1:15',
     color: 'gold',
-    builtIn: true,
     description: 'Jun’s one-pour recipe (Fix My Brew, episode 22): all 225g of water in a single pour, for a total brew time of 1:15.',
     prep: [
       'Water: 93°C',
@@ -271,7 +261,6 @@ export const builtInRecipes = [
     water: 200,
     time: '2:10',
     color: 'sage',
-    builtIn: true,
     description:
       'The 2026 World Brewers Cup champion’s recipe from @nasjaafar, brewed by Jun (episode 23) on a UFO dripper with a Switch base: ' +
       '100g with the switch open, then 100g with it closed, opened again at 2:00. Ratio 1:13.3.',

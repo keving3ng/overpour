@@ -1,5 +1,7 @@
 # Proposal: optional accounts for sync and backup
 
+Out of date since 2026-12-22: custom recipes, Export and Import are gone (POUR-85), so there are no recipes left to sync.
+
 Status: proposal for review. Approving this document does not approve building it; implementation would be its own ticket(s).
 When: only if the launch gets traction and people ask for their recipes on a second device.
 

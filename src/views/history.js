@@ -2,12 +2,9 @@ import { appState, setNotice } from '../app-state.js';
 import { RECIPE_SCREENS, historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
 
-/**
- * @param {string} screen
- * @param {{ recipeId?: string | null }} [route]
- */
-export function recordScreen(screen, route = {}) {
-  const { entry, url } = screenEntry(screen, route.recipeId === undefined ? appState.currentRecipe.id : route.recipeId);
+/** @param {string} screen */
+export function recordScreen(screen) {
+  const { entry, url } = screenEntry(screen, appState.currentRecipe.id);
   const entryScreen = readScreenEntry(window.history.state).screen;
   const mode = historyMode({ screen, shownScreen: appState.page, entryScreen, restoring: appState.restoringHistory });
   if (mode === 'push') {
@@ -28,7 +25,6 @@ function showEntry(entry) {
   const known = recipeId !== null && appState.recipes.some(recipe => recipe.id === recipeId);
   const sameRecipe = recipeId === appState.currentRecipe.id;
   if (screen === 'library') return routes().library();
-  if (screen === 'editor') return routes().editor(recipeId);
   if (screen === 'brew' && sameRecipe) return routes().resumeBrew();
   if (RECIPE_SCREENS.has(screen) && known) return sameRecipe ? routes().detail() : routes().selectRecipe(recipeId);
   if (RECIPE_SCREENS.has(screen)) return routes().library();

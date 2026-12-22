@@ -1,5 +1,7 @@
 # Iced and flash-brew pour-over recipes for Overpour
 
+The parts about the editor and the backup file are out of date since 2026-12-22 (POUR-85).
+
 Research for POUR-55, 2026-12-15. This is research only: nothing in the app changes. Each recipe Kevin picks becomes its own ticket, and so does any change to how the app handles ice.
 
 ## What I searched and what I left out

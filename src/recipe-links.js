@@ -1,5 +1,3 @@
-import { builtInRecipes } from './recipes.js';
-
 /** @typedef {import('./types.js').Recipe} Recipe */
 
 export const RECIPE_PATH_PREFIX = '/r/';
@@ -34,11 +32,6 @@ export function recipeIdFromPath(pathname) {
     console.warn(`Malformed recipe link ${pathname}`, error);
     return raw;
   }
-}
-
-/** @param {string} id @returns {boolean} */
-export function isShareable(id) {
-  return builtInRecipes.some(recipe => recipe.id === id);
 }
 
 /** @param {Recipe} recipe @returns {string} */

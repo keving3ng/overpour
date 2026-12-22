@@ -4,12 +4,10 @@ import { pourFor, todayLine, validatePour } from '../src/pour-counter.js';
 import { builtInRecipes } from '../src/recipes.js';
 import { POURS_TABLE_SQL } from '../worker/schema.js';
 
-test('POUR-47 a finished brew reports its method, and a custom recipe only as "custom"', () => {
+test('POUR-47 a finished brew reports its method and recipe id', () => {
   const cases = [
     [{ id: 'daily', brewer: 'HARIO V60 · Tetsu Kasuya' }, { method: 'v60', recipeId: 'daily' }],
     [{ id: 'chemex-45-750', brewer: 'Chemex · Counter Culture Coffee' }, { method: 'chemex', recipeId: 'chemex-45-750' }],
-    [{ id: 'my-own-recipe', brewer: 'Kalita Wave 185' }, { method: 'kalita', recipeId: 'custom' }],
-    [{ id: 'my-other', brewer: 'Clever Dripper' }, { method: 'other', recipeId: 'custom' }],
   ];
   for (const [recipe, expected] of cases) assert.deepEqual(pourFor(recipe), expected, recipe.id);
 });

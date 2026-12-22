@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filterRecipes, parseStoredFilters, sortedPositiveUnique } from '../src/recipe-filter.js';
 import { builtInRecipes } from '../src/recipes.js';
-import { isValidStoredRecipe, parseTime } from '../src/recipe-validation.js';
+import { parseTime } from '../src/format.js';
 
-test('built-in recipes all pass the stored-recipe check and have rising times and water targets ending at the full amount', () => {
+test('built-in recipes have rising times and water targets ending at the full amount', () => {
   assert.equal(builtInRecipes.length, 11);
   for (const recipe of builtInRecipes) {
-    assert.equal(isValidStoredRecipe(recipe), true, `${recipe.id} is not a valid recipe`);
     const totalSeconds = parseTime(recipe.time);
     assert.ok(totalSeconds >= 30, `${recipe.id} total time is under 30 s`);
     assert.equal(recipe.steps[0]?.at, 0, `${recipe.id} first step should start at 0 s`);

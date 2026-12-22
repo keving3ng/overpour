@@ -1,5 +1,4 @@
 export const FILTER_RESULTS_MS = 160;
-export const ADD_STEP_MS = 200;
 export const COUNTDOWN_NUMBER_MS = 220;
 export const BREW_STEP_MS = 240;
 export const BREW_STEP_STAGGER_MS = 35;

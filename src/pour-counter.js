@@ -25,7 +25,7 @@ function methodOf(recipe) {
 
 /** @param {{ id: string, brewer?: string }} recipe @returns {{ method: string, recipeId: string }} */
 export function pourFor(recipe) {
-  return { method: methodOf(recipe).id, recipeId: BUILT_IN_IDS.has(recipe.id) ? recipe.id : CUSTOM_RECIPE_ID };
+  return { method: methodOf(recipe).id, recipeId: recipe.id };
 }
 
 /**

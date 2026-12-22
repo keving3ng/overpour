@@ -39,9 +39,3 @@ export function esc(value) {
 export function noticeMarkup() {
   return appState.notice ? `<p class="notice" role="status">${esc(appState.notice)}</p>` : '';
 }
-
-/** @param {string} message */
-export function setFormError(message) {
-  const element = document.querySelector('#form-error');
-  if (element) element.textContent = message;
-}

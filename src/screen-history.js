@@ -7,7 +7,6 @@ import { recipePath } from './recipe-links.js';
  */
 
 export const RECIPE_SCREENS = new Set(['detail', 'brew', 'summary']);
-const SCREENS_WITH_RECIPE = new Set([...RECIPE_SCREENS, 'editor']);
 
 /**
  * @param {string} screen
@@ -15,12 +14,10 @@ const SCREENS_WITH_RECIPE = new Set([...RECIPE_SCREENS, 'editor']);
  * @returns {{ entry: ScreenEntry, url: string }}
  */
 export function screenEntry(screen, recipeId) {
-  const id = SCREENS_WITH_RECIPE.has(screen) ? recipeId : null;
-  const url = RECIPE_SCREENS.has(screen) && id ? recipePath(id) : '/';
+  const id = RECIPE_SCREENS.has(screen) ? recipeId : null;
+  const url = id ? recipePath(id) : '/';
   return { entry: { screen, recipeId: id }, url };
 }
-
-const REPLACED_WHEN_LEFT = new Set(['editor', 'summary']);
 
 /**
  * @param {{ screen: string, shownScreen: string, entryScreen: string, restoring: boolean }} change
@@ -28,7 +25,7 @@ const REPLACED_WHEN_LEFT = new Set(['editor', 'summary']);
  */
 export function historyMode({ screen, shownScreen, entryScreen, restoring }) {
   if (restoring || shownScreen === '' || screen === shownScreen) return 'replace';
-  if (screen === 'summary' || REPLACED_WHEN_LEFT.has(entryScreen)) return 'replace';
+  if (screen === 'summary' || entryScreen === 'summary') return 'replace';
   return 'push';
 }
 

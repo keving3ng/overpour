@@ -4,8 +4,7 @@ import {
   cueForTick, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
-import { fmt, parseTime } from '../recipe-validation.js';
-import { padTwoDigits } from '../format.js';
+import { fmt, padTwoDigits, parseTime } from '../format.js';
 import { esc, optionalElement, requireElement } from './dom.js';
 import { BREW_STEP_MS, BREW_STEP_STAGGER_MS, COUNTDOWN_NUMBER_MS, popIn, slideUpIn } from './motion.js';
 import { buzz } from './haptics.js';

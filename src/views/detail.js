@@ -1,10 +1,8 @@
 import cupArt from '../art/cup.svg?raw';
 import { appState, setNotice } from '../app-state.js';
 import { clearBrew } from '../brew-session.js';
-import { fmt, ratio } from '../recipe-validation.js';
-import { padTwoDigits } from '../format.js';
+import { fmt, padTwoDigits, ratio } from '../format.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
-import { isShareable } from '../recipe-links.js';
 import { saveSoundCues, soundCuesEnabled } from '../settings-store.js';
 import { esc, noticeMarkup, requireElement } from './dom.js';
 import { routes } from './routes.js';
@@ -12,7 +10,6 @@ import { shell } from './shell.js';
 import { shareRecipe } from './share.js';
 import { playConfirmation } from './sound.js';
 import { countBrewsMarkup, wireCountBrews } from './pour-counter.js';
-import { installHintMarkup, wireInstallHint } from './storage-protection.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
@@ -79,18 +76,15 @@ function methodMarkup(recipe) {
 
 export function renderDetail() {
   const recipe = appState.currentRecipe;
-  const editButton = recipe.builtIn
-    ? '<span class="header-spacer" aria-hidden="true"></span>'
-    : '<button class="text-button edit-recipe" id="edit">Edit recipe</button>';
   const isDefault = preferredRecipeId() === recipe.id;
   shell([
-    `<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>${editButton}</header>`,
+    `<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>`,
+    `<span class="header-spacer" aria-hidden="true"></span></header>`,
     `<section class="detail-hero"><div class="coffee-orb large ${esc(recipe.color || 'terracotta')}" aria-hidden="true">${cupArt}</div>`,
     `<p class="eyebrow">${esc(recipe.brewer).toUpperCase()}</p><h1>${esc(recipe.name)}</h1>`,
     `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}`,
-    isShareable(recipe.id) ? shareMarkup() : '',
+    shareMarkup(),
     `</section>`,
-    installHintMarkup(),
     metricsMarkup(recipe),
     soundToggleMarkup(soundCuesEnabled()),
     countBrewsMarkup(),
@@ -103,11 +97,9 @@ export function renderDetail() {
   ].join(''), 'detail');
   requireElement('.back').onclick = routes().library;
   requireElement('#begin').onclick = routes().beginBrew;
-  document.querySelector('#edit')?.addEventListener('click', () => routes().editor(recipe.id));
   requireElement('#sound-toggle').addEventListener('click', toggleSound);
   wireCountBrews(recipe);
-  document.querySelector('#share')?.addEventListener('click', () => shareRecipe(recipe.id));
-  wireInstallHint();
+  requireElement('#share').addEventListener('click', () => shareRecipe(recipe.id));
   requireElement('#favorite').onclick = () => {
     if (!savePreferredRecipeId(recipe.id)) setNotice('Could not save default recipe.');
     renderDetail();

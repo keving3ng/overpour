@@ -9,7 +9,7 @@ const APP_TITLE = 'Overpour — Pour-over coffee';
 function screenTitle(page) {
   const { name } = appState.currentRecipe;
   /** @type {Record<string, string>} */
-  const names = { library: 'Library', detail: name, brew: `Brewing ${name}`, summary: `Finished ${name}`, editor: 'Recipe editor' };
+  const names = { library: 'Library', detail: name, brew: `Brewing ${name}`, summary: `Finished ${name}` };
   return names[page] ? `${names[page]} · Overpour` : APP_TITLE;
 }
 
@@ -23,11 +23,10 @@ function focusHeading() {
 /**
  * @param {string} content
  * @param {string} [page]
- * @param {{ recipeId?: string | null }} [route]
  */
-export function shell(content, page = 'home', route = {}) {
+export function shell(content, page = 'home') {
   if (page !== 'brew') stopBrewActivity();
-  recordScreen(page, route);
+  recordScreen(page);
   const opening = page !== appState.page;
   const firstScreen = appState.page === '';
   const enterClass = opening ? ' page-enter' : '';

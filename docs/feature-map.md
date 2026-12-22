@@ -20,26 +20,18 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Select `COFFEE WEIGHT` (options `Any amount`, then one per distinct dose, such as `30 g`)
 - Both selects are remembered on the device and restored when the Library opens; `Any amount` clears them
 - Empty state `No recipes match these filters.`
-- Button `Create a recipe`
 
-## Set-aside recipes (flow: `set-aside-recipes`)
+## Recipes people made before (flow: `saved-recipes`)
 
-- A saved recipe that no longer passes validation is moved out of the recipe list into its own storage key instead of being deleted on the next save (POUR-62); it is never repaired automatically
-- The Library then shows one line that starts `1 saved recipe could not be read and was set aside.` (with the count)
-- `Export recipes` writes them into the backup file's `setAside` list and the notice says `Exported 1 recipe (plus 1 set aside)`; importing that file sets them aside again on the new device
-
-## Your data (flow: `backup-export-import`)
-
-- On the Library, under the recipes: status text that starts `This browser has agreed to keep your recipes.` when persistent storage is granted, otherwise it says the browser may clear them
-- Button `Export recipes` downloads one versioned JSON file of your own recipes and settings, then the notice `Exported 1 recipe and your settings`
-- Button `Import recipes` opens a file picker; a good file adds its recipes (replacing ones with the same id) and restores the settings with the notice `Imported 1 recipe and your settings.`; a bad file changes nothing and shows `This file cannot be imported: it is not an Overpour backup.` (or the reason)
-- After saving your first recipe of your own, its recipe screen shows the hint `Keep your recipes` (mentions `Add to Home Screen`) once, with button `Dismiss`; it never shows when Overpour runs from the Home Screen
+- Overpour has only its built-in recipes; people can no longer make, edit, import or delete their own (POUR-85)
+- Someone with recipes of their own still stored on the device sees the region `Your own recipes` on the Library, with button `Save a copy`, which downloads them as a readable text file
+- The app never changes or deletes those stored recipes, and a default that points at one falls back to the built-in default
+- Everyone else sees nothing about them
 
 ## Detail (flow: `detail`)
 
 - Heading with the recipe name, for example `James Hoffmann V60`
 - Region `Recipe measurements`
-- Button `Edit recipe` on your own recipes; built-in recipes have no edit or copy button
 - Button `Brew this recipe`
 - Button `☆ Set as default`, which becomes `★ Default recipe`
 - Button `Back`
@@ -49,9 +41,9 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 
 ## Recipe links (flow: `share-link`)
 
-- Each built-in recipe opens at /r/ followed by its id, for example /r/v60-30-500 for `James Hoffmann V60`, in a fresh browser and offline; the address stays there while the recipe (or its brew) shows, so a reload reopens it
+- Each recipe opens at /r/ followed by its id, for example /r/v60-30-500 for `James Hoffmann V60`, in a fresh browser and offline; the address stays there while the recipe (or its brew) shows, so a reload reopens it
 - The page at that address carries that recipe's title in its Open Graph tags, so a pasted link previews with the recipe name
-- Button `Share recipe` on built-in recipes only: opens the system share sheet, or copies the link and shows `Link copied` where there is no share sheet
+- Button `Share recipe`: opens the system share sheet, or copies the link and shows `Link copied` where there is no share sheet
 - An unknown id opens the Library with the notice `That recipe link is not in Overpour`
 
 ## Navigation (flow: `back-navigation`)
@@ -59,29 +51,9 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Every screen change adds one browser history entry, so browser Back and Android back return one screen at a time and Forward goes again (POUR-57)
 - The recipe and brew screens have the recipe's address (/r/ and its id); every other screen is /; a reload reopens the recipe
 - Back during a brew does what `Return to recipe` does: the brew pauses and the recipe shows; Forward shows the paused brew. The brew itself is never in the address or storage (POUR-17)
-- Leaving the editor (save, cancel or delete) replaces its entry, so Back after saving goes to where the editor was opened from
 - Back from the first screen leaves the app, as on any site
 - A new screen opens at the top; Back returns to the same place in the list (POUR-81)
 - Each screen has its own browser title, and opening one moves focus to its heading (POUR-83)
-
-## Editor (flow: `editor-create-validate-save-delete`)
-
-- Headings `New recipe` and `Edit recipe`
-- Fields `Name`, `Coffee (g)`, `Water (g)`, `Total time`, `Brewer` (total time stays its own field: it runs past the last step's start, to the end of the drawdown)
-- Row `Notes` (closed unless the recipe has notes) holding `Flavor notes` and `Prep notes`
-- Each step is one line (number, name, start time, water) that opens to edit; one step is open at a time, and a new step opens by itself with focus on its name
-- Per step: `Step name`, `Starts at`, `Pour to (g)`, `What to do`, and button `Remove step 3` (the number is the step)
-- Saving with an error opens the closed step or Notes that holds the field, marks it, shows the error beside it (linked with aria-describedby) and moves focus to it
-- Button `Add a step`
-- Button `Save recipe` (new) or `Save changes` (existing)
-- Button `Delete this recipe` (your own recipes only)
-- Field errors name the step and field, for example `Name: add a name for the recipe.`, `Step 2, What to do: say how to pour in this step.` and `Step 2, Starts at: start after step 1 at 1:30.`; typing in the field clears its error
-- Notices `Recipe saved on this device.` and `Driver V60 deleted.` (the name is the recipe)
-
-## Two tabs (flow: `two-tabs`)
-
-- A recipe saved in one tab (for example Safari and the Home Screen app) shows in the other tab's `Library` without a reload
-- Saving in one tab keeps the other tab's recipes, and a recipe deleted in one tab is not brought back by a save in the other
 
 ## Brew (flow: `brew-start-pause-reset`)
 

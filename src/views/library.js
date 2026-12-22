@@ -1,12 +1,12 @@
 import { appState } from '../app-state.js';
 import { filterRecipes, sortedPositiveUnique } from '../recipe-filter.js';
-import { esc, noticeMarkup, queryAll, requireElement } from './dom.js';
+import { noticeMarkup, queryAll, requireElement } from './dom.js';
 import { FILTER_RESULTS_MS, slideUpIn } from './motion.js';
 import { nav, wireNav } from './nav.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
-import { backupMarkup, wireBackup } from './backup.js';
+import { savedRecipesMarkup, wireSavedRecipes } from './saved-recipes.js';
 import { saveLibraryFilterChoice, savedLibraryFilters } from '../settings-store.js';
 
 const FILTER_FADE_FROM_OPACITY = 0.45;
@@ -67,24 +67,14 @@ function applyFilters() {
   slideUpIn(results, { fromOpacity: FILTER_FADE_FROM_OPACITY, offsetPx: FILTER_SLIDE_PX, durationMs: FILTER_RESULTS_MS });
 }
 
-/** @returns {string} */
-function setAsideMarkup() {
-  const count = appState.setAsideRecipes;
-  if (count === 0) return '';
-  const one = count === 1;
-  const text = `${count} saved ${one ? 'recipe' : 'recipes'} could not be read and ${one ? 'was' : 'were'} set aside. Export recipes keeps a copy.`;
-  return `<p class="set-aside" id="set-aside" role="note">${esc(text)}</p>`;
-}
-
 export function renderLibrary() {
   const { recipes } = appState;
   const portionSizes = sortedPositiveUnique(recipes.map(recipe => recipe.water));
   const coffeeDoses = sortedPositiveUnique(recipes.map(recipe => recipe.coffee));
   shell([
     `<header class="page-header"><button class="icon-button" id="back" aria-label="Back">←</button><div><h1>Library</h1></div><span></span></header>`,
-    `<p class="page-intro">Recipes save on this device and work offline.</p>`,
-    setAsideMarkup(),
-    `<button class="primary-button create-recipe" id="create">＋ Create a recipe</button>`,
+    `<p class="page-intro">Every recipe works offline.</p>`,
+    savedRecipesMarkup(),
     `<section class="library-filters" aria-label="Filter recipes">`,
     filterField('portion-filter', 'PORTION SIZE', 'ml', portionSizes),
     filterField('coffee-filter', 'COFFEE WEIGHT', 'g', coffeeDoses),
@@ -92,15 +82,13 @@ export function renderLibrary() {
     `<section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p>`,
     `<div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div>`,
     `<p class="empty-filter" id="empty-filter" hidden>No recipes match these filters.</p></section>`,
-    backupMarkup(),
     `${noticeMarkup()}${nav('library')}`,
   ].join(''), 'library');
   requireElement('#back').onclick = routes().home;
-  requireElement('#create').onclick = () => routes().editor();
   requireElement('#portion-filter').addEventListener('change', onFilterChange);
   requireElement('#coffee-filter').addEventListener('change', onFilterChange);
   wireRecipeButtons();
   restoreFilters();
-  wireBackup();
+  wireSavedRecipes();
   wireNav();
 }

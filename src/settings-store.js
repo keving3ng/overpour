@@ -1,6 +1,6 @@
 import { parseStoredFilters } from './recipe-filter.js';
 import {
-  loadCountBrews, loadInstallHintShown, loadLibraryFilters, loadSoundEnabled, saveInstallHintShown, saveCountBrews, saveLibraryFilters, saveSoundEnabled,
+  loadCountBrews, loadLibraryFilters, loadSoundEnabled, saveCountBrews, saveLibraryFilters, saveSoundEnabled,
 } from './storage.js';
 
 /** @typedef {import('./recipe-filter.js').LibraryFilters} LibraryFilters */
@@ -31,21 +31,6 @@ export function savedLibraryFilters() {
 /** @param {LibraryFilters} filters @returns {boolean} */
 export function saveLibraryFilterChoice(filters) {
   const result = saveLibraryFilters(filters);
-  if (!result.ok) console.warn(result.message);
-  return result.ok;
-}
-
-/** @returns {boolean} */
-export function installHintShown() {
-  const result = loadInstallHintShown();
-  if (result.ok) return result.value;
-  console.warn(result.message);
-  return true;
-}
-
-/** @returns {boolean} */
-export function markInstallHintShown() {
-  const result = saveInstallHintShown();
   if (!result.ok) console.warn(result.message);
   return result.ok;
 }

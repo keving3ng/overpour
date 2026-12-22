@@ -4,8 +4,8 @@ import fc from 'fast-check';
 import {
   beginCountdown, createBrewState, decrementCountdown, elapsedAt, leaveBrew, rebaseRun, stepIndexAtElapsed, syncElapsed, tick, toggleRun,
 } from '../src/brew-timer.js';
-import { builtInRecipes } from '../src/recipes.js';
-import { fmt, isValidStoredRecipe, parseTime } from '../src/recipe-validation.js';
+import { fmt, parseTime } from '../src/format.js';
+import { savedRecipesText } from '../src/saved-recipes.js';
 
 const SEED = 20261210;
 const RUNS = 300;
@@ -36,10 +36,8 @@ test('parseTime rejects out-of-range seconds and text that is not m:ss', () => {
   fc.assert(fc.property(notMinutesAndSeconds, text => Number.isNaN(parseTime(text))), OPTIONS);
 });
 
-test('isValidStoredRecipe never throws on arbitrary data and accepts every built-in recipe', () => {
-  fc.assert(fc.property(fc.anything(), value => typeof isValidStoredRecipe(value) === 'boolean'), OPTIONS);
-  fc.assert(fc.property(fc.jsonValue(), value => typeof isValidStoredRecipe(value) === 'boolean'), OPTIONS);
-  fc.assert(fc.property(fc.constantFrom(...builtInRecipes), recipe => isValidStoredRecipe(recipe)), OPTIONS);
+test('any saved data can be written to a copy without failing', () => {
+  fc.assert(fc.property(fc.array(fc.jsonValue()), entries => savedRecipesText(entries).length > 0), OPTIONS);
 });
 
 test('the step index never decreases as elapsed time grows and always names a real step', () => {
@@ -57,7 +55,7 @@ const commandArbitrary = fc.record({
   jumpMs: fc.integer({ min: 0, max: MAX_CLOCK_JUMP_MS }),
 });
 
-/** @param {ReturnType<typeof createBrewState>} state @param {string} action @param {typeof builtInRecipes[number]} recipe @param {number} now */
+/** @param {ReturnType<typeof createBrewState>} state @param {string} action @param {import('../src/types.js').Recipe} recipe @param {number} now */
 function apply(state, action, recipe, now) {
   switch (action) {
     case 'toggle': return toggleRun(state, recipe, now).state;

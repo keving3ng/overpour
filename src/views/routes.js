@@ -4,7 +4,6 @@
  * @property {() => void} library
  * @property {() => void} detail
  * @property {(id: string) => void} selectRecipe
- * @property {(id?: string | null) => void} editor
  * @property {() => void} beginBrew
  * @property {() => void} leaveBrew
  * @property {() => void} resumeBrew

@@ -1,6 +1,6 @@
 # Overpour
 
-Overpour is a pour-over coffee timer web app. It has a recipe library, a guided brew timer with Start and Pause, share links for built-in recipes, backup files for your own recipes, optional sound cues, and an anonymous brew counter. It is built with Vite and plain JavaScript, with no framework.
+Overpour is a pour-over coffee timer web app. It has a recipe library, a guided brew timer with Start and Pause, share links, optional sound cues, and an anonymous brew counter. It is built with Vite and plain JavaScript, with no framework.
 
 <p>
   <img src="docs/screenshots/brew-timer.png" alt="Brew timer mid-brew, showing the current pour phase" width="280">
@@ -20,17 +20,17 @@ Released under the [MIT License](LICENSE).
 
 See [the product plan](docs/product-plan.md) for the inferred product direction, current implementation, and proposed next steps.
 
-Custom recipes are stored only in this browser on this device. Brew progress starts fresh each time the app is opened; there are no accounts, cloud backups, or brew history in v1.
+Settings, such as your default recipe, are stored only in this browser on this device. Brew progress starts fresh each time the app is opened; there are no accounts, custom recipes or brew history.
 
 ## Features
 
-- **Share links.** Each built-in recipe has its own address, `https://overpour.cafe/r/<recipe id>`, with a link preview. Share recipe on the recipe screen opens the phone's share sheet, or copies the link where there is none. Custom recipes have no share link.
-- **Backup.** Export recipes in the Library's Your data section saves your custom recipes and settings (default recipe, sound cues, Library filters) to an `overpour-backup-<date>.json` file. Import recipes reads that file on any device: it adds its recipes, replaces ones with the same id and keeps the rest. Your custom recipes never leave the device any other way.
+- **Share links.** Each recipe has its own address, `https://overpour.cafe/r/<recipe id>`, with a link preview. Share recipe on the recipe screen opens the phone's share sheet, or copies the link where there is none.
+- **Recipes you made before.** Overpour used to let people make their own recipes. Any that are still stored on a device stay there untouched, and the Library offers a text copy of them.
 - **Sound cues.** Off by default; switch them on from any recipe screen. The timer beeps once at each new pour and twice when the brew is done, for phones that cannot vibrate. Phones that can vibrate also buzz at the same moments.
 
 ## Brew counter and privacy
 
-When a brew finishes, Overpour sends one anonymous count to `/api/pours`: the brew method (V60, Kalita Wave, Origami, Chemex or other pour-over) and the built-in recipe id, or `custom` for your own recipes. Nothing else from the recipe is sent, and the request carries no cookies, account or device id. The server keeps only a total per UTC day, method and recipe; your IP address is used only to rate-limit requests, and Overpour does not store or log it. The recipe screen shows how many brews of its method were made today.
+When a brew finishes, Overpour sends one anonymous count to `/api/pours`: the brew method (V60, Kalita Wave, Origami, Chemex or other pour-over) and the recipe id. Nothing else from the recipe is sent, and the request carries no cookies, account or device id. The server keeps only a total per UTC day, method and recipe; your IP address is used only to rate-limit requests, and Overpour does not store or log it. The recipe screen shows how many brews of its method were made today.
 
 Counting is on by default. Turn off Count my brews on any recipe screen to stop sending counts and stop fetching the daily total; the choice is saved on this device.
 
