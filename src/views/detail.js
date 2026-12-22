@@ -1,3 +1,4 @@
+import cupArt from '../art/cup.svg?raw';
 import { appState, setNotice } from '../app-state.js';
 import { clearBrew } from '../brew-session.js';
 import { fmt, ratio } from '../recipe-validation.js';
@@ -84,7 +85,7 @@ export function renderDetail() {
   const isDefault = preferredRecipeId() === recipe.id;
   shell([
     `<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>${editButton}</header>`,
-    `<section class="detail-hero"><div class="coffee-orb large ${esc(recipe.color || 'terracotta')}" aria-hidden="true">☕</div>`,
+    `<section class="detail-hero"><div class="coffee-orb large ${esc(recipe.color || 'terracotta')}" aria-hidden="true">${cupArt}</div>`,
     `<p class="eyebrow">${esc(recipe.brewer).toUpperCase()}</p><h1>${esc(recipe.name)}</h1>`,
     `${recipe.description ? `<p class="recipe-description">${esc(recipe.description)}</p>` : ''}`,
     isShareable(recipe.id) ? shareMarkup() : '',

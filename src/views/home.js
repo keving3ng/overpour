@@ -1,3 +1,4 @@
+import cupArt from '../art/cup.svg?raw';
 import { appState } from '../app-state.js';
 import { itemAt } from '../item-at.js';
 import { preferredRecipeId } from '../recipe-store.js';
@@ -25,7 +26,7 @@ export function renderHome() {
     `<span class="featured-copy"><span class="eyebrow">FEATURED</span><strong class="featured-title">${esc(featured.name)}</strong>`,
     `<span>${esc(featured.coffee)}g coffee · ${esc(featured.water)}g water · ${esc(featured.time)}</span>`,
     `<span class="start-pill">View recipe <b aria-hidden="true">→</b></span></span>`,
-    `<span class="coffee-orb ${esc(featured.color || 'terracotta')}" aria-hidden="true">☕</span></button>`,
+    `<span class="coffee-orb ${esc(featured.color || 'terracotta')}" aria-hidden="true">${cupArt}</span></button>`,
     `<section class="library-heading"><div><h2>Recipes</h2></div>`,
     `<button class="text-button" id="see-all">All recipes <span aria-hidden="true">›</span></button></section>`,
     `<section class="recipe-list" aria-label="Recipes">${recipes.slice(0, HOME_RECIPE_COUNT).map(recipeRow).join('')}</section>`,
