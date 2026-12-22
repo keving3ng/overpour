@@ -13,6 +13,12 @@ function ignoreSecondTapOnNewScreen(event) {
   event.stopPropagation();
 }
 
+/** @param {KeyboardEvent} event */
+function ignoreHeldEnter(event) {
+  if (event.repeat && event.key === 'Enter') event.preventDefault();
+}
+
 export function installDoubleTapGuard() {
+  document.addEventListener('keydown', ignoreHeldEnter, { capture: true });
   document.addEventListener('click', ignoreSecondTapOnNewScreen, { capture: true });
 }

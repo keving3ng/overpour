@@ -58,6 +58,18 @@ async function startBrewScreen(page) {
   assert.equal(await focusedId(page), 'timer-start', 'the brew screen opens with focus on Start (POUR-88)');
 }
 
+/** @param {import('@playwright/test').Page} page @param {string} buttonId */
+async function clickAsTheBrewEnds(page, buttonId) {
+  await page.evaluate(({ brewMs, id }) => {
+    const readClock = Date.now;
+    const endsAt = readClock() + brewMs;
+    const readings = [endsAt - 1000];
+    Date.now = () => readings.pop() ?? endsAt;
+    globalThis.document.getElementById(id)?.click();
+    Date.now = readClock;
+  }, { brewMs: BREW_SECONDS * SECONDS_TO_MS, id: buttonId });
+}
+
 /** @param {import('@playwright/test').Page} page @param {string} selector */
 async function assertReadableText(page, selector) {
   const contrast = await page.locator(selector).evaluate(element => {
@@ -195,6 +207,9 @@ const FLOWS = {
     assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 1);
     await screenText(page, 'Not yet available offline').waitFor();
     assert.equal(await screenText(page, 'Offline ready').count(), 0, 'no offline claim when service worker registration fails (POUR-64)');
+    await page.getByRole('button', { name: 'Home' }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await focusedId(page), 'nav-home', 'pressing Home on Home keeps keyboard focus (POUR-89)');
   },
 
   async 'library-filter'(page, snap) {
@@ -479,6 +494,12 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Restart brew' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
     await screenText(page, 'Tap Start to begin').waitFor();
+    await page.getByRole('button', { name: 'Return to recipe' }).click();
+    await page.getByRole('button', { name: /Brew this recipe/ }).focus();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await screenText(page, 'Tap Start to begin').waitFor();
     await page.getByRole('button', { name: 'Return to recipe' }).dblclick({ delay: DOUBLE_TAP_MS });
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
     assert.equal(await page.getByRole('heading', { name: DEFAULT_RECIPE }).count(), 1, 'a double tap leaves only one screen (POUR-88)');
@@ -568,18 +589,18 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Restart brew' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
-    await page.evaluate(brewMs => {
-      const readClock = Date.now;
-      const endsAt = readClock() + brewMs;
-      const readings = [endsAt - 1000];
-      Date.now = () => readings.pop() ?? endsAt;
-      globalThis.document.getElementById('pause')?.click();
-      Date.now = readClock;
-    }, BREW_SECONDS * SECONDS_TO_MS);
+    await clickAsTheBrewEnds(page, 'pause');
     await page.getByRole('button', { name: 'Resume timer' }).click();
     await page.clock.runFor(2 * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     assert.equal(counted, 2, 'a brew that ends while Pause is being handled is still counted (POUR-89)');
+    await page.getByRole('button', { name: 'Restart brew' }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await clickAsTheBrewEnds(page, 'exit-brew');
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    await page.goForward();
+    await page.getByRole('button', { name: 'Resume timer' }).waitFor();
   },
 
   async 'back-navigation'(page, snap) {
