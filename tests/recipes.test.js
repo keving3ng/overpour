@@ -22,10 +22,12 @@ test('built-in recipes have rising times and water targets ending at the full am
   }
 });
 
-test('POUR-25 a recipe published by someone else names and links its source, and built-ins without one have none', () => {
+test('POUR-25 POUR-86 every recipe that names a person or roaster links its source, and the generic ones link none', () => {
+  const unsourced = builtInRecipes.filter(recipe => !recipe.source).map(recipe => recipe.id);
+  assert.deepEqual(unsourced, ['clean', 'bright', 'v60-15-250']);
   const chadWong = builtInRecipes.find(recipe => recipe.id === 'v60-chad-wong');
   assert.deepEqual(chadWong?.source, { author: '@dailycafeclub', url: 'https://www.instagram.com/p/Dgpa6FTMmjD/' });
-  assert.equal(builtInRecipes.find(recipe => recipe.id === 'daily')?.source, undefined);
+  for (const { id, source } of builtInRecipes) if (source) assert.match(source.url, /^https:\/\//, id);
 });
 
 test('library filter options are the sorted distinct positive amounts, and filters match exactly and combine', () => {

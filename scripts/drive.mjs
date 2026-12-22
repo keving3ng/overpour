@@ -196,8 +196,11 @@ const FLOWS = {
     await page.getByText('Posted by').waitFor();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: new RegExp(DEFAULT_RECIPE) }).click();
+    await page.getByRole('link', { name: 'Hario UK' }).waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /Clean & Sweet/ }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
-    assert.equal(await page.getByRole('link', { name: '@dailycafeclub' }).count(), 0, 'recipes without a source show no credit');
+    assert.equal(await page.getByText('Posted by').count(), 0, 'recipes without a source show no credit');
   },
 
   async 'share-link'(page, snap) {

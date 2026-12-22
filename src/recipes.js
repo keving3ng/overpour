@@ -20,6 +20,10 @@ export const builtInRecipes = [
       'Grind: coarse',
       'Use a V60; let the bed drain between pours',
     ],
+    source: {
+      author: 'Hario UK',
+      url: 'https://www.hario.co.uk/blogs/hario-ambassadors/hario-v60-recipe-interview-with-hario-ambassador-tetsu-kasuya',
+    },
     steps: [
       { title: 'Pour 1 · Bloom', at: 0, note: 'Pour to 50g. This smaller first pour is the sweeter-leaning 4:6 balance.', target: 50 },
       { title: 'Pour 2', at: 45, note: 'Pour to 120g, completing the first 40% of the water.', target: 120 },
@@ -89,6 +93,10 @@ export const builtInRecipes = [
       'Grind: fine-medium',
       'Rinse filter; make a shallow well in the coffee',
     ],
+    source: {
+      author: 'Hario UK',
+      url: 'https://www.hario.co.uk/blogs/hario-ambassadors/hario-v60-recipe-interview-with-hario-ambassador-james-hoffmann',
+    },
     steps: [
       { title: 'Bloom', at: 0, note: 'Pour to 60g, then swirl the brewer to evenly saturate the coffee. Bloom for up to 45 seconds.', target: 60 },
       { title: 'First pour', at: 45, note: 'Pour to 300g by 1:15, with gentle agitation.', target: 300 },
@@ -140,6 +148,7 @@ export const builtInRecipes = [
       'Rinse the filter thoroughly and discard rinse water',
       'Use a 6-cup Chemex or larger',
     ],
+    source: { author: 'Counter Culture Coffee', url: 'https://counterculturecoffee.com/pages/quick-easy-chemex' },
     steps: [
       { title: 'Bloom', at: 0, note: 'Pour to 100g, wetting all the grounds.', target: 100 },
       { title: 'Pour 2', at: 30, note: 'Pour in circles to 200g.', target: 200 },
@@ -173,6 +182,7 @@ export const builtInRecipes = [
       'Rinse the filter thoroughly and discard rinse water',
       'Use an 8-cup Chemex or larger',
     ],
+    source: { author: 'Counter Culture Coffee (45g recipe)', url: 'https://counterculturecoffee.com/pages/quick-easy-chemex' },
     steps: [
       { title: 'Bloom', at: 0, note: 'Pour to 130g, wetting all the grounds.', target: 130 },
       { title: 'Pour 2', at: 30, note: 'Pour to 260g.', target: 260 },
