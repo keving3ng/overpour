@@ -22,7 +22,7 @@ function summaryMarkup(recipe, line) {
     `<figure class="summary-art" aria-hidden="true">${SUMMARY_SCENE}</figure>`,
     `<button class="icon-button summary-back" id="summary-back" type="button" aria-label="Back to recipe">←</button>`,
     `<section class="summary-copy"><h1>${esc(line.start)} <em>${esc(line.emphasis)}</em></h1>`,
-    `<p>${esc(recipe.name)}</p><p>${esc(recipe.coffee)}g coffee · ${esc(recipe.water)}g water · ${esc(recipe.time)}</p></section>`,
+    `<p>${esc(recipe.name)} · ${esc(recipe.time)}</p></section>`,
     `<div class="sticky-action">`,
     `<button class="primary-button" id="summary-brew-again" type="button">Brew again</button>`,
     `<button class="favorite-button" id="summary-recipes" type="button">Back to recipes</button></div>`,
