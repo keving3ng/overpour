@@ -57,7 +57,7 @@ async function assertBrewControlsAreTheTimerControls(page) {
   await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
   assert.equal(await page.locator('#prev').count(), 0, 'the old Back button (#prev) must not exist');
   assert.equal(await page.getByRole('button', { name: /^(Back|Skip|Previous|Next)/ }).count(), 0, 'no Back or Skip control on the brew screen');
-  assert.equal(await page.getByRole('button', { name: 'Resume timer' }).isDisabled(), true, 'the pause control is disabled before the brew starts');
+  assert.equal(await page.locator('#pause').isHidden(), true, 'the pause control is hidden before the brew starts (POUR-74)');
   assert.equal(await page.getByText('Tap Start to begin').count(), 1);
 }
 
@@ -489,6 +489,7 @@ const FLOWS = {
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await page.getByText('Brew complete').waitFor();
+    assert.equal(await page.locator('#pause').isHidden(), true, 'a finished brew shows no Resume control (POUR-74)');
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
     // Tetsu Kasuya 4:6 starts new steps at 0:45, 1:30, 2:10 and 2:40, then finishes at 3:30.
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');

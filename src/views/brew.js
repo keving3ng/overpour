@@ -122,10 +122,11 @@ function stepCardMarkup(brew, recipe, view) {
 function controlsMarkup(brew, view) {
   const { running } = brew;
   const pauseState = `${running ? 'is-running' : ''} ${view.isPaused ? 'is-paused' : ''}`;
+  const hasPauseControl = running || view.isPaused;
   return [
     `<div class="brew-controls"><span class="timer-status" role="status" aria-live="polite">${statusText(brew, view)}</span>`,
     `<button class="pause-button ${pauseState}" id="pause" type="button" aria-label="${running ? 'Pause timer' : 'Resume timer'}"`,
-    ` ${!running && !view.isPaused ? 'disabled' : ''}>`,
+    ` ${hasPauseControl ? '' : 'hidden'}>`,
     `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button></div>`,
   ].join('');
 }
