@@ -85,7 +85,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 
 - Button `Start brew timer` (the Start overlay on the ring; only before the brew starts)
 - Status text `Tap Start to begin`, `GET READY`, `Timer running`, `Timer paused`
-- Button `Pause timer` while running, `Resume timer` while paused or before the start (disabled before the start)
+- Button `Pause timer` while running, `Resume timer` while paused; hidden before the start, during the countdown and once the brew is complete (POUR-74)
 - Button `Restart brew`
 - Button `Return to recipe`
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
@@ -97,4 +97,5 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 
 - Status text `Brew complete`
 - Elapsed time `3:30` for the default recipe
+- No pause or resume control (POUR-74)
 - Button `Return to recipe`

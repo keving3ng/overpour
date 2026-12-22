@@ -121,13 +121,12 @@ function stepCardMarkup(brew, recipe, view) {
 /** @param {BrewState} brew @param {BrewView} view @returns {string} */
 function controlsMarkup(brew, view) {
   const { running } = brew;
-  const pauseState = `${running ? 'is-running' : ''} ${view.isPaused ? 'is-paused' : ''}`;
-  return [
-    `<div class="brew-controls"><span class="timer-status">${statusText(brew, view)}</span>`,
-    `<button class="pause-button ${pauseState}" id="pause" type="button" aria-label="${running ? 'Pause timer' : 'Resume timer'}"`,
-    ` ${!running && !view.isPaused ? 'disabled' : ''}>`,
-    `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button></div>`,
-  ].join('');
+  const pauseButton = running || view.isPaused ? [
+    `<button class="pause-button ${running ? 'is-running' : 'is-paused'}" id="pause" type="button"`,
+    ` aria-label="${running ? 'Pause timer' : 'Resume timer'}">`,
+    `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button>`,
+  ].join('') : '';
+  return `<div class="brew-controls"><span class="timer-status">${statusText(brew, view)}</span>${pauseButton}</div>`;
 }
 
 /** @param {Recipe} recipe @returns {string} */
@@ -198,10 +197,13 @@ function renderBrew(animateStep = false) {
   requireElement('#exit-brew').onclick = exitBrew;
   requireElement('#reset').onclick = resetBrew;
   document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
-  requireElement('#pause').onclick = () => {
-    prepareAudio();
-    if (appState.brew.running || view.isPaused) toggleTimer();
-  };
+  const pauseButton = optionalElement('#pause');
+  if (pauseButton) {
+    pauseButton.onclick = () => {
+      prepareAudio();
+      toggleTimer();
+    };
+  }
   if (brew.running) {
     appState.brew = rebaseRun(brew, Date.now());
     appState.intervals.startTicking(tickBrew);

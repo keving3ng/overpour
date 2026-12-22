@@ -72,7 +72,7 @@ async function assertBrewControlsAreTheTimerControls(page) {
   await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
   assert.equal(await page.locator('#prev').count(), 0, 'the old Back button (#prev) must not exist');
   assert.equal(await page.getByRole('button', { name: /^(Back|Skip|Previous|Next)/ }).count(), 0, 'no Back or Skip control on the brew screen');
-  assert.equal(await page.getByRole('button', { name: 'Resume timer' }).isDisabled(), true, 'the pause control is disabled before the brew starts');
+  assert.equal(await page.locator('#pause').count(), 0, 'no pause or resume control before the brew starts (POUR-74)');
   assert.equal(await screenText(page, 'Tap Start to begin').count(), 1);
 }
 
@@ -514,6 +514,7 @@ const FLOWS = {
     await snap('unstarted');
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.getByText('GET READY').waitFor();
+    assert.equal(await page.locator('#pause').count(), 0, 'no pause or resume control during the start countdown (POUR-74)');
     await snap('countdown');
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await screenText(page, 'Timer running').waitFor();
@@ -623,6 +624,7 @@ const FLOWS = {
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
+    assert.equal(await page.locator('#pause').count(), 0, 'a finished brew shows no pause or resume control (POUR-74)');
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
     await snap('complete');
     await page.getByRole('button', { name: 'Return to recipe' }).click();
