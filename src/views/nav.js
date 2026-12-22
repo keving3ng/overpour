@@ -1,3 +1,5 @@
+import homeIcon from '../art/home.svg?raw';
+import libraryIcon from '../art/library.svg?raw';
 import { setNotice } from '../app-state.js';
 import { queryAll } from './dom.js';
 import { routes } from './routes.js';
@@ -18,8 +20,8 @@ function navButton(active, page, icon, label) {
 /** @param {string} active @returns {string} */
 export function nav(active) {
   return `<nav class="bottom-nav" aria-label="Main navigation">
-    ${navButton(active, 'home', '⌂', 'Home')}
-    ${navButton(active, 'library', '▱', 'Library')}
+    ${navButton(active, 'home', homeIcon, 'Home')}
+    ${navButton(active, 'library', libraryIcon, 'Library')}
   </nav>`;
 }
 
