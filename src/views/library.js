@@ -1,6 +1,6 @@
 import { appState } from '../app-state.js';
 import { filterRecipes, sortedPositiveUnique } from '../recipe-filter.js';
-import { noticeMarkup, queryAll, requireElement } from './dom.js';
+import { noticeMarkup, queryAll, requireElement, showNotice } from './dom.js';
 import { FILTER_RESULTS_MS, slideUpIn } from './motion.js';
 import { nav, wireNav } from './nav.js';
 import { recipeRow } from './recipe-row.js';
@@ -49,7 +49,8 @@ function restoreFilters() {
 function onFilterChange() {
   applyFilters();
   const { portionSelect, coffeeSelect } = filterSelects();
-  saveLibraryFilterChoice({ water: selectedAmount(portionSelect), coffee: selectedAmount(coffeeSelect) });
+  const saved = saveLibraryFilterChoice({ water: selectedAmount(portionSelect), coffee: selectedAmount(coffeeSelect) });
+  showNotice(saved ? '' : 'Could not save the filters.');
 }
 
 function applyFilters() {

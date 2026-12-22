@@ -246,15 +246,16 @@ export function beginBrew() {
 }
 
 function toggleTimer() {
+  const nowMs = Date.now();
   appState.intervals.stopCountdown();
   if (appState.brew.running) {
-    const reachedStep = advanceBrew();
+    const reachedStep = advanceBrew(nowMs);
     if (!appState.brew.running) {
       renderBrew(reachedStep);
       return;
     }
   }
-  const { state, stepChanged } = toggleRun(appState.brew, appState.currentRecipe, Date.now());
+  const { state, stepChanged } = toggleRun(appState.brew, appState.currentRecipe, nowMs);
   appState.brew = state;
   if (!state.running) appState.intervals.stopTicking();
   renderBrew(stepChanged);
@@ -284,9 +285,10 @@ function onCountdownStep() {
 }
 
 export function leaveBrewScreen() {
+  const nowMs = Date.now();
   appState.intervals.stopCountdown();
-  if (appState.brew.running) advanceBrew();
-  appState.brew = leaveBrew(appState.brew, appState.currentRecipe, Date.now());
+  if (appState.brew.running) advanceBrew(nowMs);
+  appState.brew = leaveBrew(appState.brew, appState.currentRecipe, nowMs);
   appState.intervals.stopTicking();
   syncWakeLock();
 }
@@ -324,9 +326,9 @@ function updateTimerReadout() {
   }
 }
 
-/** @returns {boolean} */
-function advanceBrew() {
-  const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, Date.now());
+/** @param {number} nowMs @returns {boolean} */
+function advanceBrew(nowMs) {
+  const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, nowMs);
   buzz(vibrationForTick(appState.brew, state, stepChanged));
   const cue = cueForTick(appState.brew, state, stepChanged);
   playCue(cue);
@@ -337,7 +339,7 @@ function advanceBrew() {
 }
 
 function tickBrew() {
-  const stepChanged = advanceBrew();
+  const stepChanged = advanceBrew(Date.now());
   const state = appState.brew;
   const shownStep = optionalElement('.step-card')?.dataset.step;
   if (shownStep !== String(visibleStepIndex(state, appState.currentRecipe))) {

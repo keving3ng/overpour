@@ -43,7 +43,7 @@ export function wireCountBrews(recipe) {
   const button = requireElement('#count-toggle');
   button.addEventListener('click', () => {
     const turnOn = button.getAttribute('aria-checked') !== 'true';
-    if (!saveBrewCounting(turnOn)) showNotice('Could not save the brew counting setting.');
+    showNotice(saveBrewCounting(turnOn) ? '' : 'Could not save the brew counting setting.');
     const on = brewCountingEnabled();
     button.setAttribute('aria-checked', String(on));
     requireElement('#count-toggle b').textContent = on ? 'On' : 'Off';

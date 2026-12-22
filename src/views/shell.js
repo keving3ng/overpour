@@ -30,10 +30,14 @@ export function shell(content, page = 'home') {
   const opening = page !== appState.page;
   const firstScreen = appState.page === '';
   const enterClass = opening ? ' page-enter' : '';
+  const focusedId = opening ? '' : document.activeElement?.id ?? '';
   appState.page = page;
   requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
   setNotice('');
-  if (!opening) return;
+  if (!opening) {
+    document.getElementById(focusedId)?.focus({ preventScroll: true });
+    return;
+  }
   document.title = screenTitle(page);
   window.scrollTo(0, 0);
   if (!firstScreen && page !== 'brew') focusHeading();

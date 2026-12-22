@@ -12,7 +12,7 @@ import { routes } from './routes.js';
  */
 function navButton(active, page, icon, label) {
   const isActive = active === page;
-  return `<button class="${isActive ? 'nav-active' : ''}" data-nav="${page}" aria-current="${isActive ? 'page' : 'false'}">` +
+  return `<button class="${isActive ? 'nav-active' : ''}" id="nav-${page}" data-nav="${page}" aria-current="${isActive ? 'page' : 'false'}">` +
     `<span aria-hidden="true">${icon}</span>${label}</button>`;
 }
 

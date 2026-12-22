@@ -298,9 +298,18 @@ const FLOWS = {
 
   async 'settings-not-saved'(page, snap) {
     await page.addInitScript(() => {
-      globalThis.Storage.prototype.setItem = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
+      const save = globalThis.Storage.prototype.setItem;
+      Object.assign(globalThis, { storageFull: true });
+      globalThis.Storage.prototype.setItem = function setItem(key, value) {
+        if (Reflect.get(globalThis, 'storageFull')) throw new DOMException('Storage is full', 'QuotaExceededError');
+        save.call(this, key, value);
+      };
     });
     await openApp(page);
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByLabel(PORTION_FILTER).selectOption('500');
+    await page.getByText('Could not save the filters.').waitFor();
+    await page.getByRole('button', { name: 'Home' }).click();
     await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
     for (const [name, message] of /** @type {[RegExp, string][]} */ ([
       [/Sound cues/, 'Could not save the sound setting.'],
@@ -316,6 +325,12 @@ const FLOWS = {
     await snap('notice');
     await page.getByRole('button', { name: 'Set as default' }).click();
     await page.getByText('Could not save default recipe.').waitFor();
+    assert.equal(await focusedId(page), 'favorite', 'keyboard focus stays on the button that was pressed (POUR-89)');
+    await page.evaluate(() => Object.assign(globalThis, { storageFull: false }));
+    await page.getByRole('switch', { name: /Sound cues/ }).click();
+    assert.equal(await page.locator('.notice').count(), 0, 'the notice goes once a choice is saved (POUR-89)');
+    await page.evaluate(() => Object.assign(globalThis, { storageFull: true }));
+    await page.getByRole('switch', { name: /Sound cues/ }).click();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     assert.equal(await page.locator('.notice').count(), 0, 'the notice stays with the screen it is about (POUR-89)');
@@ -550,6 +565,21 @@ const FLOWS = {
     await screenText(page, 'Brew complete').waitFor();
     assert.deepEqual(await buzzes(), [200, 700], 'pausing as the brew ends still gives the final cue (POUR-88)');
     assert.equal(counted, 1, 'and still counts the brew (POUR-88)');
+    await page.getByRole('button', { name: 'Restart brew' }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.evaluate(brewMs => {
+      const readClock = Date.now;
+      const endsAt = readClock() + brewMs;
+      const readings = [endsAt - 1000];
+      Date.now = () => readings.pop() ?? endsAt;
+      globalThis.document.getElementById('pause')?.click();
+      Date.now = readClock;
+    }, BREW_SECONDS * SECONDS_TO_MS);
+    await page.getByRole('button', { name: 'Resume timer' }).click();
+    await page.clock.runFor(2 * SECONDS_TO_MS);
+    await screenText(page, 'Brew complete').waitFor();
+    assert.equal(counted, 2, 'a brew that ends while Pause is being handled is still counted (POUR-89)');
   },
 
   async 'back-navigation'(page, snap) {

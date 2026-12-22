@@ -50,7 +50,7 @@ function soundToggleMarkup(on) {
 function toggleSound() {
   const button = requireElement('#sound-toggle');
   const turnOn = button.getAttribute('aria-checked') !== 'true';
-  if (!saveSoundCues(turnOn)) showNotice('Could not save the sound setting.');
+  showNotice(saveSoundCues(turnOn) ? '' : 'Could not save the sound setting.');
   const on = soundCuesEnabled();
   button.setAttribute('aria-checked', String(on));
   requireElement('#sound-toggle b').textContent = on ? 'On' : 'Off';
