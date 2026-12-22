@@ -10,6 +10,8 @@ test('POUR-57 a new screen adds a history entry; first loads, re-renders, Back/F
     { change: { screen: 'brew', shownScreen: 'brew', entryScreen: 'brew', restoring: false }, mode: 'replace' },
     { change: { screen: 'detail', shownScreen: 'brew', entryScreen: 'detail', restoring: true }, mode: 'replace' },
     { change: { screen: 'detail', shownScreen: 'editor', entryScreen: 'editor', restoring: false }, mode: 'replace' },
+    { change: { screen: 'summary', shownScreen: 'brew', entryScreen: 'brew', restoring: false }, mode: 'replace' },
+    { change: { screen: 'brew', shownScreen: 'summary', entryScreen: 'summary', restoring: false }, mode: 'replace' },
   ];
   for (const { change, mode } of cases) assert.equal(historyMode(change), mode, JSON.stringify(change));
 });

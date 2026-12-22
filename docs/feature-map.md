@@ -98,4 +98,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Status text `Brew complete`
 - Elapsed time `3:30` for the default recipe
 - No pause or resume control (POUR-74)
+- Button `Finish` (opens the summary)
+- Summary screen with an illustration, a short closing line and the recipe's name and time
+- Button `Brew again` (summary), `Back to recipes` (summary)
 - Button `Return to recipe`

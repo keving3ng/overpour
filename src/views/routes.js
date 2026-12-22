@@ -8,6 +8,7 @@
  * @property {() => void} beginBrew
  * @property {() => void} leaveBrew
  * @property {() => void} resumeBrew
+ * @property {() => void} summary
  */
 
 /** @type {Routes | null} */

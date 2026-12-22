@@ -1,5 +1,5 @@
 import { appState, setNotice } from '../app-state.js';
-import { historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
+import { RECIPE_SCREENS, historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
 
 /**
@@ -27,8 +27,8 @@ function showEntry(entry) {
   if (screen === 'library') return routes().library();
   if (screen === 'editor') return routes().editor(recipeId);
   if (screen === 'brew' && sameRecipe) return routes().resumeBrew();
-  if ((screen === 'detail' || screen === 'brew') && known) return sameRecipe ? routes().detail() : routes().selectRecipe(recipeId);
-  if (screen === 'detail' || screen === 'brew') return routes().library();
+  if (RECIPE_SCREENS.has(screen) && known) return sameRecipe ? routes().detail() : routes().selectRecipe(recipeId);
+  if (RECIPE_SCREENS.has(screen)) return routes().library();
   routes().home();
 }
 

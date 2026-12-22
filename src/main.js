@@ -12,9 +12,10 @@ import { watchOfflineStatus } from './views/offline-status.js';
 import { installRoutes } from './views/routes.js';
 import { showStartScreen } from './views/start.js';
 import { requestPersistentStorage } from './views/storage-protection.js';
+import { renderSummary } from './views/summary.js';
 
 installRoutes({ home: renderHome, library: renderLibrary, detail: renderDetail, selectRecipe, editor: renderEditor, beginBrew,
-  leaveBrew: leaveBrewScreen, resumeBrew });
+  leaveBrew: leaveBrewScreen, resumeBrew, summary: renderSummary });
 installBackNavigation();
 watchOfflineStatus();
 loadSavedRecipes();

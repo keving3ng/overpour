@@ -1,0 +1,12 @@
+<svg viewBox="0 0 390 420" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+<rect x="-400" y="-200" width="1190" height="820" rx="0" fill="#f3c9a8" />
+<circle cx="195" cy="232" r="112" fill="#d8784d" />
+<rect x="-400" y="322" width="1190" height="298" rx="0" fill="#153f37" />
+<g transform="translate(195 206) scale(1)" class="steam"><path d="M-12 0C-30 -30 8 -50 -10 -86" fill="none" stroke="#fffaf4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M18 0C2 -24 36 -40 20 -68" fill="none" stroke="#fffaf4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(195 226) scale(1.12)" ><rect x="-104" y="76" width="208" height="12" rx="6" fill="#fffaf4" />
+<path d="M66 14C112 4 112 62 54 58" fill="none" stroke="#fffaf4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M-74 0H74C74 46 48 78 0 78S-74 46 -74 0Z" fill="#fffaf4" />
+<ellipse cx="0" cy="0" rx="74" ry="14" fill="#fffaf4" />
+<ellipse cx="0" cy="1" rx="63" ry="9" fill="#3a2118" /></g>
+</svg>

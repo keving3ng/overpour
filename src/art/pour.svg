@@ -1,0 +1,13 @@
+<svg viewBox="0 0 390 420" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+<rect x="-400" y="-200" width="1190" height="820" rx="0" fill="#153f37" />
+<rect x="-400" y="356" width="1190" height="264" rx="0" fill="#d8784d" />
+<path d="M124 254H196C200 284 220 298 220 324C220 346 204 356 160 356S100 346 100 324C100 298 120 284 124 254Z" fill="#829e78" />
+<path d="M103 308H217C219 313 220 318 220 324C220 346 204 356 160 356S100 346 100 324C100 318 101 313 103 308Z" fill="#3a2118" />
+<path d="M160 92V160" fill="none" stroke="#fffaf4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M84 156H236L188 240H132Z" fill="#fffaf4" />
+<rect x="102" y="238" width="116" height="16" rx="8" fill="#fffaf4" />
+<path d="M276 168C224 172 236 72 194 72C172 72 162 80 160 92" fill="none" stroke="#d8784d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M264 100H342L354 192A8 8 0 0 1 346 201H260A8 8 0 0 1 252 192Z" fill="#d8784d" />
+<circle cx="303" cy="92" r="10" fill="#d8784d" />
+<path d="M344 116C386 112 384 184 354 180" fill="none" stroke="#d8784d" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

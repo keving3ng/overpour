@@ -126,7 +126,8 @@ function controlsMarkup(brew, view) {
     ` aria-label="${running ? 'Pause timer' : 'Resume timer'}">`,
     `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button>`,
   ].join('') : '';
-  return `<div class="brew-controls"><span class="timer-status">${statusText(brew, view)}</span>${pauseButton}</div>`;
+  const finishButton = view.isComplete ? '<button class="pause-button is-running" id="finish-brew" type="button">Finish</button>' : '';
+  return `<div class="brew-controls"><span class="timer-status">${statusText(brew, view)}</span>${pauseButton}${finishButton}</div>`;
 }
 
 /** @param {Recipe} recipe @returns {string} */
@@ -197,6 +198,7 @@ function renderBrew(animateStep = false) {
   requireElement('#exit-brew').onclick = exitBrew;
   requireElement('#reset').onclick = resetBrew;
   document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
+  document.querySelector('#finish-brew')?.addEventListener('click', () => routes().summary());
   const pauseButton = optionalElement('#pause');
   if (pauseButton) {
     pauseButton.onclick = () => {

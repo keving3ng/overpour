@@ -6,7 +6,7 @@ import { recipePath } from './recipe-links.js';
  * @property {string | null} recipeId
  */
 
-const RECIPE_SCREENS = new Set(['detail', 'brew']);
+export const RECIPE_SCREENS = new Set(['detail', 'brew', 'summary']);
 const SCREENS_WITH_RECIPE = new Set([...RECIPE_SCREENS, 'editor']);
 
 /**
@@ -20,12 +20,15 @@ export function screenEntry(screen, recipeId) {
   return { entry: { screen, recipeId: id }, url };
 }
 
+const REPLACED_WHEN_LEFT = new Set(['editor', 'summary']);
+
 /**
  * @param {{ screen: string, shownScreen: string, entryScreen: string, restoring: boolean }} change
  * @returns {'push' | 'replace'}
  */
 export function historyMode({ screen, shownScreen, entryScreen, restoring }) {
-  if (restoring || shownScreen === '' || screen === shownScreen || entryScreen === 'editor') return 'replace';
+  if (restoring || shownScreen === '' || screen === shownScreen) return 'replace';
+  if (screen === 'summary' || REPLACED_WHEN_LEFT.has(entryScreen)) return 'replace';
   return 'push';
 }
 
