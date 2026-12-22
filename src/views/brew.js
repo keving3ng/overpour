@@ -127,7 +127,8 @@ function controlsMarkup(brew, view) {
     `<div class="brew-controls"><span class="timer-status" role="status" aria-live="polite">${statusText(brew, view)}</span>`,
     `<button class="pause-button ${pauseState}" id="pause" type="button" aria-label="${running ? 'Pause timer' : 'Resume timer'}"`,
     ` ${hasPauseControl ? '' : 'hidden'}>`,
-    `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button></div>`,
+    `<span class="pause-icon" aria-hidden="true">${running ? 'Ⅱ' : '▶'}</span><span>${running ? 'Pause' : 'Resume'}</span></button>`,
+    `<button class="pause-button is-running" id="brew-again" type="button" ${view.isComplete ? '' : 'hidden'}>Brew again</button></div>`,
   ].join('');
 }
 
@@ -164,6 +165,7 @@ function renderBrew(animateStep = false) {
   playBrewAnimations(animateStep, view.isCountingDown);
   requireElement('#exit-brew').onclick = exitBrew;
   requireElement('#reset').onclick = resetBrew;
+  requireElement('#brew-again').onclick = resetBrew;
   document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
   requireElement('#pause').onclick = () => {
     prepareAudio();
