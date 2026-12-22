@@ -76,6 +76,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Delete this recipe` (your own recipes only)
 - Field errors name the step and field, for example `Name: add a name for the recipe.`, `Step 2, What to do: say how to pour in this step.` and `Step 2, Starts at: start after step 1 at 1:30.`; typing in the field clears its error
 - Notices `Recipe saved on this device.` and `Driver V60 deleted.` (the name is the recipe)
+- Leaving with unsaved changes by `Cancel`, browser Back or a reload asks first, and staying keeps what was typed; an untouched editor closes without asking (POUR-82)
 
 ## Two tabs (flow: `two-tabs`)
 

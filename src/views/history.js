@@ -1,6 +1,10 @@
 import { appState, setNotice } from '../app-state.js';
 import { RECIPE_SCREENS, historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
+import { mayLeaveEditor } from './unsaved-changes.js';
+
+/** @type {import('../screen-history.js').ScreenEntry | null} */
+let editorEntry = null;
 
 /**
  * @param {string} screen
@@ -8,6 +12,7 @@ import { routes } from './routes.js';
  */
 export function recordScreen(screen, route = {}) {
   const { entry, url } = screenEntry(screen, route.recipeId === undefined ? appState.currentRecipe.id : route.recipeId);
+  if (screen === 'editor') editorEntry = entry;
   const entryScreen = readScreenEntry(window.history.state).screen;
   const mode = historyMode({ screen, shownScreen: appState.page, entryScreen, restoring: appState.restoringHistory });
   if (mode === 'push') {
@@ -37,6 +42,10 @@ function showEntry(entry) {
 
 /** @param {PopStateEvent} event */
 function onPopState(event) {
+  if (appState.page === 'editor' && !mayLeaveEditor()) {
+    window.history.pushState(editorEntry, '', '/');
+    return;
+  }
   if (appState.page === 'brew') routes().leaveBrew();
   setNotice('');
   appState.restoringHistory = true;

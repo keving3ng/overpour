@@ -100,6 +100,25 @@ function screenText(page, text) {
 }
 
 /** @param {import('@playwright/test').Page} page */
+async function assertUnsavedChangesAreKept(page) {
+  const name = page.getByLabel('Name', { exact: true });
+  const typed = await name.inputValue();
+  /** @param {() => Promise<unknown>} leave */
+  const declineToLeave = async leave => {
+    const question = page.waitForEvent('dialog').then(async dialog => {
+      await dialog.dismiss();
+      return dialog.message();
+    });
+    await Promise.all([question, leave()]);
+    assert.match(await question, /Leave without saving/);
+    assert.equal(await name.inputValue(), typed, 'choosing to stay keeps what was typed (POUR-82)');
+  };
+  await declineToLeave(() => page.getByRole('button', { name: 'Cancel' }).click());
+  await declineToLeave(() => page.evaluate(() => globalThis.history.back()));
+  await declineToLeave(() => page.evaluate(() => globalThis.history.back()));
+}
+
+/** @param {import('@playwright/test').Page} page */
 async function assertListKeepsItsPlace(page) {
   const scrollY = () => page.evaluate(() => globalThis.scrollY);
   await page.getByRole('button', { name: 'Library' }).click();
@@ -262,6 +281,7 @@ const FLOWS = {
     await page.getByLabel('Coffee (g)', { exact: true }).fill('15');
     await page.getByLabel('Water (g)', { exact: true }).fill('250');
     await page.getByLabel('Total time').fill('2:30');
+    await assertUnsavedChangesAreKept(page);
     const steps = page.locator('.editor-step');
     const notes = page.locator('.editor-notes');
     assert.equal(await notes.getAttribute('open'), null, 'empty Notes start closed');
