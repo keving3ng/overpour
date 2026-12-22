@@ -24,7 +24,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 ## Code layout
 
 - `src/main.js` is bootstrap only: it installs the routes and shows the first screen.
-- Domain modules are DOM-free and importable in Node: `recipes.js` (data), `format.js` (time parsing and formatting), `recipe-filter.js`, `brew-timer.js` (pure brew state functions and the only timers), `saved-recipes.js` (the text copy of recipes people made before POUR-85), plus `app-state.js`, `recipe-store.js`, `brew-session.js`, `storage.js` (the only `localStorage` user).
+- Domain modules are DOM-free and importable in Node: `recipes.js` (data), `format.js` (time parsing and formatting), `recipe-filter.js`, `brew-timer.js` (pure brew state functions and the only timers), plus `app-state.js`, `recipe-store.js`, `brew-session.js`, `storage.js` (the only `localStorage` user).
 - Screens live in `src/views/` and reach each other only through `views/routes.js`. Lint fails if a domain module imports from `src/views/` or uses `document`, `window` or a timer.
 - All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
 - Home screen icons (`public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) are generated from `public/icon.svg` by `npm run icons`; rerun it and commit the PNGs after changing the SVG. `tests/icons.test.js` fails if a manifest or apple-touch icon file is missing or the wrong size.
@@ -39,7 +39,7 @@ Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the le
 
 ## Post-release smoke check
 
-To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. Exit 1 means do not call the release live.
+To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. With `BASE_URL` set, the driver answers `/api/pours` itself, so a live check never adds to the brew count. Exit 1 means do not call the release live.
 
 ## Code Review Rules
 
@@ -50,7 +50,7 @@ Blockers (request changes):
 - A CI step fails, or the change adds an `eslint-disable`, an entry in `eslint-suppressions.json`, or a `@ts-` suppression.
 - A domain module gains DOM, timer or `localStorage` use, or a screen reaches another screen without `views/routes.js`.
 - New mutable state outside `appState`, or a caught error that is swallowed instead of returned, logged or shown with `setNotice()`.
-- A change to stored data (storage keys) that loses a person's settings, or that changes or deletes the recipes they made before POUR-85, or a change to `public/sw.js` that would cache `/version.json`, `/api/` or stale HTML.
+- A change to stored data (storage keys) that loses a person's settings, or a change to `public/sw.js` that would cache `/version.json`, `/api/` or stale HTML.
 - A bug fix without a regression test that names the bug and fails without the fix.
 - A new or renamed control missing from `docs/feature-map.md` or not exercised in `scripts/drive.mjs`.
 - A visible change without driver screenshots at 390x844 and 1280x800.

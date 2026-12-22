@@ -229,32 +229,6 @@ const FLOWS = {
     await page.getByText('That recipe link is not in Overpour').waitFor();
   },
 
-  async 'saved-recipes'(page, snap) {
-    const own = {
-      id: 'driver-own', name: 'My morning V60', brewer: 'V60', coffee: 15, water: 250, time: '2:30',
-      steps: [{ title: 'Bloom', at: 0, note: 'Wet all the grounds.', target: 50 }, { title: 'Pour', at: 45, note: 'Slow circles.', target: 250 }],
-    };
-    const notice = page.getByRole('region', { name: 'Your own recipes' });
-    await openApp(page);
-    await page.getByRole('button', { name: 'Library' }).click();
-    await page.getByRole('heading', { name: 'Library' }).waitFor();
-    assert.equal(await notice.count(), 0, 'someone without recipes of their own sees no notice');
-    const stored = { 'overpour.recipes.v1': JSON.stringify([own]), 'overpour.preferred.v1': JSON.stringify(own.id) };
-    await page.evaluate(values => Object.entries(values).forEach(([key, value]) => localStorage.setItem(key, value)), stored);
-    await openApp(page);
-    await page.getByRole('button', { name: `Open ${DEFAULT_RECIPE} recipe` }).waitFor();
-    await page.getByRole('button', { name: 'Library' }).click();
-    await notice.getByText('Your recipe is still saved on this device').waitFor();
-    await snap('notice');
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save a copy' }).click();
-    const file = path.join(ARTIFACT_DIR, 'my-overpour-recipes.txt');
-    await (await download).saveAs(file);
-    assert.match(fs.readFileSync(file, 'utf8'), /My morning V60[\s\S]*0:45 Pour, pour to 250g\. Slow circles\./);
-    const kept = await page.evaluate(() => localStorage.getItem('overpour.recipes.v1'));
-    assert.equal(kept, stored['overpour.recipes.v1'], 'the recipes stay on the device untouched');
-  },
-
   async 'sound-cues'(page, snap) {
     await page.addInitScript(() => {
       Object.assign(globalThis, { beeps: 0 });
@@ -521,6 +495,7 @@ async function runFlow(flowName, viewport, browser) {
     serviceWorkers: SERVICE_WORKER_FLOWS.has(flowName) ? 'allow' : 'block',
   });
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  if (process.env.BASE_URL) await context.route('**/api/pours', route => route.fulfill({ status: 204 }));
   const page = await context.newPage();
   try {
     const flow = FLOWS[flowName];

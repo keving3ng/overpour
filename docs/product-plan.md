@@ -21,7 +21,6 @@ Brew history is intentionally out of scope for the first milestone; there is no 
 
 - Home and Library screens show the built-in recipes. A user can choose a default recipe. The Library can be filtered by water and coffee amount, and the filter is remembered.
 - Recipe details include coffee dose, water amount, ratio, total time, timed step targets, instructions, and a source link where the recipe has one.
-- There are no custom recipes; Kevin removed them on 2026-12-22 (POUR-85). Recipes people made earlier stay stored on their device, and the Library offers a text copy.
 - The guided brew timer has a start countdown and can be paused, resumed, reset, and moved through manually. Back and Forward move between screens, and returning to a brew in the same page session keeps its elapsed time; reopening the app starts a fresh brew session. The screen stays awake while brewing where the browser allows it.
 - Each new pour and the end of the brew vibrate on phones that support it. Optional sound cues (off by default, switched on the recipe screen) beep once at each new pour and twice when the brew is done.
 - Recipes can be shared from the recipe screen with the share sheet or a copied link. Each recipe has its own address (`/r/<recipe id>`) with a link preview.

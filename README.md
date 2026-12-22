@@ -20,12 +20,11 @@ Released under the [MIT License](LICENSE).
 
 See [the product plan](docs/product-plan.md) for the inferred product direction, current implementation, and proposed next steps.
 
-Settings, such as your default recipe, are stored only in this browser on this device. Brew progress starts fresh each time the app is opened; there are no accounts, custom recipes or brew history.
+Settings, such as your default recipe, are stored only in this browser on this device. Brew progress starts fresh each time the app is opened; there are no accounts or brew history.
 
 ## Features
 
 - **Share links.** Each recipe has its own address, `https://overpour.cafe/r/<recipe id>`, with a link preview. Share recipe on the recipe screen opens the phone's share sheet, or copies the link where there is none.
-- **Recipes you made before.** Overpour used to let people make their own recipes. Any that are still stored on a device stay there untouched, and the Library offers a text copy of them.
 - **Sound cues.** Off by default; switch them on from any recipe screen. The timer beeps once at each new pour and twice when the brew is done, for phones that cannot vibrate. Phones that can vibrate also buzz at the same moments.
 
 ## Brew counter and privacy

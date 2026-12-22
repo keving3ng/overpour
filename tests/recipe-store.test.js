@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, beforeEach } from 'node:test';
 import { appState } from '../src/app-state.js';
-import { forgetLegacyBrew, preferredRecipeId, savedRecipes, savePreferredRecipeId } from '../src/recipe-store.js';
+import { forgetLegacyBrew, preferredRecipeId, savePreferredRecipeId } from '../src/recipe-store.js';
 import { DEFAULT_RECIPE_ID } from '../src/recipes.js';
 
-const RECIPES_KEY = 'overpour.recipes.v1';
-const SET_ASIDE_KEY = 'overpour.recipes-set-aside.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const LEGACY_BREW_KEY = 'overpour.brew.v1';
-const OWN_RECIPE = {
-  id: 'custom-1', name: 'Mine', brewer: 'V60', coffee: 15, water: 250, time: '2:30', steps: [{ title: 'Pour', at: 0, note: 'Pour', target: 250 }],
-};
 
 function installStorage(initial) {
   const values = new Map(Object.entries(initial));
@@ -36,16 +31,8 @@ afterEach(() => {
   delete globalThis.localStorage;
 });
 
-test('POUR-85 saved recipes, set-aside ones included, are listed and left in storage exactly as they were', () => {
-  const stored = { [RECIPES_KEY]: JSON.stringify([OWN_RECIPE]), [SET_ASIDE_KEY]: JSON.stringify([{ id: 'broken' }]) };
-  const storage = installStorage(stored);
-  forgetLegacyBrew();
-  assert.deepEqual(savedRecipes(), [OWN_RECIPE, { id: 'broken' }]);
-  assert.deepEqual(Object.fromEntries(storage.values), stored);
-});
-
-test('POUR-85 a default that points at a recipe of your own falls back to the built-in default', () => {
-  installStorage({ [PREFERRED_KEY]: JSON.stringify(OWN_RECIPE.id) });
+test('POUR-85 an unknown default recipe id falls back to the normal default', () => {
+  installStorage({ [PREFERRED_KEY]: JSON.stringify('no-such-recipe') });
   assert.equal(preferredRecipeId(), DEFAULT_RECIPE_ID);
   assert.equal(appState.notice, '');
 });

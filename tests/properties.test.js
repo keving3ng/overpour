@@ -5,7 +5,6 @@ import {
   beginCountdown, createBrewState, decrementCountdown, elapsedAt, leaveBrew, rebaseRun, stepIndexAtElapsed, syncElapsed, tick, toggleRun,
 } from '../src/brew-timer.js';
 import { fmt, parseTime } from '../src/format.js';
-import { savedRecipesText } from '../src/saved-recipes.js';
 
 const SEED = 20261210;
 const RUNS = 300;
@@ -34,10 +33,6 @@ test('parseTime rejects out-of-range seconds and text that is not m:ss', () => {
   fc.assert(fc.property(outOfRangeSeconds, text => Number.isNaN(parseTime(text))), OPTIONS);
   const notMinutesAndSeconds = fc.string().filter(text => !/^\s*\d{1,2}:[0-5]\d\s*$/.test(text));
   fc.assert(fc.property(notMinutesAndSeconds, text => Number.isNaN(parseTime(text))), OPTIONS);
-});
-
-test('any saved data can be written to a copy without failing', () => {
-  fc.assert(fc.property(fc.array(fc.jsonValue()), entries => savedRecipesText(entries).length > 0), OPTIONS);
 });
 
 test('the step index never decreases as elapsed time grows and always names a real step', () => {

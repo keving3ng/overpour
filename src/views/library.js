@@ -6,7 +6,6 @@ import { nav, wireNav } from './nav.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
-import { savedRecipesMarkup, wireSavedRecipes } from './saved-recipes.js';
 import { saveLibraryFilterChoice, savedLibraryFilters } from '../settings-store.js';
 
 const FILTER_FADE_FROM_OPACITY = 0.45;
@@ -74,7 +73,6 @@ export function renderLibrary() {
   shell([
     `<header class="page-header"><button class="icon-button" id="back" aria-label="Back">←</button><div><h1>Library</h1></div><span></span></header>`,
     `<p class="page-intro">Every recipe works offline.</p>`,
-    savedRecipesMarkup(),
     `<section class="library-filters" aria-label="Filter recipes">`,
     filterField('portion-filter', 'PORTION SIZE', 'ml', portionSizes),
     filterField('coffee-filter', 'COFFEE WEIGHT', 'g', coffeeDoses),
@@ -89,6 +87,5 @@ export function renderLibrary() {
   requireElement('#coffee-filter').addEventListener('change', onFilterChange);
   wireRecipeButtons();
   restoreFilters();
-  wireSavedRecipes();
   wireNav();
 }

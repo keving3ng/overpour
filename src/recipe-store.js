@@ -1,5 +1,5 @@
 import { appState, setNotice } from './app-state.js';
-import { loadPreferredId, loadSavedRecipes, removeLegacyBrew, savePreferredId } from './storage.js';
+import { loadPreferredId, removeLegacyBrew, savePreferredId } from './storage.js';
 import { DEFAULT_RECIPE_ID } from './recipes.js';
 
 /** @param {{ ok: false, message: string }} failure */
@@ -10,14 +10,6 @@ function logStorageFailure(failure) {
 export function forgetLegacyBrew() {
   const removed = removeLegacyBrew();
   if (!removed.ok) logStorageFailure(removed);
-}
-
-/** @returns {unknown[]} */
-export function savedRecipes() {
-  const saved = loadSavedRecipes();
-  if (saved.ok) return saved.value;
-  logStorageFailure(saved);
-  return [];
 }
 
 /** @returns {string} */

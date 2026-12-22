@@ -1,5 +1,3 @@
-const RECIPES_KEY = 'overpour.recipes.v1';
-const SET_ASIDE_KEY = 'overpour.recipes-set-aside.v1';
 const PREFERRED_KEY = 'overpour.preferred.v1';
 const SOUND_KEY = 'overpour.sound.v1';
 const COUNT_BREWS_KEY = 'overpour.count-brews.v1';
@@ -42,26 +40,6 @@ function writeJson(key, value) {
   } catch (error) {
     return { ok: false, message: `Could not write ${key}: ${describeError(error)}` };
   }
-}
-
-/**
- * @param {string} key
- * @returns {LoadResult<unknown[]>}
- */
-function readList(key) {
-  const result = readJson(key);
-  if (!result.ok) return result;
-  if (result.value === undefined) return { ok: true, value: [] };
-  return { ok: true, value: Array.isArray(result.value) ? result.value : [result.value] };
-}
-
-/** @returns {LoadResult<unknown[]>} */
-export function loadSavedRecipes() {
-  const recipes = readList(RECIPES_KEY);
-  if (!recipes.ok) return recipes;
-  const setAside = readList(SET_ASIDE_KEY);
-  if (!setAside.ok) return setAside;
-  return { ok: true, value: [...recipes.value, ...setAside.value] };
 }
 
 /**

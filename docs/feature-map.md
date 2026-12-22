@@ -21,13 +21,6 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Both selects are remembered on the device and restored when the Library opens; `Any amount` clears them
 - Empty state `No recipes match these filters.`
 
-## Recipes people made before (flow: `saved-recipes`)
-
-- Overpour has only its built-in recipes; people can no longer make, edit, import or delete their own (POUR-85)
-- Someone with recipes of their own still stored on the device sees the region `Your own recipes` on the Library, with button `Save a copy`, which downloads them as a readable text file
-- The app never changes or deletes those stored recipes, and a default that points at one falls back to the built-in default
-- Everyone else sees nothing about them
-
 ## Detail (flow: `detail`)
 
 - Heading with the recipe name, for example `James Hoffmann V60`

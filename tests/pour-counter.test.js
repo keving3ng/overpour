@@ -18,10 +18,9 @@ test('POUR-47 every built-in recipe reports a body the API accepts', () => {
 
 test('POUR-47 the API rejects unknown methods and recipe ids', () => {
   const cases = [
-    [{ method: 'v60' }, { ok: true, value: { method: 'v60', recipeId: 'custom' } }],
+    [{ method: 'v60' }, { ok: false, message: 'Unknown recipe id' }],
     [{ method: 'espresso' }, { ok: false, message: 'Unknown method' }],
     [{ method: 'v60', recipeId: 'not-a-recipe' }, { ok: false, message: 'Unknown recipe id' }],
-    [{ method: 'v60', recipeId: 'my-own-recipe' }, { ok: false, message: 'Unknown recipe id' }],
     [null, { ok: false, message: 'Expected a JSON object' }],
   ];
   for (const [body, expected] of cases) assert.deepEqual(validatePour(body), expected, JSON.stringify(body));

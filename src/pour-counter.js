@@ -2,7 +2,6 @@ import { builtInRecipes } from './recipes.js';
 
 export const POURS_PATH = '/api/pours';
 export const TODAY_PATH = '/api/pours/today';
-export const CUSTOM_RECIPE_ID = 'custom';
 const ISO_DAY_LENGTH = 10;
 
 /** @typedef {{ id: string, singular: string, plural: string, pattern: RegExp }} Method */
@@ -34,9 +33,9 @@ export function pourFor(recipe) {
  */
 export function validatePour(body) {
   if (typeof body !== 'object' || body === null) return { ok: false, message: 'Expected a JSON object' };
-  const { method, recipeId = CUSTOM_RECIPE_ID } = /** @type {Record<string, unknown>} */ (body);
+  const { method, recipeId } = /** @type {Record<string, unknown>} */ (body);
   if (!METHODS.some(known => known.id === method)) return { ok: false, message: 'Unknown method' };
-  if (recipeId !== CUSTOM_RECIPE_ID && !BUILT_IN_IDS.has(String(recipeId))) return { ok: false, message: 'Unknown recipe id' };
+  if (!BUILT_IN_IDS.has(String(recipeId))) return { ok: false, message: 'Unknown recipe id' };
   return { ok: true, value: { method: String(method), recipeId: String(recipeId) } };
 }
 

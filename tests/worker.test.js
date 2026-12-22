@@ -63,7 +63,7 @@ test('POST /api/pours records a valid pour for today and answers 204', async () 
 test('POST /api/pours rejects without writing: rate limited, too large, bad JSON, invalid pour', async () => {
   const oversizeAscii = JSON.stringify({ method: 'v60', recipeId: 'x'.repeat(MAX_BODY_BYTES) });
   const cases = [
-    { name: 'rate limited', limited: true, body: JSON.stringify({ method: 'v60' }), status: 429 },
+    { name: 'rate limited', limited: true, body: JSON.stringify({ method: 'v60', recipeId: 'daily' }), status: 429 },
     { name: 'oversize body', body: oversizeAscii, status: 413 },
     { name: 'bad JSON', body: '{"method":', status: 400, error: 'Expected JSON' },
     { name: 'unknown method', body: JSON.stringify({ method: 'espresso' }), status: 400, error: 'Unknown method' },
@@ -117,7 +117,7 @@ test('other methods answer 405 and other paths 404', async () => {
 test('POUR-77 a failed schema setup answers 503, is retried on the next pour, then not repeated', async () => {
   const { default: freshWorker } = await import('../worker/index.js?schema-retry');
   const { env, calls } = fakeEnv({ schemaFailures: 1 });
-  const pour = () => postPour(JSON.stringify({ method: 'v60' }));
+  const pour = () => postPour(JSON.stringify({ method: 'v60', recipeId: 'daily' }));
   assert.equal((await freshWorker.fetch(pour(), env)).status, 503);
   assert.equal((await freshWorker.fetch(pour(), env)).status, 204);
   assert.equal((await freshWorker.fetch(pour(), env)).status, 204);
