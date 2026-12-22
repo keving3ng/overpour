@@ -1,4 +1,5 @@
 import { appState } from '../app-state.js';
+import { isBrewComplete } from '../brew-timer.js';
 import { RECIPE_SCREENS, historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
 
@@ -26,6 +27,7 @@ function showEntry(entry) {
   const sameRecipe = recipeId === appState.currentRecipe.id;
   if (screen === 'library') return routes().library();
   if (screen === 'brew' && sameRecipe) return routes().resumeBrew();
+  if (screen === 'summary' && sameRecipe && isBrewComplete(appState.brew, appState.currentRecipe)) return routes().summary();
   if (RECIPE_SCREENS.has(screen) && known) return sameRecipe ? routes().detail() : routes().selectRecipe(recipeId);
   if (RECIPE_SCREENS.has(screen)) return routes().library();
   routes().home();

@@ -65,6 +65,12 @@ export function visibleStepIndex(state, recipe) {
   return nextAt - state.elapsed <= previewSeconds(nextAt - itemAt(recipe.steps, timedIndex).at) ? nextIndex : state.activeStep;
 }
 
+/** @param {BrewState} state @param {Recipe} recipe @returns {boolean} */
+export function isBrewComplete(state, recipe) {
+  const duration = parseTime(recipe.time);
+  return !state.running && state.startCountdown === null && duration > 0 && state.elapsed >= duration;
+}
+
 /** @param {BrewState} state @returns {boolean} */
 export function canStartCountdown(state) {
   return !state.running && state.startCountdown === null && state.elapsed === 0;

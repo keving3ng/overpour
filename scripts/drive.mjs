@@ -736,6 +736,10 @@ const FLOWS = {
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await page.getByRole('button', { name: 'Finish' }).click();
     await page.goBack();
+    await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
+    await page.goForward();
+    assert.equal(await page.getByRole('button', { name: 'Brew again' }).count(), 1, 'POUR-91 Forward after leaving the summary shows the summary again');
+    await page.goBack();
     await page.getByRole('button', { name: /Brew this recipe/ }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);

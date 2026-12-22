@@ -1,6 +1,6 @@
 import { appState } from '../app-state.js';
 import {
-  beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
+  beginCountdown, canStartCountdown, createBrewState, isBrewComplete, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
   cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
@@ -47,7 +47,7 @@ function describeBrew(brew, recipe) {
     isUnstarted: stopped && brew.elapsed === 0,
     isCountingDown: brew.startCountdown !== null,
     isPaused: stopped && brew.elapsed > 0 && brew.elapsed < duration,
-    isComplete: stopped && duration > 0 && brew.elapsed >= duration,
+    isComplete: isBrewComplete(brew, recipe),
   };
 }
 
