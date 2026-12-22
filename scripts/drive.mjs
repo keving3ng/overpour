@@ -13,6 +13,10 @@ const VIEWPORTS = [
   { name: '1280x800', width: 1280, height: 800 },
 ];
 
+const TOUCH_MAX_WIDTH = 600;
+const SIDEWAYS_PHONE = { width: 844, height: 390 };
+const NO_ZOOM_FONT_PX = 16;
+
 const COUNTDOWN_SETTLE_MS = 2200;
 const HALF_COUNTDOWN_MS = 1500;
 const RUNNING_SAMPLE_MS = 5000;
@@ -102,6 +106,14 @@ function screenText(page, text) {
 /** @param {import('@playwright/test').Page} page @returns {Promise<string>} */
 function focusedId(page) {
   return page.evaluate(() => globalThis.document.activeElement?.id ?? '');
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertFieldsDoNotZoomOnTouch(page) {
+  const sizes = await page.locator('input, textarea, select').evaluateAll(fields => fields
+    .filter(() => globalThis.matchMedia('(pointer: coarse)').matches)
+    .map(field => parseFloat(globalThis.getComputedStyle(field).fontSize)));
+  assert.ok(sizes.every(size => size >= NO_ZOOM_FONT_PX), `iPhone zooms the page into a field under 16px (POUR-80): ${sizes}`);
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -238,6 +250,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('button', { name: /Create a recipe/ }).click();
     await page.getByRole('heading', { name: 'New recipe' }).waitFor();
+    await assertFieldsDoNotZoomOnTouch(page);
     await page.getByRole('button', { name: 'Save recipe' }).click();
     await assertFieldError(page.getByLabel('Name', { exact: true }), 'Name: add a name for the recipe.');
     await snap('validation-error');
@@ -511,6 +524,7 @@ const FLOWS = {
     await page.clock.pauseAt(CLOCK_START_MS);
     await startBrewScreen(page);
     await assertBrewControlsAreTheTimerControls(page);
+    assert.equal(await page.getByText('NOT STARTED').count(), 1, 'an unstarted brew does not claim a phase has started (POUR-80)');
     await snap('unstarted');
     await page.locator('#timer-start').focus();
     await page.keyboard.press('Enter');
@@ -555,6 +569,20 @@ const FLOWS = {
     await page.getByText('GET READY').waitFor();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await screenText(page, 'Timer running').waitFor();
+  },
+
+  async 'brew-sideways'(page, snap) {
+    await page.setViewportSize(SIDEWAYS_PHONE);
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await snap('unstarted');
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.getByRole('button', { name: 'Pause timer' }).waitFor();
+    const pageHeight = await page.evaluate(() => globalThis.document.documentElement.scrollHeight);
+    assert.ok(pageHeight <= SIDEWAYS_PHONE.height, `the brew screen fits a sideways phone without scrolling (POUR-80): ${pageHeight}`);
   },
 
   async 'back-navigation'(page, snap) {
@@ -628,6 +656,7 @@ const FLOWS = {
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
     assert.equal(await page.locator('#pause').count(), 0, 'a finished brew shows no pause or resume control (POUR-74)');
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
+    assert.equal(await page.getByText('Steps advance automatically.').count(), 0, 'a finished brew has no steps left to advance (POUR-80)');
     await snap('complete');
     await page.getByRole('button', { name: 'Finish' }).click();
     await page.getByRole('heading', { name: /brewing|enjoy|next time|good morning/ }).waitFor();
@@ -654,6 +683,7 @@ const FLOWS = {
 async function runFlow(flowName, viewport, browser) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
+    hasTouch: viewport.width < TOUCH_MAX_WIDTH,
     reducedMotion: 'reduce',
     serviceWorkers: SERVICE_WORKER_FLOWS.has(flowName) ? 'allow' : 'block',
   });

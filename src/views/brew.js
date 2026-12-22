@@ -94,6 +94,25 @@ function timerRingMarkup(brew, recipe, view) {
   ].join('');
 }
 
+/** @param {BrewView} view @returns {string} */
+function hintText(view) {
+  if (view.isUpcoming) return 'Next pour is coming up. Get your kettle ready.';
+  if (view.isComplete) return 'All done. Enjoy your coffee.';
+  return view.isPaused ? 'Steps wait until you resume.' : 'Steps advance automatically.';
+}
+
+/** @param {BrewView} view @returns {string} */
+function phaseLabel(view) {
+  if (view.isUpcoming) return 'UP NEXT';
+  return view.isUnstarted || view.isCountingDown ? 'FIRST PHASE' : 'CURRENT PHASE';
+}
+
+/** @param {BrewView} view @param {number} at @param {string} startsIn @returns {string} */
+function phaseTiming(view, at, startsIn) {
+  if (view.isUpcoming) return `STARTS IN <span id="phase-countdown">${startsIn}</span>`;
+  return view.isUnstarted || view.isCountingDown ? 'NOT STARTED' : `STARTED ${fmt(at)}`;
+}
+
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
 function stepCardMarkup(brew, recipe, view) {
   const { displayIndex, isUpcoming } = view;
@@ -107,15 +126,15 @@ function stepCardMarkup(brew, recipe, view) {
   }).join('');
   return [
     `<section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}">`,
-    `<div class="step-count">${isUpcoming ? 'UP NEXT' : 'CURRENT PHASE'} `,
+    `<div class="step-count">${phaseLabel(view)} `,
     `<span>· ${padTwoDigits(displayIndex + 1)} / ${padTwoDigits(recipe.steps.length)}</span></div>`,
     `<h1>${esc(step.title)}</h1>`,
     `<div class="water-target"><span>GOAL TOTAL</span><strong>${esc(step.target)}<small>g</small></strong>`,
     `<b>${phaseAmount ? `+${phaseAmount}g TO ADD THIS PHASE` : 'NO ADDITIONAL POUR'}</b></div>`,
-    `<div class="step-meta"><span>${isUpcoming ? `STARTS IN <span id="phase-countdown">${startsIn}</span>` : `STARTED ${fmt(step.at)}`}</span>`,
+    `<div class="step-meta"><span>${phaseTiming(view, step.at, startsIn)}</span>`,
     `<b>AT ${fmt(step.at)}</b></div><p>${esc(step.note)}</p></section>`,
     `<section class="step-dots" aria-label="Step ${displayIndex + 1} of ${recipe.steps.length}">${dots}</section>`,
-    `<p class="timer-hint">${isUpcoming ? 'Next pour is coming up. Get your kettle ready.' : 'Steps advance automatically.'}</p>`,
+    `<p class="timer-hint">${hintText(view)}</p>`,
   ].join('');
 }
 
