@@ -147,4 +147,8 @@ export default [
     files: ['src/brew-timer.js'],
     rules: { 'no-restricted-globals': ['error', ...DOM_GLOBALS] },
   },
+  {
+    files: ['public/sw.js'],
+    rules: { 'no-restricted-globals': ['error', { name: 'setInterval', message: TIMER_MESSAGE }] },
+  },
 ];

@@ -1,5 +1,5 @@
 import { itemAt } from './item-at.js';
-import { parseTime } from './format.js';
+import { fmt, parseTime } from './format.js';
 
 /** @typedef {import('./types.js').BrewState} BrewState */
 /** @typedef {import('./types.js').Recipe} Recipe */
@@ -25,7 +25,18 @@ export function createBrewState() {
  */
 export function elapsedAt(state, recipe, nowMs) {
   if (!state.running) return state.elapsed;
-  return Math.min(parseTime(recipe.time), state.runBase + (nowMs - state.runStartedAt) / MS_PER_SECOND);
+  const clockElapsed = state.runBase + (nowMs - state.runStartedAt) / MS_PER_SECOND;
+  return Math.min(parseTime(recipe.time), Math.max(state.elapsed, clockElapsed));
+}
+
+/** @param {BrewState} state @param {number} nowMs @returns {boolean} */
+function clockWentBack(state, nowMs) {
+  return state.running && state.runBase + (nowMs - state.runStartedAt) / MS_PER_SECOND < state.elapsed;
+}
+
+/** @param {number} stepAt @param {number} elapsed @returns {string} */
+export function timeUntilStep(stepAt, elapsed) {
+  return fmt(Math.max(0, Math.ceil(stepAt - elapsed)));
 }
 
 /** @param {Recipe} recipe @param {number} seconds @returns {number} */
@@ -103,6 +114,7 @@ export function toggleRun(state, recipe, nowMs) {
  * @returns {{ state: BrewState, stepChanged: boolean }}
  */
 export function tick(state, recipe, nowMs) {
+  if (clockWentBack(state, nowMs)) return { state: rebaseRun(state, nowMs), stepChanged: false };
   const duration = parseTime(recipe.time);
   const elapsed = Math.min(duration, elapsedAt(state, recipe, nowMs));
   const finished = elapsed >= duration;

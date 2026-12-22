@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BACKTICKED = /`([^`]+)`/g;
 const NOT_CONTROL_NAMES = new Set([
-  'home', 'library-filter', 'detail', 'share-link', 'back-navigation', 'sound-cues', 'pour-counter', 'brew-start-pause-reset', 'brew-exit-during-countdown', 'brew-sideways', 'brew-finish', 'offline-shell',
+  'home', 'library-filter', 'detail', 'share-link', 'back-navigation', 'sound-cues', 'pour-counter', 'brew-start-pause-reset', 'brew-exit-during-countdown', 'brew-sideways', 'brew-cue-on-pause', 'brew-finish', 'offline-shell',
   'scripts/drive.mjs', 'tests/feature-map.test.js', 'npm run e2e', 'artifacts/<flow>-<viewport>.png',
 ]);
 

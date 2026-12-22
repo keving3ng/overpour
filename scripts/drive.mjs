@@ -14,7 +14,8 @@ const VIEWPORTS = [
 ];
 
 const TOUCH_MAX_WIDTH = 600;
-const SIDEWAYS_PHONE = { width: 844, height: 390 };
+const SIDEWAYS_PHONES = [{ width: 568, height: 320 }, { width: 667, height: 325 }, { width: 844, height: 390 }];
+const READABLE_CONTRAST = 4.5;
 const NO_ZOOM_FONT_PX = 16;
 
 const COUNTDOWN_SETTLE_MS = 2200;
@@ -51,6 +52,41 @@ async function startBrewScreen(page) {
   await openRecipeFromLibrary(page, DEFAULT_RECIPE);
   await page.getByRole('button', { name: /Brew this recipe/ }).click();
   await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
+  assert.equal(await focusedId(page), 'timer-start', 'the brew screen opens with focus on Start (POUR-88)');
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} selector */
+async function assertReadableText(page, selector) {
+  const contrast = await page.locator(selector).evaluate(element => {
+    const luminance = (/** @type {string} */ color) => {
+      const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).map(channel => {
+        const share = Number(channel) / 255;
+        return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    const { color, backgroundColor } = globalThis.getComputedStyle(element);
+    const [darker = 0, lighter = 0] = [luminance(color), luminance(backgroundColor)].sort((first, second) => first - second);
+    return (lighter + 0.05) / (darker + 0.05);
+  });
+  assert.ok(contrast >= READABLE_CONTRAST, `${selector} text is readable on its background (POUR-88): ${contrast.toFixed(2)}`);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertKeyboardFocusIsNeverCovered(page) {
+  await page.getByRole('heading', { name: 'Library' }).focus();
+  const rows = await page.locator('.recipe-row').count();
+  for (let press = 0; press < rows + 2; press++) {
+    await page.keyboard.press('Tab');
+    const covered = await page.evaluate(() => {
+      const focused = globalThis.document.activeElement;
+      if (!focused) return 'nothing is focused';
+      const { left, top, width, height } = focused.getBoundingClientRect();
+      const onTop = globalThis.document.elementFromPoint(left + width / 2, top + height / 2);
+      return focused.contains(onTop) ? '' : focused.textContent;
+    });
+    assert.equal(covered, '', 'the focused item is not hidden behind the bottom bar (POUR-88)');
+  }
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -127,6 +163,16 @@ async function assertStepChangeAnnouncedOnce(page) {
   assert.equal(await focusedId(page), 'pause', 'step changes keep focus on the control (POUR-58)');
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function assertFitsSidewaysPhones(page) {
+  for (const phone of SIDEWAYS_PHONES) {
+    await page.setViewportSize(phone);
+    await page.screenshot();
+    const pageHeight = await page.evaluate(() => globalThis.document.documentElement.scrollHeight);
+    assert.ok(pageHeight <= phone.height, `the brew screen fits a ${phone.width}x${phone.height} phone without scrolling (POUR-80, POUR-88): ${pageHeight}`);
+  }
+}
+
 /** @typedef {(label: string) => Promise<void>} Snap */
 /** @type {Record<string, (page: import('@playwright/test').Page, snap: Snap) => Promise<void>>} */
 const FLOWS = {
@@ -146,6 +192,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     await assertFieldsDoNotZoomOnTouch(page);
+    await assertKeyboardFocusIsNeverCovered(page);
     assert.equal(await page.getByLabel(PORTION_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
     assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
     assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: '30 g' }).count(), 1);
@@ -155,6 +202,7 @@ const FLOWS = {
     assert.equal(await page.locator('#library-results .recipe-row').count(), 1);
     assert.match((await page.locator('#library-results .recipe-row').textContent()) ?? '', /30g : 500g/);
     assert.match((await page.locator('#library-count').textContent()) ?? '', /500 ML · 1/);
+    assert.equal(await page.getByRole('status').textContent(), '1 recipe matches', 'filter results are announced (POUR-88)');
     await page.getByLabel(COFFEE_FILTER).selectOption('15');
     await page.getByText('No recipes match these filters.').waitFor();
     await page.getByLabel(COFFEE_FILTER).selectOption('30');
@@ -240,9 +288,10 @@ const FLOWS = {
         currentTime = 0;
         state = 'running';
         destination = {};
-        resume() { return Promise.resolve(); }
+        constructor() { Object.assign(globalThis, { audio: this }); }
+        async resume() { this.state = 'running'; }
         createGain() { return { gain: {}, connect: () => ({}) }; }
-        createOscillator() { return { frequency: {}, connect: node => node, start: countBeep, stop() {} }; }
+        createOscillator() { return { frequency: {}, connect: node => node, start: () => { if (this.state === 'running') countBeep(); }, stop() {} }; }
       }
       Object.assign(globalThis, { AudioContext: StubAudioContext });
     });
@@ -263,6 +312,7 @@ const FLOWS = {
     await page.getByRole('button', { name: /Brew this recipe/ }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.evaluate(() => Object.assign(Reflect.get(globalThis, 'audio'), { state: 'interrupted' }));
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     assert.equal(await beeps(), 6, 'a beep per new step and a double beep at the end');
@@ -274,9 +324,11 @@ const FLOWS = {
   async 'pour-counter'(page, snap) {
     /** @type {{ method: string, url: string, body: string | null, cookie: string | undefined }[]} */
     const requests = [];
-    await page.route('**/api/**', route => {
+    let todayAnswer = Promise.resolve();
+    await page.route('**/api/**', async route => {
       const request = route.request();
       requests.push({ method: request.method(), url: request.url(), body: request.postData(), cookie: request.headers().cookie });
+      if (request.method() === 'GET') await todayAnswer;
       if (request.method() === 'GET') return route.fulfill({ json: { day: '2026-12-13', methods: { v60: 128 } } });
       return route.fulfill({ status: 204 });
     });
@@ -295,6 +347,17 @@ const FLOWS = {
     assert.equal(await countSwitch.getAttribute('aria-checked'), 'true', 'counting is on by default');
     await page.getByText('128 V60s brewed today').waitFor();
     await snap('today');
+    await countSwitch.click();
+    let answerToday = () => {};
+    todayAnswer = new Promise(resolve => { answerToday = () => resolve(undefined); });
+    await countSwitch.click();
+    await countSwitch.click();
+    const lateAnswer = page.waitForResponse('**/api/pours/today');
+    answerToday();
+    await (await lateAnswer).finished();
+    assert.equal(await page.locator('#pours-today').isVisible(), false, 'a late answer does not show the count once it is off (POUR-88)');
+    await countSwitch.click();
+    await page.getByText('128 V60s brewed today').waitFor();
     await brewToTheEnd();
     const posts = requests.filter(request => request.method === 'POST');
     assert.equal(posts.length, 1, 'one count per finished brew');
@@ -335,7 +398,7 @@ const FLOWS = {
     await assertBrewControlsAreTheTimerControls(page);
     assert.equal(await page.getByText('NOT STARTED').count(), 1, 'an unstarted brew does not claim a phase has started (POUR-80)');
     await snap('unstarted');
-    await page.locator('#timer-start').focus();
+    await assertReadableText(page, '#timer-start');
     await page.keyboard.press('Enter');
     await page.getByText('GET READY').waitFor();
     assert.equal(await page.locator('#pause').count(), 0, 'no pause or resume control during the start countdown (POUR-74)');
@@ -345,6 +408,7 @@ const FLOWS = {
     assert.equal(await focusedId(page), 'pause', 'focus moves from Start to Pause once the timer runs (POUR-76)');
     await page.clock.runFor(RUNNING_SAMPLE_MS);
     assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[4-6]$/);
+    assert.match((await page.getByRole('timer').getAttribute('aria-label')) ?? '', /^0:0[4-6] elapsed of 3:30$/, 'the spoken time keeps up (POUR-88)');
     await snap('running');
     assert.equal(await heldWakeLocks(), 1, 'the screen is held awake while the timer runs (POUR-35)');
     await page.getByRole('button', { name: 'Pause timer' }).click();
@@ -352,6 +416,7 @@ const FLOWS = {
     assert.equal(await heldWakeLocks(), 0, 'the screen wake lock is released on pause (POUR-35)');
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
     await snap('paused');
+    await assertReadableText(page, '#pause');
     await assertKeyboardPauseKeepsFocus(page);
     await assertStepChangeAnnouncedOnce(page);
     await page.getByRole('button', { name: 'Restart brew' }).click();
@@ -381,7 +446,7 @@ const FLOWS = {
   },
 
   async 'brew-sideways'(page, snap) {
-    await page.setViewportSize(SIDEWAYS_PHONE);
+    await page.setViewportSize({ width: 844, height: 390 });
     await page.clock.install({ time: 0 });
     await openApp(page);
     await page.clock.pauseAt(CLOCK_START_MS);
@@ -390,8 +455,39 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.getByRole('button', { name: 'Pause timer' }).waitFor();
-    const pageHeight = await page.evaluate(() => globalThis.document.documentElement.scrollHeight);
-    assert.ok(pageHeight <= SIDEWAYS_PHONE.height, `the brew screen fits a sideways phone without scrolling (POUR-80): ${pageHeight}`);
+    await assertFitsSidewaysPhones(page);
+    await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+    await screenText(page, 'Brew complete').waitFor();
+    await assertFitsSidewaysPhones(page);
+    await snap('complete');
+  },
+
+  async 'brew-cue-on-pause'(page) {
+    await page.addInitScript(() => {
+      Object.assign(globalThis, { buzzes: [] });
+      Object.defineProperty(globalThis.navigator, 'vibrate', { value: duration => Reflect.get(globalThis, 'buzzes').push(duration) });
+    });
+    let counted = 0;
+    await page.route('**/api/pours', route => { counted++; return route.fulfill({ status: 204 }); });
+    const buzzes = () => page.evaluate(() => Reflect.get(globalThis, 'buzzes'));
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.setSystemTime(now + STEP_TWO_MS);
+    await page.getByRole('button', { name: 'Pause timer' }).click();
+    await screenText(page, 'Timer paused').waitFor();
+    assert.equal(await page.locator('.step-card').getAttribute('data-step'), '1', 'pausing as a step starts shows that step (POUR-88)');
+    assert.deepEqual(await buzzes(), [200], 'and still gives its cue (POUR-88)');
+    await page.getByRole('button', { name: 'Resume timer' }).click();
+    await page.clock.setSystemTime(now + STEP_TWO_MS + BREW_SECONDS * SECONDS_TO_MS);
+    await page.getByRole('button', { name: 'Pause timer' }).click();
+    await screenText(page, 'Brew complete').waitFor();
+    assert.deepEqual(await buzzes(), [200, 700], 'pausing as the brew ends still gives the final cue (POUR-88)');
+    assert.equal(counted, 1, 'and still counts the brew (POUR-88)');
   },
 
   async 'back-navigation'(page, snap) {
@@ -466,6 +562,7 @@ const FLOWS = {
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
     assert.equal(await page.locator('#pause').count(), 0, 'a finished brew shows no pause or resume control (POUR-74)');
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
+    assert.equal(await focusedId(page), 'finish-brew', 'focus moves from Pause to Finish when the brew ends (POUR-88)');
     assert.equal(await page.getByText('Steps advance automatically.').count(), 0, 'a finished brew has no steps left to advance (POUR-80)');
     await snap('complete');
     await page.getByRole('button', { name: 'Finish' }).click();

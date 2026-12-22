@@ -60,6 +60,7 @@ function applyFilters() {
   const results = requireElement('#library-results');
   const activeLabels = [size === null ? '' : `${size} ML`, dose === null ? '' : `${dose} G`].filter(Boolean);
   requireElement('#library-count').textContent = `${activeLabels.length ? activeLabels.join(' · ') : 'ALL RECIPES'} · ${matching.length}`;
+  requireElement('#library-status').textContent = `${matching.length} ${matching.length === 1 ? 'recipe matches' : 'recipes match'}`;
   results.innerHTML = matching.map(recipeRow).join('');
   requireElement('#empty-filter').hidden = matching.length > 0;
   wireRecipeButtons();
@@ -78,6 +79,7 @@ export function renderLibrary() {
     filterField('coffee-filter', 'COFFEE WEIGHT', 'g', coffeeDoses),
     `</section>`,
     `<section class="library-group"><p class="eyebrow" id="library-count">ALL RECIPES · ${recipes.length}</p>`,
+    `<p class="visually-hidden" id="library-status" role="status"></p>`,
     `<div class="recipe-list" id="library-results">${recipes.map(recipeRow).join('')}</div>`,
     `<p class="empty-filter" id="empty-filter" hidden>No recipes match these filters.</p></section>`,
     `${noticeMarkup()}${nav('library')}`,

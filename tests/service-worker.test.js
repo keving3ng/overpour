@@ -1,13 +1,26 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 
 const ORIGIN = 'https://overpour.cafe';
+const SLOW_NETWORK_MS = 3000;
+
+/** @typedef {(pathname: string) => Response | Promise<Response>} Network */
+/**
+ * @typedef {object} WorkerEvent
+ * @property {Request} request
+ * @property {(response: Promise<Response>) => void} respondWith
+ * @property {(work: Promise<unknown>) => void} waitUntil
+ */
+
 /** @type {Map<string, Map<string, Response>>} */
 const stores = new Map();
 /** @type {string[]} */
-const networkHits = [];
-/** @type {Record<string, (event: { request: Request, respondWith: (response: Promise<Response>) => void }) => void>} */
+let networkHits = [];
+/** @type {Record<string, (event: WorkerEvent) => void>} */
 const listeners = {};
+let diskFull = false;
+/** @type {Network} */
+let network = pathname => new Response(`body of ${pathname}`);
 
 /** @param {RequestInfo | URL} input */
 const keyOf = input => new URL(input instanceof Request ? input.url : String(input), ORIGIN).pathname;
@@ -20,14 +33,18 @@ const fakeCaches = {
       /** @param {RequestInfo} request */
       async match(request) { return store.get(keyOf(request))?.clone(); },
       /** @param {RequestInfo} request @param {Response} response */
-      async put(request, response) { store.set(keyOf(request), response); },
+      async put(request, response) {
+        if (diskFull) throw new DOMException('Disk full', 'QuotaExceededError');
+        store.set(keyOf(request), response);
+      },
     };
   },
 };
 Object.assign(globalThis, {
   self: {
     location: { origin: ORIGIN },
-    /** @param {string} type @param {(event: never) => void} listener */
+    skipWaiting: async () => {},
+    /** @param {string} type @param {(event: WorkerEvent) => void} listener */
     addEventListener(type, listener) { listeners[type] = listener; },
   },
   caches: fakeCaches,
@@ -35,21 +52,51 @@ Object.assign(globalThis, {
 const realFetch = globalThis.fetch;
 globalThis.fetch = async input => {
   networkHits.push(keyOf(input));
-  return new Response(`body ${networkHits.length}`, { status: 200 });
+  return network(keyOf(input));
 };
+mock.method(console, 'warn', () => {});
 test.after(() => { globalThis.fetch = realFetch; });
+test.beforeEach(() => {
+  stores.clear();
+  networkHits = [];
+  diskFull = false;
+  network = pathname => new Response(`body of ${pathname}`);
+});
 await import('../public/sw.js');
-const fetchListener = listeners.fetch;
-assert.ok(fetchListener, 'sw.js registers a fetch listener');
 
-/** @param {string} pathname */
-async function get(pathname) {
+/** @param {string} type @param {string} pathname @param {string} [mode] */
+function dispatch(type, pathname, mode) {
+  const request = new Request(`${ORIGIN}${pathname}`);
+  if (mode) Object.defineProperty(request, 'mode', { value: mode });
   /** @type {Promise<Response> | null} */
   let answer = null;
-  fetchListener({ request: new Request(`${ORIGIN}${pathname}`), respondWith: response => { answer = response; } });
-  return answer ? (await answer).text() : null;
+  /** @type {Promise<unknown>[]} */
+  const work = [];
+  const listener = listeners[type];
+  assert.ok(listener, `sw.js registers a ${type} listener`);
+  listener({ request, respondWith: response => { answer = response; }, waitUntil: promise => { work.push(promise); } });
+  const settled = async () => { for (const promise of work) await promise; };
+  return { answer: /** @type {Promise<Response> | null} */ (answer), settled };
 }
+
+/** @param {string} pathname @param {string} [mode] */
+async function get(pathname, mode) {
+  const { answer, settled } = dispatch('fetch', pathname, mode);
+  if (!answer) return null;
+  const text = await (await answer).text();
+  await settled();
+  return text;
+}
+const install = () => dispatch('install', '/').settled();
+/** @param {string} release */
+const pageOf = release => `<link href="/assets/${release}.css"><script src="/assets/${release}.js"></script>`;
+/** @param {string} release @param {string[]} [failing] @returns {Network} */
+const releaseNetwork = (release, failing = []) => pathname => {
+  if (failing.includes(pathname)) throw new TypeError('Failed to fetch');
+  return new Response(pathname === '/' ? pageOf(release) : `body of ${pathname}`);
+};
 const cachedPaths = () => [...stores.values()].flatMap(store => [...store.keys()]);
+const offline = () => { throw new TypeError('Failed to fetch'); };
 
 test('POUR-56 the pour counter and version file are never cached by the service worker', async () => {
   for (const pathname of ['/api/pours/today', '/version.json']) {
@@ -64,4 +111,53 @@ test('hashed assets and shell files are still answered cache-first', async () =>
     assert.equal(await get(pathname), first, `${pathname} is served from the cache the second time`);
     assert.equal(networkHits.filter(hit => hit === pathname).length, 1, `${pathname} hits the network once`);
   }
+});
+
+test('POUR-88 installing fails when a bundled asset cannot be saved, so the app never claims to be offline ready', async () => {
+  for (const missing of ['/assets/v1.css', '/assets/v1.js']) {
+    network = releaseNetwork('v1', [missing]);
+    await assert.rejects(install(), `install succeeds without ${missing}`);
+  }
+  network = releaseNetwork('v1', ['/icon.svg']);
+  await install();
+  assert.ok(['/', '/assets/v1.css', '/assets/v1.js'].every(pathname => cachedPaths().includes(pathname)), 'a missing icon does not stop the install');
+});
+
+test('POUR-88 a new release replaces the saved page only once all its assets are saved', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  network = releaseNetwork('v2', ['/assets/v2.js']);
+  assert.equal(await get('/', 'navigate'), pageOf('v2'), 'online, the new page is shown');
+  network = offline;
+  assert.equal(await get('/', 'navigate'), pageOf('v1'), 'offline, the last complete release still opens');
+  network = releaseNetwork('v2');
+  await get('/', 'navigate');
+  network = offline;
+  assert.equal(await get('/r/daily', 'navigate'), pageOf('v2'), 'a complete new release is used offline, on every address');
+  assert.equal(await get('/assets/v2.js'), 'body of /assets/v2.js');
+});
+
+test('POUR-88 a full disk does not stop pages and assets from loading online', async () => {
+  diskFull = true;
+  network = releaseNetwork('v1');
+  assert.equal(await get('/', 'navigate'), pageOf('v1'));
+  assert.equal(await get('/assets/v1.js'), 'body of /assets/v1.js');
+});
+
+test('POUR-88 a stalled network shows the saved app after three seconds, and still saves the late answer', async t => {
+  network = releaseNetwork('v1');
+  await install();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  /** @type {(response: Response) => void} */
+  let arrive = () => {};
+  network = pathname => pathname === '/' ? new Promise(resolve => { arrive = resolve; }) : new Response(`body of ${pathname}`);
+  const { answer, settled } = dispatch('fetch', '/', 'navigate');
+  await new Promise(resolve => { setImmediate(resolve); });
+  t.mock.timers.tick(SLOW_NETWORK_MS);
+  assert.equal(await (await answer)?.text(), pageOf('v1'));
+  arrive(new Response(pageOf('v2')));
+  await settled();
+  await new Promise(resolve => { setImmediate(resolve); });
+  network = offline;
+  assert.equal(await get('/', 'navigate'), pageOf('v2'));
 });

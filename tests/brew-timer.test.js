@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
   COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown,
-  elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
+  elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -144,5 +144,21 @@ test('the cue after a tick is a step cue when a step starts, a complete cue when
   for (const [name, seconds, expected] of cases) {
     const { state, stepChanged } = tick(running, recipe, START + seconds * MS);
     assert.equal(cueForTick(running, state, stepChanged), expected, name);
+  }
+});
+
+test('POUR-88 setting the phone clock back neither rewinds nor freezes a running brew', () => {
+  const at20 = tick(runningBrew(), recipe, START + 20 * MS).state;
+  for (const secondsBack of [5, 60]) {
+    const changedAt = START + (20 - secondsBack) * MS;
+    assert.equal(elapsedAt(at20, recipe, changedAt), 20, `${secondsBack} s back`);
+    const adjusted = tick(at20, recipe, changedAt).state;
+    assert.equal(tick(adjusted, recipe, changedAt + 3 * MS).state.elapsed, 23, `${secondsBack} s back, 3 s later`);
+  }
+});
+
+test('POUR-88 the time until a step and the time shown as elapsed always add up to the step time', () => {
+  for (const [elapsed, shown] of /** @type {[number, string][]} */ ([[35, '0:10'], [35.5, '0:10'], [44, '0:01'], [44.95, '0:01'], [45, '0:00'], [46, '0:00']])) {
+    assert.equal(timeUntilStep(45, elapsed), shown, `${elapsed} s`);
   }
 });

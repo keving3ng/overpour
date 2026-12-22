@@ -10,7 +10,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Featured card button `Open Tetsu Kasuya 4:6 recipe`
 - `All recipes` button
 - Bottom navigation `Main navigation` with buttons `Home` and `Library`
-- Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing
+- Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing; a release is saved for offline use only once all its files are, and a stalled network shows the saved app after 3 seconds (POUR-88)
 
 ## Library (flows: `library-filter`)
 
@@ -56,10 +56,11 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Restart brew`
 - Button `Return to recipe`
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
-- Keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each step and status change once (POUR-58)
+- The brew screen opens with focus on Start, and focus moves from Pause to Finish when the brew ends (POUR-88); keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each step and status change once (POUR-58)
 
 - Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
-- On a phone held sideways the timer sits beside the step and everything fits without scrolling (flow: `brew-sideways`)
+- On a phone held sideways the timer sits beside the step and everything fits without scrolling, down to 320px high (flow: `brew-sideways`)
+- Pausing or leaving at the moment a step starts or the brew ends still gives that cue and counts the brew (flow: `brew-cue-on-pause`)
 
 ## Finish (flow: `brew-finish`)
 

@@ -1,7 +1,7 @@
 import { appState } from '../app-state.js';
 import {
   beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, rebaseRun, syncElapsed, tick, toggleRun,
-  cueForTick, vibrationForTick, visibleStepIndex,
+  cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
 import { fmt, padTwoDigits, parseTime } from '../format.js';
@@ -21,7 +21,8 @@ import { syncWakeLock } from './wake-lock.js';
 const PERCENT = 100;
 const FULL_CIRCLE_DEGREES = 360;
 const STEP_SLIDE_PX = 8;
-const FOCUS_HANDOFF = new Map([['timer-start', 'timer-ring'], ['timer-ring', 'pause']]);
+const FOCUS_HANDOFF = new Map([['timer-start', 'timer-ring'], ['timer-ring', 'pause'], ['pause', 'finish-brew']]);
+const ENTRY_FOCUS = '#timer-start, #pause, #finish-brew';
 
 /**
  * @typedef {object} BrewView
@@ -66,6 +67,11 @@ function statusText(brew, view) {
   return view.isPaused ? 'Timer paused' : 'Tap Start to begin';
 }
 
+/** @param {BrewState} brew @param {Recipe} recipe @returns {string} */
+function spokenElapsed(brew, recipe) {
+  return `${fmt(Math.floor(brew.elapsed))} elapsed of ${recipe.time}`;
+}
+
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
 function timerRingMarkup(brew, recipe, view) {
   const progress = view.duration ? (brew.elapsed / view.duration) * PERCENT : 0;
@@ -86,7 +92,7 @@ function timerRingMarkup(brew, recipe, view) {
   const reading = view.isCountingDown ? brew.startCountdown : fmt(Math.floor(brew.elapsed));
   return [
     `<section class="timer-stage"><div class="progress-ring ${ringClasses}" id="timer-ring" tabindex="-1" style="--progress:${progress}%" role="timer"`,
-    ` aria-label="${fmt(Math.floor(brew.elapsed))} elapsed of ${esc(recipe.time)}">${markers}${startButton}`,
+    ` aria-label="${esc(spokenElapsed(brew, recipe))}">${markers}${startButton}`,
     `<div class="timer-inner ${view.isCountingDown ? 'is-counting' : ''}"><span>${timerLabel(brew, view)}</span>`,
     `<strong id="elapsed">${reading}</strong>`,
     `<small>${view.isCountingDown ? 'starting shortly' : `of ${esc(recipe.time)}`}</small></div></div></section>`,
@@ -118,7 +124,7 @@ function stepCardMarkup(brew, recipe, view) {
   const step = itemAt(recipe.steps, displayIndex);
   const previousTarget = displayIndex > 0 ? Number(itemAt(recipe.steps, displayIndex - 1).target) : 0;
   const phaseAmount = Math.max(0, Number(step.target) - previousTarget);
-  const startsIn = fmt(Math.max(0, Math.floor(step.at - brew.elapsed)));
+  const startsIn = timeUntilStep(step.at, brew.elapsed);
   const dots = recipe.steps.map((_, index) => {
     const state = index === displayIndex ? 'active' : index < brew.activeStep ? 'done' : '';
     return `<i class="${state}" aria-hidden="true"></i>`;
@@ -214,7 +220,8 @@ function renderBrew(animateStep = false) {
     stepCardMarkup(brew, currentRecipe, view),
     controlsMarkup(brew, view),
   ].join(''), 'brew');
-  restoreFocus(focusedId);
+  if (entering) optionalElement(ENTRY_FOCUS)?.focus({ preventScroll: true });
+  else restoreFocus(focusedId);
   announceBrew(brew, currentRecipe, view, entering);
   playBrewAnimations(animateStep, view.isCountingDown);
   requireElement('#exit-brew').onclick = exitBrew;
@@ -243,6 +250,13 @@ export function beginBrew() {
 
 function toggleTimer() {
   appState.intervals.stopCountdown();
+  if (appState.brew.running) {
+    const reachedStep = advanceBrew();
+    if (!appState.brew.running) {
+      renderBrew(reachedStep);
+      return;
+    }
+  }
   const { state, stepChanged } = toggleRun(appState.brew, appState.currentRecipe, Date.now());
   appState.brew = state;
   if (!state.running) appState.intervals.stopTicking();
@@ -274,6 +288,7 @@ function onCountdownStep() {
 
 export function leaveBrewScreen() {
   appState.intervals.stopCountdown();
+  if (appState.brew.running) advanceBrew();
   appState.brew = leaveBrew(appState.brew, appState.currentRecipe, Date.now());
   appState.intervals.stopTicking();
   syncWakeLock();
@@ -301,15 +316,19 @@ function updateTimerReadout() {
   const timeLabel = document.querySelector('#elapsed');
   const ring = optionalElement('.progress-ring');
   if (timeLabel) timeLabel.textContent = fmt(Math.floor(brew.elapsed));
-  if (ring) ring.style.setProperty('--progress', `${(brew.elapsed / duration) * PERCENT}%`);
+  if (ring) {
+    ring.style.setProperty('--progress', `${(brew.elapsed / duration) * PERCENT}%`);
+    ring.setAttribute('aria-label', spokenElapsed(brew, currentRecipe));
+  }
   const phaseCountdown = document.querySelector('#phase-countdown');
   const countdownIndex = visibleStepIndex(brew, currentRecipe);
   if (phaseCountdown && countdownIndex > brew.activeStep) {
-    phaseCountdown.textContent = fmt(Math.max(0, Math.floor(itemAt(currentRecipe.steps, countdownIndex).at - brew.elapsed)));
+    phaseCountdown.textContent = timeUntilStep(itemAt(currentRecipe.steps, countdownIndex).at, brew.elapsed);
   }
 }
 
-function tickBrew() {
+/** @returns {boolean} */
+function advanceBrew() {
   const { state, stepChanged } = tick(appState.brew, appState.currentRecipe, Date.now());
   buzz(vibrationForTick(appState.brew, state, stepChanged));
   const cue = cueForTick(appState.brew, state, stepChanged);
@@ -317,6 +336,12 @@ function tickBrew() {
   if (cue === 'complete') reportPour(appState.currentRecipe);
   appState.brew = state;
   if (!state.running) appState.intervals.stopTicking();
+  return stepChanged;
+}
+
+function tickBrew() {
+  const stepChanged = advanceBrew();
+  const state = appState.brew;
   const shownStep = optionalElement('.step-card')?.dataset.step;
   if (shownStep !== String(visibleStepIndex(state, appState.currentRecipe))) {
     renderBrew(true);
@@ -330,5 +355,7 @@ export function handleVisibilityChange() {
   if (document.visibilityState === 'hidden' && appState.brew.running) {
     appState.brew = syncElapsed(appState.brew, appState.currentRecipe, Date.now());
   }
-  if (document.visibilityState === 'visible' && appState.page === 'brew') syncWakeLock();
+  if (document.visibilityState !== 'visible' || appState.page !== 'brew') return;
+  syncWakeLock();
+  if (appState.brew.running) prepareAudio();
 }

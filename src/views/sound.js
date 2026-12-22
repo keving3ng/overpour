@@ -23,7 +23,7 @@ function audioContext() {
 
 export function unlockAudio() {
   const unlocked = audioContext();
-  if (unlocked && unlocked.state === 'suspended') unlocked.resume().catch(error => console.warn('Could not start audio', error));
+  if (unlocked && unlocked.state !== 'running') unlocked.resume().catch(error => console.warn('Could not start audio', error));
 }
 
 export function prepareAudio() {
@@ -51,6 +51,7 @@ function playBeeps(kind) {
 /** @param {Cue | null} cue */
 export function playCue(cue) {
   if (cue === null || !soundCuesEnabled()) return;
+  unlockAudio();
   playBeeps(cue);
 }
 

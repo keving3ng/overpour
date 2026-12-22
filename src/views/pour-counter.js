@@ -31,7 +31,7 @@ async function showToday(recipe) {
   try {
     const response = await fetch(TODAY_PATH, { credentials: 'omit' });
     const text = response.ok ? todayLine(await response.json(), recipe) : null;
-    if (text === null || !line.isConnected) return;
+    if (text === null || !line.isConnected || !brewCountingEnabled()) return;
     line.textContent = text;
     line.hidden = false;
   } catch (error) {
