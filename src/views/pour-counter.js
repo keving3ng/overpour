@@ -1,7 +1,6 @@
 import { POURS_PATH, TODAY_PATH, pourFor, todayLine } from '../pour-counter.js';
 import { brewCountingEnabled, saveBrewCounting } from '../settings-store.js';
-import { setNotice } from '../app-state.js';
-import { requireElement } from './dom.js';
+import { requireElement, showNotice } from './dom.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
@@ -44,7 +43,7 @@ export function wireCountBrews(recipe) {
   const button = requireElement('#count-toggle');
   button.addEventListener('click', () => {
     const turnOn = button.getAttribute('aria-checked') !== 'true';
-    if (!saveBrewCounting(turnOn)) setNotice('Could not save the brew counting setting.');
+    if (!saveBrewCounting(turnOn)) showNotice('Could not save the brew counting setting.');
     const on = brewCountingEnabled();
     button.setAttribute('aria-checked', String(on));
     requireElement('#count-toggle b').textContent = on ? 'On' : 'Off';

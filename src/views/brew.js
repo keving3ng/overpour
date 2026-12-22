@@ -1,6 +1,6 @@
 import { appState } from '../app-state.js';
 import {
-  beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, rebaseRun, syncElapsed, tick, toggleRun,
+  beginCountdown, canStartCountdown, createBrewState, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
   cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
@@ -235,10 +235,7 @@ function renderBrew(animateStep = false) {
       toggleTimer();
     };
   }
-  if (brew.running) {
-    appState.brew = rebaseRun(brew, Date.now());
-    appState.intervals.startTicking(tickBrew);
-  }
+  if (brew.running) appState.intervals.startTicking(tickBrew);
   syncWakeLock();
 }
 

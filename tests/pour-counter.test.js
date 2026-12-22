@@ -16,12 +16,14 @@ test('POUR-47 every built-in recipe reports a body the API accepts', () => {
   for (const recipe of builtInRecipes) assert.equal(validatePour(pourFor(recipe)).ok, true, recipe.id);
 });
 
-test('POUR-47 the API rejects unknown methods and recipe ids', () => {
+test('POUR-47 the API rejects unknown methods and recipe ids, and a method that is not the recipe\'s (POUR-89)', () => {
   const cases = [
     [{ method: 'v60' }, { ok: false, message: 'Unknown recipe id' }],
     [{ method: 'espresso' }, { ok: false, message: 'Unknown method' }],
     [{ method: 'v60', recipeId: 'not-a-recipe' }, { ok: false, message: 'Unknown recipe id' }],
     [null, { ok: false, message: 'Expected a JSON object' }],
+    [{ method: 'v60', recipeId: ['daily'] }, { ok: false, message: 'Unknown recipe id' }],
+    [{ method: 'chemex', recipeId: 'daily' }, { ok: false, message: 'Method does not match the recipe' }],
   ];
   for (const [body, expected] of cases) assert.deepEqual(validatePour(body), expected, JSON.stringify(body));
 });

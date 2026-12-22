@@ -8,6 +8,7 @@ export const TICK_MS = 50;
 export const COUNTDOWN_STEP_MS = 700;
 export const START_COUNTDOWN_SECONDS = 3;
 export const PHASE_PREVIEW_SECONDS = 10;
+const SHORT_STEP_PREVIEW_SHARE = 0.5;
 const MS_PER_SECOND = 1000;
 export const STEP_VIBRATION_MS = 200;
 export const COMPLETE_VIBRATION_MS = 700;
@@ -46,17 +47,22 @@ export function stepIndexAtElapsed(recipe, seconds) {
   return index;
 }
 
+/** @param {number} stepSeconds @returns {number} */
+function previewSeconds(stepSeconds) {
+  return stepSeconds > PHASE_PREVIEW_SECONDS ? PHASE_PREVIEW_SECONDS : stepSeconds * SHORT_STEP_PREVIEW_SHARE;
+}
+
 /**
  * @param {BrewState} state
  * @param {Recipe} recipe
  * @returns {number}
  */
 export function visibleStepIndex(state, recipe) {
-  const nextIndex = stepIndexAtElapsed(recipe, state.elapsed) + 1;
-  if (state.running && nextIndex < recipe.steps.length && itemAt(recipe.steps, nextIndex).at - state.elapsed <= PHASE_PREVIEW_SECONDS) {
-    return nextIndex;
-  }
-  return state.activeStep;
+  const timedIndex = stepIndexAtElapsed(recipe, state.elapsed);
+  const nextIndex = timedIndex + 1;
+  if (!state.running || nextIndex >= recipe.steps.length) return state.activeStep;
+  const nextAt = itemAt(recipe.steps, nextIndex).at;
+  return nextAt - state.elapsed <= previewSeconds(nextAt - itemAt(recipe.steps, timedIndex).at) ? nextIndex : state.activeStep;
 }
 
 /** @param {BrewState} state @returns {boolean} */

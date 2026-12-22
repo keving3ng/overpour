@@ -1,6 +1,5 @@
 import homeIcon from '../art/home.svg?raw';
 import libraryIcon from '../art/library.svg?raw';
-import { setNotice } from '../app-state.js';
 import { queryAll } from './dom.js';
 import { routes } from './routes.js';
 
@@ -26,6 +25,6 @@ export function nav(active) {
 }
 
 export function wireNav() {
-  queryAll('[data-nav="home"]').forEach(button => button.addEventListener('click', () => { setNotice(''); routes().home(); }));
-  queryAll('[data-nav="library"]').forEach(button => button.addEventListener('click', () => { setNotice(''); routes().library(); }));
+  queryAll('[data-nav="home"]').forEach(button => button.addEventListener('click', routes().home));
+  queryAll('[data-nav="library"]').forEach(button => button.addEventListener('click', routes().library));
 }

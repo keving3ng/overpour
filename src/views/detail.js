@@ -4,7 +4,7 @@ import { clearBrew } from '../brew-session.js';
 import { fmt, padTwoDigits, ratio } from '../format.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { saveSoundCues, soundCuesEnabled } from '../settings-store.js';
-import { esc, noticeMarkup, requireElement } from './dom.js';
+import { esc, noticeMarkup, requireElement, showNotice } from './dom.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { shareRecipe } from './share.js';
@@ -50,7 +50,7 @@ function soundToggleMarkup(on) {
 function toggleSound() {
   const button = requireElement('#sound-toggle');
   const turnOn = button.getAttribute('aria-checked') !== 'true';
-  if (!saveSoundCues(turnOn)) setNotice('Could not save the sound setting.');
+  if (!saveSoundCues(turnOn)) showNotice('Could not save the sound setting.');
   const on = soundCuesEnabled();
   button.setAttribute('aria-checked', String(on));
   requireElement('#sound-toggle b').textContent = on ? 'On' : 'Off';
@@ -108,7 +108,6 @@ export function renderDetail() {
 
 /** @param {string} id */
 export function selectRecipe(id) {
-  setNotice('');
   const selected = appState.recipes.find(item => item.id === id);
   if (!selected) return routes().library();
   if (selected.id !== appState.currentRecipe.id) clearBrew();

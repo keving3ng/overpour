@@ -1,4 +1,4 @@
-import { appState } from '../app-state.js';
+import { appState, setNotice } from '../app-state.js';
 import { stopBrewActivity } from '../brew-session.js';
 import { requireElement } from './dom.js';
 import { recordScreen } from './history.js';
@@ -32,6 +32,7 @@ export function shell(content, page = 'home') {
   const enterClass = opening ? ' page-enter' : '';
   appState.page = page;
   requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
+  setNotice('');
   if (!opening) return;
   document.title = screenTitle(page);
   window.scrollTo(0, 0);

@@ -1,4 +1,4 @@
-import { appState, setNotice } from '../app-state.js';
+import { appState } from '../app-state.js';
 import { RECIPE_SCREENS, historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
 
@@ -34,7 +34,6 @@ function showEntry(entry) {
 /** @param {PopStateEvent} event */
 function onPopState(event) {
   if (appState.page === 'brew') routes().leaveBrew();
-  setNotice('');
   appState.restoringHistory = true;
   try {
     showEntry(readScreenEntry(event.state));

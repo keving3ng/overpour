@@ -1,4 +1,4 @@
-import { appState } from '../app-state.js';
+import { appState, setNotice } from '../app-state.js';
 
 /** @type {Record<string, string>} */
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -38,4 +38,12 @@ export function esc(value) {
 /** @returns {string} */
 export function noticeMarkup() {
   return appState.notice ? `<p class="notice" role="status">${esc(appState.notice)}</p>` : '';
+}
+
+/** @param {string} message */
+export function showNotice(message) {
+  setNotice(message);
+  optionalElement('.notice')?.remove();
+  requireElement('#app main').insertAdjacentHTML('beforeend', noticeMarkup());
+  setNotice('');
 }

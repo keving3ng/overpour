@@ -15,7 +15,6 @@ export const METHODS = [
 /** @type {Method} */
 const OTHER = { id: 'other', singular: 'other pour-over', plural: 'other pour-overs', pattern: /(?:)/ };
 METHODS.push(OTHER);
-const BUILT_IN_IDS = new Set(builtInRecipes.map(recipe => recipe.id));
 
 /** @param {{ brewer?: string }} recipe @returns {Method} */
 function methodOf(recipe) {
@@ -35,8 +34,10 @@ export function validatePour(body) {
   if (typeof body !== 'object' || body === null) return { ok: false, message: 'Expected a JSON object' };
   const { method, recipeId } = /** @type {Record<string, unknown>} */ (body);
   if (!METHODS.some(known => known.id === method)) return { ok: false, message: 'Unknown method' };
-  if (!BUILT_IN_IDS.has(String(recipeId))) return { ok: false, message: 'Unknown recipe id' };
-  return { ok: true, value: { method: String(method), recipeId: String(recipeId) } };
+  const recipe = builtInRecipes.find(known => known.id === recipeId);
+  if (!recipe) return { ok: false, message: 'Unknown recipe id' };
+  const pour = pourFor(recipe);
+  return pour.method === method ? { ok: true, value: pour } : { ok: false, message: 'Method does not match the recipe' };
 }
 
 /** @param {Date} date @returns {string} */

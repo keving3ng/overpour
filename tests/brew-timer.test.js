@@ -29,6 +29,18 @@ test('the next step is previewed during the 10 s before it starts, only while ru
   assert.equal(visibleStepIndex({ ...at(215), activeStep: 5 }, recipe), 5);
 });
 
+test('POUR-89 every step of every recipe is shown as the current step, however soon the next one follows', () => {
+  for (const brewed of builtInRecipes) {
+    let state = toggleRun(createBrewState(), brewed, START).state;
+    const shown = new Set([visibleStepIndex(state, brewed)]);
+    for (let now = START; state.running; now += TICK_MS) {
+      state = tick(state, brewed, now).state;
+      if (visibleStepIndex(state, brewed) === state.activeStep) shown.add(state.activeStep);
+    }
+    assert.deepEqual([...shown], brewed.steps.map((_, index) => index), brewed.id);
+  }
+});
+
 test('a brew starts after the 3-2-1 countdown, advances through steps, pauses, resumes and finishes at the recipe time', () => {
   let state = createBrewState();
   assert.equal(canStartCountdown(state), true);

@@ -1,6 +1,7 @@
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'overpour-shell-v11';
+const CACHE_NAME = 'overpour-shell-v12';
 const SLOW_NETWORK_MS = 3000;
+const SERVER_ERROR = 500;
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
 
 /**
@@ -15,10 +16,15 @@ function bundledAssets(html) {
   return [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].flatMap(match => match[1] ?? []);
 }
 
+/** @param {Response} response @returns {boolean} */
+function isAssetFile(response) {
+  return response.ok && !response.headers.get('content-type')?.startsWith('text/html');
+}
+
 /** @param {Cache} cache @param {string} asset */
 async function cacheAsset(cache, asset) {
   const response = await fetch(asset, { cache: 'reload' });
-  if (!response.ok) throw new Error(`Could not cache ${asset}: ${response.status}`);
+  if (!isAssetFile(response)) throw new Error(`Could not cache ${asset}: ${response.status}`);
   await cache.put(asset, response);
 }
 
@@ -52,7 +58,7 @@ async function answerNavigation(event, isHome) {
   if (!cached) return network.catch(() => Response.error());
   event.waitUntil(network.catch(() => null));
   const answer = await Promise.race([network.catch(() => null), giveUpAfter(SLOW_NETWORK_MS)]);
-  return answer ?? cached;
+  return answer && answer.status < SERVER_ERROR ? answer : cached;
 }
 
 /** @param {FetchEvent} event @returns {Promise<Response>} */
@@ -61,8 +67,8 @@ async function answerCacheFirst(event) {
   const cached = await cache.match(event.request);
   if (cached) return cached;
   try {
-    const response = await fetch(event.request);
-    if (response.ok) event.waitUntil(warnIfNotSaved(cache.put(event.request, response.clone())));
+    const response = await fetch(event.request, { cache: 'reload' });
+    if (isAssetFile(response)) event.waitUntil(warnIfNotSaved(cache.put(event.request, response.clone())));
     return response;
   } catch {
     return Response.error();

@@ -24,6 +24,7 @@ const RUNNING_SAMPLE_MS = 5000;
 const STEP_TWO_MS = 45_000;
 const STEP_PREVIEW_MS = 32_000;
 const DOUBLE_TAP_MS = 120;
+const SLOW_DRAW_MS = 1500;
 const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
 const BREW_SECONDS = 210;
@@ -290,6 +291,34 @@ const FLOWS = {
     await page.goto(new URL('/r/no-such-recipe', base).href);
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     await page.getByText('That recipe link is not in Overpour').waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    assert.equal(await page.locator('.notice').count(), 0, 'the notice does not follow to the next screen (POUR-89)');
+  },
+
+  async 'settings-not-saved'(page, snap) {
+    await page.addInitScript(() => {
+      globalThis.Storage.prototype.setItem = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
+    });
+    await openApp(page);
+    await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
+    for (const [name, message] of /** @type {[RegExp, string][]} */ ([
+      [/Sound cues/, 'Could not save the sound setting.'],
+      [/Count my brews/, 'Could not save the brew counting setting.'],
+    ])) {
+      const control = page.getByRole('switch', { name });
+      const before = await control.getAttribute('aria-checked');
+      await control.click();
+      await page.getByText(message).waitFor();
+      assert.equal(await page.locator('.notice').count(), 1, 'one notice at a time (POUR-89)');
+      assert.equal(await control.getAttribute('aria-checked'), before, 'the switch still shows the real setting (POUR-89)');
+    }
+    await snap('notice');
+    await page.getByRole('button', { name: 'Set as default' }).click();
+    await page.getByText('Could not save default recipe.').waitFor();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    assert.equal(await page.locator('.notice').count(), 0, 'the notice stays with the screen it is about (POUR-89)');
   },
 
   async 'sound-cues'(page, snap) {
@@ -474,6 +503,25 @@ const FLOWS = {
     await screenText(page, 'Brew complete').waitFor();
     await assertFitsSidewaysPhones(page);
     await snap('complete');
+  },
+
+  async 'brew-slow-screen'(page) {
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.evaluate(slowDrawMs => {
+      const readClock = Date.now.bind(Date);
+      let spentDrawing = 0;
+      Date.now = () => readClock() + spentDrawing;
+      const draw = Object.getOwnPropertyDescriptor(globalThis.Element.prototype, 'innerHTML')?.set;
+      Object.defineProperty(globalThis.Element.prototype, 'innerHTML', { set(html) { spentDrawing += slowDrawMs; draw?.call(this, html); } });
+    }, SLOW_DRAW_MS);
+    await page.clock.runFor(STEP_TWO_MS);
+    await screenText(page, 'CURRENT PHASE').waitFor();
+    assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:4[78]$/, 'time spent drawing two step changes still counts (POUR-89)');
   },
 
   async 'brew-cue-on-pause'(page) {

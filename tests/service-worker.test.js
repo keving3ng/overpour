@@ -16,6 +16,8 @@ const SLOW_NETWORK_MS = 3000;
 const stores = new Map();
 /** @type {string[]} */
 let networkHits = [];
+/** @type {Map<string, RequestCache | undefined>} */
+const cacheModes = new Map();
 /** @type {Record<string, (event: WorkerEvent) => void>} */
 const listeners = {};
 let diskFull = false;
@@ -50,7 +52,8 @@ Object.assign(globalThis, {
   caches: fakeCaches,
 });
 const realFetch = globalThis.fetch;
-globalThis.fetch = async input => {
+globalThis.fetch = async (input, init) => {
+  cacheModes.set(keyOf(input), init?.cache);
   networkHits.push(keyOf(input));
   return network(keyOf(input));
 };
@@ -160,4 +163,33 @@ test('POUR-88 a stalled network shows the saved app after three seconds, and sti
   await new Promise(resolve => { setImmediate(resolve); });
   network = offline;
   assert.equal(await get('/', 'navigate'), pageOf('v2'));
+});
+
+test('POUR-89 a page sent in place of a missing asset is never saved as that asset', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  const fallbackPage = () => new Response(pageOf('v1'), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  network = pathname => pathname === '/assets/v2.js' ? fallbackPage() : releaseNetwork('v2')(pathname);
+  await get('/', 'navigate');
+  await get('/assets/v2.js');
+  assert.equal(cachedPaths().includes('/assets/v2.js'), false, 'the fallback page is not stored under the asset address');
+  network = offline;
+  assert.equal(await get('/', 'navigate'), pageOf('v1'), 'offline, the last complete release still opens');
+  network = releaseNetwork('v2');
+  assert.equal(await get('/assets/v2.js'), 'body of /assets/v2.js', 'the real file loads once it is there');
+});
+
+test('POUR-89 a missing asset is asked for past the browser cache, which may hold the fallback page for a year', async () => {
+  await get('/assets/v2.js');
+  assert.deepEqual(cacheModes.get('/assets/v2.js'), 'reload');
+});
+
+test('POUR-89 a server error shows the saved app, and shows the error only when nothing is saved', async () => {
+  const failing = () => new Response('Bad gateway', { status: 502 });
+  network = failing;
+  assert.equal(await get('/', 'navigate'), 'Bad gateway');
+  network = releaseNetwork('v1');
+  await install();
+  network = failing;
+  assert.equal(await get('/r/daily', 'navigate'), pageOf('v1'));
 });
