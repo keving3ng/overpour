@@ -61,6 +61,15 @@ function isValidStoredStep(step) {
 }
 
 /**
+ * @param {Record<string, unknown>[]} steps
+ * @param {unknown} time
+ * @returns {boolean}
+ */
+function stepsRunInOrder(steps, time) {
+  return mistimedStep(steps.map(step => Number(step.at)), parseTime(time)) === null;
+}
+
+/**
  * @param {unknown} recipe
  * @returns {recipe is Recipe}
  */
@@ -73,7 +82,7 @@ export function isValidStoredRecipe(recipe) {
     Number.isFinite(parseTime(recipe.time)) && Array.isArray(steps) && steps.length > 0 &&
     (description === undefined || typeof description === 'string') &&
     (prep === undefined || Array.isArray(prep) && prep.every(note => typeof note === 'string')) &&
-    steps.every(isValidStoredStep);
+    steps.every(isValidStoredStep) && stepsRunInOrder(steps, recipe.time);
 }
 
 /**

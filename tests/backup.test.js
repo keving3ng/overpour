@@ -11,6 +11,24 @@ const MINE = { id: 'custom-1', name: 'Mine', brewer: 'V60', coffee: 15, water: 2
 const OTHER = { ...MINE, id: 'custom-2', name: 'Other', prep: ['Rinse the filter'], description: 'Bright' };
 const NOW = new Date('2026-12-13T10:00:00Z');
 
+test('POUR-79 a backup holding a recipe with out-of-order steps is refused, and a stored one is set aside, not lost', () => {
+  const steps = [{ title: 'Late', at: 60, note: 'Pour', target: 100 }, { title: 'Early', at: 10, note: 'Pour', target: 250 }];
+  const damaged = { ...MINE, id: 'custom-3', steps };
+  const storage = installStorage();
+  appState.customRecipes = [MINE];
+  assert.equal(persistRecipes(), true);
+  const exported = createBackup(NOW);
+  assert.ok(exported.ok);
+  const parsed = parseBackup(JSON.stringify({ ...exported.value, recipes: [MINE, damaged] }));
+  assert.equal(parsed.ok, false);
+  assert.match(parsed.message, /recipe 2 is incomplete or damaged/);
+  const [recipesKey] = [...storage.values.entries()].find(([, value]) => value.includes(MINE.id));
+  storage.setItem(recipesKey, storage.getItem(recipesKey).replace(JSON.stringify(MINE.steps), JSON.stringify(steps)));
+  loadSavedRecipes();
+  assert.deepEqual(appState.customRecipes, []);
+  assert.equal(appState.setAsideRecipes, 1);
+});
+
 function installStorage() {
   const values = new Map();
   const storage = {
