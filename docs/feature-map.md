@@ -48,7 +48,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Back from the first screen leaves the app, as on any site
 - A new screen opens at the top; Back returns to the same place in the list (POUR-81)
 - The second tap of a double tap never presses a button on the screen the first tap opened (POUR-88), and holding Enter presses a button once (POUR-89)
-- Each screen has its own browser title, and opening one moves focus to its heading (POUR-83)
+- Each screen has its own browser title, and opening one moves focus to its heading (POUR-83), also when history jumps from one recipe straight to another (POUR-90)
 
 ## Brew (flow: `brew-start-pause-reset`)
 
@@ -61,6 +61,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - The brew screen opens with focus on Start, and focus moves from Pause to Finish when the brew ends (POUR-88); keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each step and status change once (POUR-58)
 
 - The next step is previewed 10 seconds early, or for the second half of a step of 10 seconds or less, so every step is shown as current (POUR-89)
+- A button held down while the countdown or step changes still works when it is released (flow: `brew-press-during-change`, POUR-90)
 - Time spent redrawing the screen still counts as brew time (flow: `brew-slow-screen`)
 - Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
 - On a phone held sideways the timer sits beside the step and everything fits without scrolling, down to 320px high (flow: `brew-sideways`)

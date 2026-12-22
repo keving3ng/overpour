@@ -207,6 +207,18 @@ function restoreFocus(focusedId) {
   (handoff ?? document.getElementById(focusedId))?.focus();
 }
 
+/** @param {string} markup */
+function updateBrewScreen(markup) {
+  const main = requireElement('#app main');
+  main.classList.remove('page-enter');
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const shown = Array.from(main.children);
+  Array.from(template.content.children).forEach((section, index) => {
+    if (!shown[index]?.isEqualNode(section)) shown[index]?.replaceWith(section);
+  });
+}
+
 /** @param {boolean} [animateStep] */
 function renderBrew(animateStep = false) {
   appState.intervals.stopTicking();
@@ -214,20 +226,24 @@ function renderBrew(animateStep = false) {
   const view = describeBrew(brew, currentRecipe);
   const entering = appState.page !== 'brew';
   const focusedId = entering ? '' : document.activeElement?.id ?? '';
-  shell([
+  const markup = [
     brewHeaderMarkup(currentRecipe),
     timerRingMarkup(brew, currentRecipe, view),
     stepCardMarkup(brew, currentRecipe, view),
     controlsMarkup(brew, view),
-  ].join(''), 'brew');
+  ].join('');
+  if (entering) shell(markup, 'brew');
+  else updateBrewScreen(markup);
   if (entering) optionalElement(ENTRY_FOCUS)?.focus({ preventScroll: true });
   else restoreFocus(focusedId);
   announceBrew(brew, currentRecipe, view, entering);
   playBrewAnimations(animateStep, view.isCountingDown);
   requireElement('#exit-brew').onclick = exitBrew;
   requireElement('#reset').onclick = resetBrew;
-  document.querySelector('#timer-start')?.addEventListener('click', startWithCountdown);
-  document.querySelector('#finish-brew')?.addEventListener('click', () => routes().summary());
+  const startButton = optionalElement('#timer-start');
+  if (startButton) startButton.onclick = startWithCountdown;
+  const finishButton = optionalElement('#finish-brew');
+  if (finishButton) finishButton.onclick = () => routes().summary();
   const pauseButton = optionalElement('#pause');
   if (pauseButton) {
     pauseButton.onclick = () => {

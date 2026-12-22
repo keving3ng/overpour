@@ -27,7 +27,8 @@ function focusHeading() {
 export function shell(content, page = 'home') {
   if (page !== 'brew') stopBrewActivity();
   recordScreen(page);
-  const opening = page !== appState.page;
+  const title = screenTitle(page);
+  const opening = page !== appState.page || document.title !== title;
   const firstScreen = appState.page === '';
   const enterClass = opening ? ' page-enter' : '';
   const focusedId = opening ? '' : document.activeElement?.id ?? '';
@@ -38,7 +39,7 @@ export function shell(content, page = 'home') {
     document.getElementById(focusedId)?.focus({ preventScroll: true });
     return;
   }
-  document.title = screenTitle(page);
+  document.title = title;
   window.scrollTo(0, 0);
   if (!firstScreen && page !== 'brew') focusHeading();
 }

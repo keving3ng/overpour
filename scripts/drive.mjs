@@ -119,6 +119,21 @@ function screenText(page, text) {
 }
 
 /** @param {import('@playwright/test').Page} page */
+async function assertHistoryJumpOpensTheRecipe(page) {
+  await openRecipeFromLibrary(page, DEFAULT_RECIPE);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: new RegExp(HOFFMANN_RECIPE) }).click();
+  await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
+  await page.evaluate(() => globalThis.history.go(-2));
+  const heading = page.getByRole('heading', { name: DEFAULT_RECIPE });
+  await heading.waitFor();
+  assert.equal(await page.title(), `${DEFAULT_RECIPE} · Overpour`, 'a jump from one recipe to another changes the title (POUR-90)');
+  assert.ok(await heading.evaluate(element => element === globalThis.document.activeElement), 'and moves focus to its heading (POUR-90)');
+  await page.evaluate(() => globalThis.history.go(-2));
+  await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page */
 async function assertListKeepsItsPlace(page) {
   const scrollY = () => page.evaluate(() => globalThis.scrollY);
   assert.equal(await page.title(), 'Overpour — Pour-over coffee');
@@ -541,6 +556,27 @@ const FLOWS = {
     await snap('complete');
   },
 
+  async 'brew-press-during-change'(page) {
+    await page.clock.install({ time: CLOCK_START_MS });
+    await openApp(page);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.getByRole('button', { name: 'Return to recipe' }).hover();
+    await page.mouse.down();
+    await page.clock.runFor(HALF_COUNTDOWN_MS);
+    await page.mouse.up();
+    await page.getByRole('button', { name: /Brew this recipe/ }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await screenText(page, 'Timer running').waitFor();
+    await page.getByRole('button', { name: 'Pause timer' }).hover();
+    await page.mouse.down();
+    await page.clock.runFor(STEP_TWO_MS);
+    await screenText(page, '· 02 / 06').waitFor();
+    await page.mouse.up();
+    await screenText(page, 'Timer paused').waitFor();
+  },
+
   async 'brew-slow-screen'(page) {
     await page.clock.install({ time: 0 });
     await openApp(page);
@@ -632,6 +668,7 @@ const FLOWS = {
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/');
     await snap('back-to-home');
+    await assertHistoryJumpOpensTheRecipe(page);
     await assertListKeepsItsPlace(page);
   },
 
@@ -640,6 +677,10 @@ const FLOWS = {
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await screenText(page, 'Offline ready').waitFor();
     await snap('home-ready');
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+    await page.context().setOffline(false);
     await page.reload();
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     await page.evaluate(async () => { await Promise.allSettled([fetch('/version.json'), fetch('/api/pours/today')]); });

@@ -1,5 +1,5 @@
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'overpour-shell-v12';
+const CACHE_NAME = 'overpour-shell-v13';
 const SLOW_NETWORK_MS = 3000;
 const SERVER_ERROR = 500;
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
@@ -64,7 +64,7 @@ async function answerNavigation(event, isHome) {
 /** @param {FetchEvent} event @returns {Promise<Response>} */
 async function answerCacheFirst(event) {
   const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(event.request);
+  const cached = await cache.match(event.request, { ignoreVary: true });
   if (cached) return cached;
   try {
     const response = await fetch(event.request, { cache: 'reload' });
