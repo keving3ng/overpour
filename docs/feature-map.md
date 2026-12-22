@@ -92,6 +92,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each step and status change once (POUR-58)
 
 - Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
+- On a phone held sideways the timer sits beside the step and everything fits without scrolling (flow: `brew-sideways`)
 
 ## Finish (flow: `brew-finish`)
 
