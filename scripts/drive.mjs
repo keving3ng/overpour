@@ -119,6 +119,15 @@ function screenText(page, text) {
 }
 
 /** @param {import('@playwright/test').Page} page */
+async function assertOpensOfflineAfterOneVisit(page) {
+  await page.context().setOffline(true);
+  await page.reload();
+  const opened = await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor().then(() => true, () => false);
+  assert.ok(opened, 'the app opens offline after one visit, also when files were served with Vary: Origin (POUR-90)');
+  await page.context().setOffline(false);
+}
+
+/** @param {import('@playwright/test').Page} page */
 async function assertHistoryJumpOpensTheRecipe(page) {
   await openRecipeFromLibrary(page, DEFAULT_RECIPE);
   await page.getByRole('button', { name: 'Back' }).click();
@@ -677,10 +686,7 @@ const FLOWS = {
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await screenText(page, 'Offline ready').waitFor();
     await snap('home-ready');
-    await page.context().setOffline(true);
-    await page.reload();
-    await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
-    await page.context().setOffline(false);
+    await assertOpensOfflineAfterOneVisit(page);
     await page.reload();
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     await page.evaluate(async () => { await Promise.allSettled([fetch('/version.json'), fetch('/api/pours/today')]); });

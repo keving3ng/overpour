@@ -10,7 +10,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Featured card button `Open Tetsu Kasuya 4:6 recipe`
 - `All recipes` button
 - Bottom navigation `Main navigation` with buttons `Home` and `Library`
-- Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing; a release is saved for offline use only once all its files are, and a stalled network shows the saved app after 3 seconds (POUR-88), and a server error shows it at once (POUR-89)
+- Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing; a release is saved for offline use only once all its files are, and a stalled network shows the saved app after 3 seconds (POUR-88), and a server error shows it at once (POUR-89); the app opens offline right after the first visit, whatever Vary header its files came with (POUR-90)
 
 ## Library (flows: `library-filter`)
 
