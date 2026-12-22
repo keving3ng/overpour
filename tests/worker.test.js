@@ -8,8 +8,8 @@ const ORIGIN = 'https://overpour.cafe';
 const MAX_BODY_BYTES = 256;
 const TWO_BYTE_CHAR = 'é';
 
-/** @param {{ limited?: boolean, todayRows?: object[], schemaFailures?: number }} [options] */
-function fakeEnv({ limited = false, todayRows = [], schemaFailures = 0 } = {}) {
+/** @param {{ limited?: boolean, todayRows?: object[], schemaFailures?: number, readError?: string }} [options] */
+function fakeEnv({ limited = false, todayRows = [], schemaFailures = 0, readError = '' } = {}) {
   const calls = [];
   let failuresLeft = schemaFailures;
   const POURS_DB = {
@@ -30,6 +30,7 @@ function fakeEnv({ limited = false, todayRows = [], schemaFailures = 0 } = {}) {
         },
         async all() {
           calls.push({ sql, args: statement.args });
+          if (readError) throw new Error(readError);
           return { results: todayRows };
         },
       };
@@ -113,12 +114,29 @@ test('other methods answer 405 and other paths 404', async () => {
   }
 });
 
-test('a failed schema setup is retried on the next request, then not repeated', async () => {
+test('POUR-77 a failed schema setup answers 503, is retried on the next pour, then not repeated', async () => {
   const { default: freshWorker } = await import('../worker/index.js?schema-retry');
   const { env, calls } = fakeEnv({ schemaFailures: 1 });
-  const todayRequest = () => new Request(`${ORIGIN}${TODAY_PATH}`);
-  await assert.rejects(freshWorker.fetch(todayRequest(), env), /D1 not ready/);
-  assert.equal((await freshWorker.fetch(todayRequest(), env)).status, 200);
-  assert.equal((await freshWorker.fetch(todayRequest(), env)).status, 200);
+  const pour = () => postPour(JSON.stringify({ method: 'v60' }));
+  assert.equal((await freshWorker.fetch(pour(), env)).status, 503);
+  assert.equal((await freshWorker.fetch(pour(), env)).status, 204);
+  assert.equal((await freshWorker.fetch(pour(), env)).status, 204);
   assert.equal(calls.filter(call => call.sql === POURS_TABLE_SQL).length, 2);
+});
+
+test('POUR-77 reading today never writes, and a database error is a 503 that is not cached', async () => {
+  const cases = [
+    { name: 'healthy', status: 200 },
+    { name: 'no brews recorded yet', readError: 'D1_ERROR: no such table: pours: SQLITE_ERROR', status: 200 },
+    { name: 'database down', readError: 'D1_ERROR: Network connection lost.', status: 503 },
+  ];
+  for (const { name, readError, status } of cases) {
+    const { default: freshWorker } = await import(`../worker/index.js?read-${status}-${name.length}`);
+    const { env, calls } = fakeEnv({ readError });
+    const response = await freshWorker.fetch(new Request(`${ORIGIN}${TODAY_PATH}`), env);
+    assert.equal(response.status, status, name);
+    assert.deepEqual(calls.map(call => call.sql), [TODAY_SQL], name);
+    if (status === 200) assert.deepEqual((await response.json()).methods, {}, name);
+    else assert.equal(response.headers.get('cache-control'), 'no-store', name);
+  }
 });

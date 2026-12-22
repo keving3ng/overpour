@@ -3,7 +3,8 @@ import { POURS_TABLE_SQL, TODAY_SQL, UPSERT_POUR_SQL } from './schema.js';
 
 const MAX_BODY_BYTES = 256;
 const TODAY_CACHE_SECONDS = 60;
-const STATUS = { noContent: 204, badRequest: 400, notFound: 404, notAllowed: 405, tooLarge: 413, tooMany: 429 };
+const STATUS = { noContent: 204, badRequest: 400, notFound: 404, notAllowed: 405, tooLarge: 413, tooMany: 429, unavailable: 503 };
+const MISSING_TABLE = /no such table/i;
 
 /** @param {unknown} body @param {number} [status] @param {Record<string, string>} [headers] */
 function json(body, status = 200, headers = {}) {
@@ -40,21 +41,41 @@ async function recordPour(request, env) {
   return new Response(null, { status: STATUS.noContent });
 }
 
+/** @param {any} db @param {string} day @returns {Promise<{ method: string, count: number | string }[]>} */
+async function countsForDay(db, day) {
+  try {
+    const { results } = await db.prepare(TODAY_SQL).bind(day).all();
+    return results;
+  } catch (error) {
+    if (MISSING_TABLE.test(String(error))) return [];
+    throw error;
+  }
+}
+
 /** @param {any} env */
 async function today(env) {
   const day = utcDay(new Date());
-  await ensureSchema(env.POURS_DB);
-  const { results } = await env.POURS_DB.prepare(TODAY_SQL).bind(day).all();
+  const results = await countsForDay(env.POURS_DB, day);
   const methods = Object.fromEntries(results.map(row => [row.method, Number(row.count)]));
   return json({ day, methods }, 200, { 'cache-control': `public, max-age=${TODAY_CACHE_SECONDS}` });
+}
+
+/** @param {Request} request @param {any} env */
+async function route(request, env) {
+  const { pathname } = new URL(request.url);
+  if (pathname === POURS_PATH) return request.method === 'POST' ? recordPour(request, env) : json({ error: 'Use POST' }, STATUS.notAllowed);
+  if (pathname === TODAY_PATH) return request.method === 'GET' ? today(env) : json({ error: 'Use GET' }, STATUS.notAllowed);
+  return json({ error: 'Not found' }, STATUS.notFound);
 }
 
 export default {
   /** @param {Request} request @param {any} env */
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    if (pathname === POURS_PATH) return request.method === 'POST' ? recordPour(request, env) : json({ error: 'Use POST' }, STATUS.notAllowed);
-    if (pathname === TODAY_PATH) return request.method === 'GET' ? today(env) : json({ error: 'Use GET' }, STATUS.notAllowed);
-    return json({ error: 'Not found' }, STATUS.notFound);
+    try {
+      return await route(request, env);
+    } catch (error) {
+      console.error(`Pour counter unavailable: ${error}`);
+      return json({ error: 'Counter unavailable' }, STATUS.unavailable, { 'cache-control': 'no-store' });
+    }
   },
 };
