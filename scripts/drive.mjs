@@ -106,7 +106,10 @@ function screenText(page, text) {
 /** @param {import('@playwright/test').Page} page */
 async function assertListKeepsItsPlace(page) {
   const scrollY = () => page.evaluate(() => globalThis.scrollY);
+  assert.equal(await page.title(), 'Overpour — Pour-over coffee');
   await page.getByRole('button', { name: 'Library' }).click();
+  assert.equal(await page.title(), 'Library · Overpour', 'each screen has its own title (POUR-83)');
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.textContent), 'Library', 'focus moves to the new heading (POUR-83)');
   await page.locator('.recipe-row').last().scrollIntoViewIfNeeded();
   await page.evaluate(() => globalThis.scrollBy(0, 1));
   const listPosition = await scrollY();

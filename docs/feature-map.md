@@ -62,6 +62,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Leaving the editor (save, cancel or delete) replaces its entry, so Back after saving goes to where the editor was opened from
 - Back from the first screen leaves the app, as on any site
 - A new screen opens at the top; Back returns to the same place in the list (POUR-81)
+- Each screen has its own browser title, and opening one moves focus to its heading (POUR-83)
 
 ## Editor (flow: `editor-create-validate-save-delete`)
 

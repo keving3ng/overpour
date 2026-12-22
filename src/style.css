@@ -95,3 +95,4 @@
   .brew .step-card{align-self:center}
   .brew .brew-controls{grid-row:5}
 }
+h1:focus{outline:none}

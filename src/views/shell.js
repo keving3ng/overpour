@@ -3,6 +3,23 @@ import { stopBrewActivity } from '../brew-session.js';
 import { requireElement } from './dom.js';
 import { recordScreen } from './history.js';
 
+const APP_TITLE = 'Overpour — Pour-over coffee';
+
+/** @param {string} page @returns {string} */
+function screenTitle(page) {
+  const { name } = appState.currentRecipe;
+  /** @type {Record<string, string>} */
+  const names = { library: 'Library', detail: name, brew: `Brewing ${name}`, summary: `Finished ${name}`, editor: 'Recipe editor' };
+  return names[page] ? `${names[page]} · Overpour` : APP_TITLE;
+}
+
+function focusHeading() {
+  const heading = /** @type {HTMLElement | null} */ (document.querySelector('#app h1'));
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
 /**
  * @param {string} content
  * @param {string} [page]
@@ -12,8 +29,12 @@ export function shell(content, page = 'home', route = {}) {
   if (page !== 'brew') stopBrewActivity();
   recordScreen(page, route);
   const opening = page !== appState.page;
+  const firstScreen = appState.page === '';
   const enterClass = opening ? ' page-enter' : '';
   appState.page = page;
   requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
-  if (opening) window.scrollTo(0, 0);
+  if (!opening) return;
+  document.title = screenTitle(page);
+  window.scrollTo(0, 0);
+  if (!firstScreen && page !== 'brew') focusHeading();
 }
