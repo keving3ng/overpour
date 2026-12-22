@@ -422,6 +422,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Pause timer' }).click();
     await page.getByText('Timer paused').waitFor();
     assert.equal(await heldWakeLocks(), 0, 'the screen wake lock is released on pause (POUR-35)');
+    assert.equal(await page.evaluate(() => Reflect.get(globalThis, 'document').activeElement?.id), 'pause', 'focus stays on Pause after the screen re-renders (POUR-76)');
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
     await snap('paused');
     await page.getByRole('button', { name: 'Restart brew' }).click();

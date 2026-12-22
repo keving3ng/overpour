@@ -10,6 +10,8 @@ import { requireElement } from './dom.js';
 export function shell(content, page = 'home') {
   if (page !== 'brew') stopBrewActivity();
   const enterClass = page !== appState.page ? ' page-enter' : '';
+  const focusedId = document.activeElement instanceof HTMLElement ? document.activeElement.id : '';
   appState.page = page;
   requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
+  if (focusedId) document.getElementById(focusedId)?.focus();
 }
