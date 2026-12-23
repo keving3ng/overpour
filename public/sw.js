@@ -101,9 +101,29 @@ function giveUpAfter(waitMs) {
   return new Promise(resolve => { setTimeout(() => resolve(null), waitMs); });
 }
 
+/** @returns {Promise<Cache | null>} */
+async function openCache() {
+  try {
+    return await caches.open(CACHE_NAME);
+  } catch (error) {
+    console.warn('Offline storage is unavailable; using the network', error);
+    return null;
+  }
+}
+
+/** @param {Cache} cache @param {string} pageHtml */
+async function refreshShellIfNewRelease(cache, pageHtml) {
+  const shell = await cache.match('/');
+  const shellHtml = shell ? await shell.text() : '';
+  if (bundledAssets(shellHtml).join() === bundledAssets(pageHtml).join()) return;
+  const home = await fetch('/', { cache: 'no-store' });
+  if (home.ok && isPage(home)) await cacheShell(cache, home);
+}
+
 /** @param {FetchEvent} event @param {boolean} isHome @returns {Promise<Response>} */
 async function answerNavigation(event, isHome) {
-  const cache = await caches.open(CACHE_NAME);
+  const cache = await openCache();
+  if (!cache) return fetch(event.request, { cache: 'no-store' }).catch(() => Response.error());
   const cached = await cache.match('/');
   const network = fetch(event.request, { cache: 'no-store' });
   /** @param {Response} page */
@@ -112,14 +132,19 @@ async function answerNavigation(event, isHome) {
     return page;
   };
   if (!cached) return network.then(saveHome).catch(() => Response.error());
-  const complete = network.then(async page => await canOpen(cache, page) ? saveHome(page) : null).catch(() => null);
+  const complete = network.then(async page => {
+    if (!await canOpen(cache, page)) return null;
+    if (!isHome && page.ok && isPage(page)) event.waitUntil(warnIfNotSaved(page.clone().text().then(html => refreshShellIfNewRelease(cache, html))));
+    return saveHome(page);
+  }).catch(() => null);
   event.waitUntil(complete);
   return await Promise.race([complete, giveUpAfter(SLOW_NETWORK_MS)]) ?? cached;
 }
 
 /** @param {FetchEvent} event @returns {Promise<Response>} */
 async function answerCacheFirst(event) {
-  const cache = await caches.open(CACHE_NAME);
+  const cache = await openCache();
+  if (!cache) return fetch(event.request, { cache: 'reload' }).catch(() => Response.error());
   const cached = await cache.match(event.request, { ignoreVary: true });
   if (cached) return cached;
   try {
