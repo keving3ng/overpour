@@ -286,3 +286,24 @@ test('POUR-102 assets of a replaced release are removed from the cache, so it do
   assert.equal(await get('/', 'navigate'), pageOf('v3'), 'offline, the newest release still opens');
   assert.equal(await get('/assets/v3.js'), 'body of /assets/v3.js');
 });
+
+test('POUR-112 a new release opened at a recipe address becomes the saved shell', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  network = pathname => (pathname.startsWith('/r/') ? pageResponse('v2') : releaseNetwork('v2')(pathname));
+  const { answer, settled } = dispatch('fetch', '/r/tetsu', 'navigate');
+  await answer;
+  await settled();
+  assert.equal(await stores.get('overpour-shell-v13').get('/').text(), pageOf('v2'));
+});
+
+test('POUR-113 when browser storage cannot be opened the app still loads from the network', async () => {
+  const originalOpen = fakeCaches.open;
+  fakeCaches.open = async () => { throw new DOMException('Storage broken', 'SecurityError'); };
+  try {
+    network = releaseNetwork('v1');
+    assert.equal(await get('/', 'navigate'), pageOf('v1'));
+  } finally {
+    fakeCaches.open = originalOpen;
+  }
+});
