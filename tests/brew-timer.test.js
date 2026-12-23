@@ -216,3 +216,9 @@ test('POUR-99 sleep before the brew starts is not added to a brew that starts wh
   assert.equal(brewClockMs(atUnlock, shownAt) - brewClockMs(atStart, startedAt), 30 * MS);
   assert.deepEqual(countSleepSoFar(createBrewClock(), startedAt), createBrewClock());
 });
+
+test('POUR-110 a clock read while the page is still hidden after a sleep counts the sleep', () => {
+  const hidden = hideBrewClock(createBrewClock(), { wallMs: 1000, monoMs: 1000 });
+  const wokenStillHidden = { wallMs: 1000 + 40_000, monoMs: 1000 + 2_000 };
+  assert.equal(brewClockMs(hidden, wokenStillHidden), 3000 + 38_000);
+});
