@@ -83,7 +83,7 @@ const MAX_NESTING_DEPTH = 2;
 
 const DOMAIN_FILES = [
   'src/app-state.js', 'src/brew-session.js', 'src/brew-timer.js', 'src/format.js', 'src/item-at.js', 'src/offline-status.js',
-  'src/recipe-filter.js', 'src/recipe-links.js', 'src/recipe-store.js', 'src/settings-store.js', 'src/recipes.js', 'src/types.js',
+  'src/recipe-filter.js', 'src/recipe-links.js', 'src/share-link.js', 'src/recipe-store.js', 'src/settings-store.js', 'src/recipes.js', 'src/types.js',
 ];
 const DOM_GLOBALS = ['document', 'window', 'navigator', 'FormData'].map(name => ({ name, message: DOM_MESSAGE }));
 const TIMER_GLOBALS = ['setInterval', 'setTimeout'].map(name => ({ name, message: TIMER_MESSAGE }));
