@@ -13,7 +13,7 @@
     "homelab:status": "../jonas-config/scripts/keg status overpour",
     "homelab:logs": "../jonas-config/scripts/keg logs overpour",
     "release:prepare": "node scripts/check-release-source.mjs && npm run build && node scripts/write-version.mjs",
-    "typecheck": "tsc -p jsconfig.json --noEmit && tsc -p jsconfig.sw.json --noEmit",
+    "typecheck": "tsc -p jsconfig.json --noEmit && tsc -p jsconfig.sw.json --noEmit && tsc -p jsconfig.worker.json --noEmit",
     "icons": "node scripts/generate-icons.mjs",
     "drive": "node scripts/drive.mjs",
     "e2e": "npm run build && node scripts/drive.mjs",

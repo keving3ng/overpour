@@ -133,6 +133,10 @@ export default [
     },
   },
   {
+    files: ['worker/**/*.js'],
+    rules: { 'local/no-type-suppression': 'error' },
+  },
+  {
     files: ['src/storage.js'],
     rules: { 'no-restricted-properties': 'off' },
   },

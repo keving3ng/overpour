@@ -6,6 +6,12 @@ const TODAY_CACHE_SECONDS = 60;
 const STATUS = { noContent: 204, badRequest: 400, notFound: 404, notAllowed: 405, tooLarge: 413, tooMany: 429, unavailable: 503 };
 const MISSING_TABLE = /no such table/i;
 
+/** @typedef {{ bind(...values: unknown[]): D1Statement, run(): Promise<unknown>, all(): Promise<{ results: unknown[] }> }} D1Statement */
+/** @typedef {{ prepare(sql: string): D1Statement }} D1Database */
+/** @typedef {{ limit(options: { key: string }): Promise<{ success: boolean }> }} RateLimiter */
+/** @typedef {{ POURS_DB: D1Database, POUR_LIMITER: RateLimiter }} Env */
+/** @typedef {{ method: string, count: number | string }} MethodCountRow */
+
 /** @param {unknown} body @param {number} [status] @param {Record<string, string>} [headers] */
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -13,7 +19,7 @@ function json(body, status = 200, headers = {}) {
 
 /** @type {Promise<unknown> | null} */
 let schemaReady = null;
-/** @param {any} db */
+/** @param {D1Database} db */
 function ensureSchema(db) {
   schemaReady ??= db.prepare(POURS_TABLE_SQL).run().catch(error => {
     schemaReady = null;
@@ -22,7 +28,7 @@ function ensureSchema(db) {
   return schemaReady;
 }
 
-/** @param {Request} request @param {any} env */
+/** @param {Request} request @param {Env} env */
 async function recordPour(request, env) {
   const { success } = await env.POUR_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' });
   if (!success) return json({ error: 'Too many requests' }, STATUS.tooMany);
@@ -41,18 +47,18 @@ async function recordPour(request, env) {
   return new Response(null, { status: STATUS.noContent });
 }
 
-/** @param {any} db @param {string} day @returns {Promise<{ method: string, count: number | string }[]>} */
+/** @param {D1Database} db @param {string} day @returns {Promise<MethodCountRow[]>} */
 async function countsForDay(db, day) {
   try {
     const { results } = await db.prepare(TODAY_SQL).bind(day).all();
-    return results;
+    return /** @type {MethodCountRow[]} */ (results);
   } catch (error) {
     if (MISSING_TABLE.test(String(error))) return [];
     throw error;
   }
 }
 
-/** @param {any} env */
+/** @param {Env} env */
 async function today(env) {
   const day = utcDay(new Date());
   const results = await countsForDay(env.POURS_DB, day);
@@ -60,7 +66,7 @@ async function today(env) {
   return json({ day, methods }, 200, { 'cache-control': `public, max-age=${TODAY_CACHE_SECONDS}` });
 }
 
-/** @param {Request} request @param {any} env */
+/** @param {Request} request @param {Env} env */
 async function route(request, env) {
   const { pathname } = new URL(request.url);
   if (pathname === POURS_PATH) return request.method === 'POST' ? recordPour(request, env) : json({ error: 'Use POST' }, STATUS.notAllowed);
@@ -69,7 +75,7 @@ async function route(request, env) {
 }
 
 export default {
-  /** @param {Request} request @param {any} env */
+  /** @param {Request} request @param {Env} env */
   async fetch(request, env) {
     try {
       return await route(request, env);
