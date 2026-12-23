@@ -31,7 +31,15 @@ export function createBrewClock() {
 
 /** @param {BrewClock} clock @param {ClockReading} reading @returns {number} */
 export function brewClockMs(clock, reading) {
-  return reading.monoMs + clock.sleptMs;
+  return reading.monoMs + sleptThrough(clock, reading);
+}
+
+/** @param {BrewClock} clock @param {ClockReading} reading @returns {number} */
+function sleptThrough(clock, reading) {
+  if (!clock.hiddenAt) return clock.sleptMs;
+  const wallGapMs = reading.wallMs - clock.hiddenAt.wallMs;
+  const monoGapMs = reading.monoMs - clock.hiddenAt.monoMs;
+  return clock.sleptMs + Math.max(0, wallGapMs - monoGapMs);
 }
 
 /** @param {BrewClock} clock @param {ClockReading} reading @returns {BrewClock} */
