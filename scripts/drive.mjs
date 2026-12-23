@@ -23,6 +23,8 @@ const SMALL_PORTRAIT_PHONES = [{ width: 320, height: 568 }, { width: 320, height
 const RING_TRACK_PX = 8;
 
 const COUNTDOWN_SETTLE_MS = 2200;
+const AUDIO_BACK_AT_SECONDS = 40;
+const COMPLETE_BEEPS = 2;
 const HALF_COUNTDOWN_MS = 1500;
 const RUNNING_SAMPLE_MS = 5000;
 const STEP_TWO_MS = 45_000;
@@ -626,16 +628,26 @@ const FLOWS = {
 
   async 'sound-cues'(page, snap) {
     await page.addInitScript(() => {
-      Object.assign(globalThis, { beeps: 0 });
+      Object.assign(globalThis, { beeps: 0, beepStarts: [], audioAway: false, resumeWaiters: [] });
       const countBeep = () => Object.assign(globalThis, { beeps: Reflect.get(globalThis, 'beeps') + 1 });
       class StubAudioContext {
         currentTime = 0;
         state = 'suspended';
         destination = {};
         constructor() { Object.assign(globalThis, { audio: this }); }
-        async resume() { this.state = 'running'; }
+        resume() {
+          if (Reflect.get(globalThis, 'audioAway')) return new Promise(resolve => Reflect.get(globalThis, 'resumeWaiters').push(resolve));
+          this.state = 'running';
+          return Promise.resolve();
+        }
         createGain() { return { gain: {}, connect: () => ({}) }; }
-        createOscillator() { return { frequency: {}, connect: node => node, start: () => { if (this.state === 'running') countBeep(); }, stop() {} }; }
+        createOscillator() {
+          const start = at => {
+            Reflect.get(globalThis, 'beepStarts').push(at);
+            if (this.state === 'running') countBeep();
+          };
+          return { frequency: {}, connect: node => node, start, stop() {} };
+        }
       }
       Object.assign(globalThis, { AudioContext: StubAudioContext });
     });
@@ -662,6 +674,22 @@ const FLOWS = {
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     assert.equal(await beeps(), 6, 'a beep per new step and a double beep at the end');
+    await page.evaluate(() => Object.assign(globalThis, { audioAway: true, beepStarts: [] }, { audio: Object.assign(Reflect.get(globalThis, 'audio'), { state: 'suspended' }) }));
+    await page.getByRole('button', { name: 'Restart brew' }).click();
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+    await screenText(page, 'Brew complete').waitFor();
+    assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'beepStarts')), [], 'no beep is queued while the audio is suspended (POUR-111)');
+    await page.evaluate(backAt => {
+      const audio = Reflect.get(globalThis, 'audio');
+      Object.assign(audio, { state: 'running', currentTime: backAt });
+      Object.assign(globalThis, { audioAway: false });
+      for (const resolve of Reflect.get(globalThis, 'resumeWaiters')) resolve();
+    }, AUDIO_BACK_AT_SECONDS);
+    const startsOnReturn = await page.evaluate(() => Reflect.get(globalThis, 'beepStarts'));
+    assert.equal(startsOnReturn.length, COMPLETE_BEEPS, 'missed beeps do not pile up when the audio resumes, only the latest cue plays (POUR-111)');
+    assert.equal(startsOnReturn[0], AUDIO_BACK_AT_SECONDS, 'and it starts when the audio resumes (POUR-111)');
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('switch', { name: /Sound cues/ }).click();
     assert.equal(await page.getByRole('switch', { name: /Sound cues/ }).getAttribute('aria-checked'), 'false');

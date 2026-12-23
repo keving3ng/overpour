@@ -1,3 +1,4 @@
+import { appState } from '../app-state.js';
 import { soundCuesEnabled } from '../settings-store.js';
 
 /** @typedef {'step' | 'complete'} Cue */
@@ -41,11 +42,26 @@ function beepAt(audio, startAt) {
   oscillator.stop(startAt + BEEP_SECONDS);
 }
 
+/** @param {AudioContext} audio @param {Cue | 'confirm'} kind */
+function scheduleBeeps(audio, kind) {
+  for (let index = 0; index < BEEP_COUNT[kind]; index++) beepAt(audio, audio.currentTime + index * (BEEP_SECONDS + BEEP_GAP_SECONDS));
+}
+
 /** @param {Cue | 'confirm'} kind */
 function playBeeps(kind) {
   const audio = audioContext();
   if (!audio) return;
-  for (let index = 0; index < BEEP_COUNT[kind]; index++) beepAt(audio, audio.currentTime + index * (BEEP_SECONDS + BEEP_GAP_SECONDS));
+  appState.beepRequests += 1;
+  const request = appState.beepRequests;
+  if (audio.state === 'running') {
+    scheduleBeeps(audio, kind);
+    return;
+  }
+  audio.resume()
+    .then(() => {
+      if (request === appState.beepRequests && audio.state === 'running') scheduleBeeps(audio, kind);
+    })
+    .catch(error => console.warn('Could not start audio', error));
 }
 
 /** @param {Cue | null} cue */

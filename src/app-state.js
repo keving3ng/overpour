@@ -20,6 +20,7 @@ import { builtInRecipes } from './recipes.js';
  * @property {boolean} restoringHistory
  * @property {number} scrollSavedAt
  * @property {OfflineStatus} offlineStatus
+ * @property {number} beepRequests
  */
 
 /** @type {AppState} */
@@ -34,6 +35,7 @@ export const appState = {
   restoringHistory: false,
   scrollSavedAt: 0,
   offlineStatus: 'checking',
+  beepRequests: 0,
 };
 
 /** @param {string} message */
