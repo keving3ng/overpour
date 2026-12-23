@@ -18,6 +18,7 @@ const SIDEWAYS_PHONES = [{ width: 568, height: 320 }, { width: 667, height: 325 
 const READABLE_CONTRAST = 4.5;
 const NO_ZOOM_FONT_PX = 16;
 const MIN_TAP_PX = 44;
+const NARROW_PHONES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
 
 const COUNTDOWN_SETTLE_MS = 2200;
 const HALF_COUNTDOWN_MS = 1500;
@@ -256,6 +257,26 @@ async function assertFieldsDoNotZoomOnTouch(page) {
 }
 
 /** @param {import('@playwright/test').Page} page */
+async function assertFilterTextFitsOnNarrowPhones(page) {
+  const original = page.viewportSize();
+  if (!original || original.width >= TOUCH_MAX_WIDTH) return;
+  for (const phone of NARROW_PHONES) {
+    await page.setViewportSize(phone);
+    await page.screenshot();
+    const fits = await page.locator('.library-filters select').evaluateAll(fields => fields.map(field => {
+      const style = globalThis.getComputedStyle(field);
+      const context = field.ownerDocument.createElement('canvas').getContext('2d');
+      if (!context) return false;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return context.measureText(field.selectedOptions[0]?.text ?? '').width <= room;
+    }));
+    assert.ok(fits.every(Boolean), `filter selects cut off Any amount at ${phone.width} wide (POUR-115): ${fits}`);
+  }
+  await page.setViewportSize(original);
+}
+
+/** @param {import('@playwright/test').Page} page */
 async function assertKeyboardPauseKeepsFocus(page) {
   await page.locator('#pause').focus();
   await page.keyboard.press('Enter');
@@ -371,6 +392,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     await assertFieldsDoNotZoomOnTouch(page);
+    await assertFilterTextFitsOnNarrowPhones(page);
     await assertTapTargetsFit(page);
     await assertKeyboardFocusIsNeverCovered(page);
     assert.equal(await page.getByLabel(PORTION_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);

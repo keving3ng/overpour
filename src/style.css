@@ -54,7 +54,7 @@
 @media(prefers-reduced-motion:no-preference){.summary-art .steam path{animation:steam-drift 4s ease-in-out infinite alternate}.summary-art .steam path:nth-child(2){animation-delay:-1.3s}.summary-art .steam path:nth-child(3){animation-delay:-2.6s}}
 @keyframes steam-drift{from{transform:translate(-2px,3px);opacity:.65}to{transform:translate(3px,-4px);opacity:1}}
 @media(pointer:coarse){.library-filters select{font-size:16px}}
-@media(max-width:360px){.library-filters select{padding:0 20px 0 9px}}
+@media(max-width:389px){.library-filters{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:500px){
   body{padding:0}
   .phone{min-height:100dvh;border-radius:0}
