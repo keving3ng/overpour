@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
-  COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown,
+  COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown, isBrewComplete,
   brewClockMs, createBrewClock, hideBrewClock, showBrewClock, elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
@@ -121,6 +121,21 @@ test('starting the countdown or the tick again replaces the running interval ins
   } finally {
     mock.timers.reset();
   }
+});
+
+test('POUR-91 a brew is complete only once stopped at or past the recipe time, not while running, counting down or for a recipe with no time', () => {
+  const stopped = elapsed => ({ ...createBrewState(), elapsed });
+  const cases = [
+    ['fresh brew', stopped(0), recipe, false],
+    ['paused just before the end', stopped(209.9), recipe, false],
+    ['stopped at the recipe time', stopped(210), recipe, true],
+    ['stopped past the recipe time', stopped(211), recipe, true],
+    ['running at the recipe time', { ...stopped(210), running: true }, recipe, false],
+    ['counting down at the recipe time', { ...stopped(210), startCountdown: 1 }, recipe, false],
+    ['recipe with no time', stopped(210), { ...recipe, time: '0:00' }, false],
+    ['finished by the ticks', tick(runningBrew(), recipe, START + 999 * MS).state, recipe, true],
+  ];
+  for (const [name, state, brewed, expected] of cases) assert.equal(isBrewComplete(state, brewed), expected, name);
 });
 
 test('the screen is held awake during the start countdown and while running, and not otherwise (POUR-35)', () => {

@@ -29,6 +29,8 @@ const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
 const CLOCK_JUMP_MS = 600_000;
 const BREW_SECONDS = 210;
+const SUMMARY_SCENE_COUNT = 3;
+const SCENE_PICK_CENTRE = 0.5;
 
 const PORTION_FILTER = 'PORTION SIZE';
 const COFFEE_FILTER = 'COFFEE WEIGHT';
@@ -239,6 +241,40 @@ async function assertSummaryLineShowsSideways(page) {
     }));
     assert.ok(lineBottom <= actionTop, `POUR-91 the summary's closing line is not hidden behind its buttons on a ${phone.width}x${phone.height} phone: ${lineBottom} > ${actionTop}`);
   }
+}
+
+/** @param {import('@playwright/test').Page} page @param {number} scene */
+async function showSummaryScene(page, scene) {
+  await page.evaluate(pick => { globalThis.Math.random = () => pick; }, (scene + SCENE_PICK_CENTRE) / SUMMARY_SCENE_COUNT);
+  await page.goBack();
+  await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  await page.goForward();
+  await page.getByRole('button', { name: 'Brew again' }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertSummaryScenesFillSideways(page) {
+  const scenes = new Set();
+  for (let scene = 0; scene < SUMMARY_SCENE_COUNT; scene++) {
+    await showSummaryScene(page, scene);
+    scenes.add(await page.locator('.summary-art').innerHTML());
+    for (const phone of SIDEWAYS_PHONES) {
+      await page.setViewportSize(phone);
+      await page.screenshot();
+      const { layers, gaps } = await page.locator('.summary-art').evaluate(art => {
+        const frame = art.getBoundingClientRect();
+        const backgrounds = [...art.querySelectorAll('svg > rect[x^="-"]')].map(layer => layer.getBoundingClientRect());
+        return {
+          layers: backgrounds.length,
+          gaps: backgrounds.filter(layer => layer.left > frame.left || layer.right < frame.right)
+            .map(layer => `${layer.left}..${layer.right} inside ${frame.left}..${frame.right}`),
+        };
+      });
+      assert.ok(layers > 0, `summary scene ${scene} has a background wider than its drawing`);
+      assert.deepEqual(gaps, [], `POUR-91 summary scene ${scene} fills the picture side to side on a ${phone.width}x${phone.height} phone`);
+    }
+  }
+  assert.equal(scenes.size, SUMMARY_SCENE_COUNT, 'every summary scene was checked sideways');
 }
 
 /** @typedef {(label: string) => Promise<void>} Snap */
@@ -588,6 +624,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Finish' }).click();
     await page.getByRole('button', { name: 'Brew again' }).waitFor();
     await assertSummaryLineShowsSideways(page);
+    await assertSummaryScenesFillSideways(page);
     await page.setViewportSize({ width: 844, height: 390 });
     await snap('summary');
   },
