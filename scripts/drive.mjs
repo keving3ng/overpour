@@ -4,6 +4,7 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 import { PREVIEW_IMAGE_URL, SITE_ORIGIN } from '../src/recipe-links.js';
+import { builtInRecipes } from '../src/recipes.js';
 
 const PREVIEW_PORT = 4173;
 const ARTIFACT_DIR = 'artifacts';
@@ -21,6 +22,8 @@ const MIN_TAP_PX = 44;
 const NARROW_PHONES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
 const SMALL_PORTRAIT_PHONES = [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 375, height: 667 }];
 const RING_TRACK_PX = 8;
+const FEATURED_PHONES = [{ width: 320, height: 640 }, { width: 340, height: 640 }];
+const PREFERRED_KEY = 'overpour.preferred.v1';
 
 const COUNTDOWN_SETTLE_MS = 2200;
 const AUDIO_BACK_AT_SECONDS = 40;
@@ -317,6 +320,40 @@ async function assertRingTextFitsOnSmallPhones(page) {
 }
 
 /** @param {import('@playwright/test').Page} page */
+async function assertFeaturedTextClearsTheCup(page) {
+  const original = page.viewportSize();
+  if (!original || original.width >= TOUCH_MAX_WIDTH) return;
+  for (const phone of FEATURED_PHONES) {
+    await page.setViewportSize(phone);
+    for (const recipe of builtInRecipes) {
+      await page.evaluate(({ key, id }) => globalThis.localStorage.setItem(key, JSON.stringify(id)), { key: PREFERRED_KEY, id: recipe.id });
+      await page.reload();
+      await page.getByRole('button', { name: `Open ${recipe.name} recipe` }).waitFor();
+      const touching = await page.locator('.featured').evaluate(card => {
+        const cup = card.querySelector('.coffee-orb')?.getBoundingClientRect();
+        if (!cup) return ['no cup'];
+        const radius = cup.width / 2;
+        const centreX = cup.left + radius;
+        const centreY = cup.top + radius;
+        return [...card.querySelectorAll('.featured-copy > *')].filter(line => {
+          const range = line.ownerDocument.createRange();
+          range.selectNodeContents(line);
+          return [...range.getClientRects()].some(text => {
+            const nearestX = Math.max(text.left, Math.min(centreX, text.right));
+            const nearestY = Math.max(text.top, Math.min(centreY, text.bottom));
+            return Math.hypot(nearestX - centreX, nearestY - centreY) < radius;
+          });
+        }).map(line => line.textContent);
+      });
+      assert.deepEqual(touching, [], `${recipe.name} featured card text runs onto the cup at ${phone.width} wide (POUR-118)`);
+    }
+  }
+  await page.evaluate(key => globalThis.localStorage.removeItem(key), PREFERRED_KEY);
+  await page.setViewportSize(original);
+  await page.reload();
+}
+
+/** @param {import('@playwright/test').Page} page */
 async function assertKeyboardPauseKeepsFocus(page) {
   await page.locator('#pause').focus();
   await page.keyboard.press('Enter');
@@ -446,6 +483,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Home' }).focus();
     await page.keyboard.press('Enter');
     assert.equal(await focusedId(page), 'nav-home', 'pressing Home on Home keeps keyboard focus (POUR-89)');
+    await assertFeaturedTextClearsTheCup(page);
   },
 
   async 'library-filter'(page, snap) {
