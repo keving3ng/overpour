@@ -1,10 +1,11 @@
-import { createBrewIntervals, createBrewState } from './brew-timer.js';
+import { createBrewClock, createBrewIntervals, createBrewState } from './brew-timer.js';
 import { itemAt } from './item-at.js';
 import { builtInRecipes } from './recipes.js';
 
 /** @typedef {import('./types.js').BrewState} BrewState */
 /** @typedef {import('./types.js').Recipe} Recipe */
 /** @typedef {import('./brew-timer.js').BrewIntervals} BrewIntervals */
+/** @typedef {import('./brew-timer.js').BrewClock} BrewClock */
 /** @typedef {import('./offline-status.js').OfflineStatus} OfflineStatus */
 
 /**
@@ -15,6 +16,7 @@ import { builtInRecipes } from './recipes.js';
  * @property {string} page
  * @property {BrewState} brew
  * @property {BrewIntervals} intervals
+ * @property {BrewClock} brewClock
  * @property {boolean} restoringHistory
  * @property {OfflineStatus} offlineStatus
  */
@@ -27,6 +29,7 @@ export const appState = {
   page: '',
   brew: createBrewState(),
   intervals: createBrewIntervals(),
+  brewClock: createBrewClock(),
   restoringHistory: false,
   offlineStatus: 'checking',
 };

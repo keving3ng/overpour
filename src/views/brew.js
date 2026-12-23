@@ -1,6 +1,7 @@
 import { appState } from '../app-state.js';
 import {
-  beginCountdown, canStartCountdown, createBrewState, isBrewComplete, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
+  beginCountdown, brewClockMs, canStartCountdown, hideBrewClock, showBrewClock,
+  createBrewState, isBrewComplete, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
   cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
@@ -262,7 +263,7 @@ export function beginBrew() {
 }
 
 function toggleTimer() {
-  const nowMs = Date.now();
+  const nowMs = brewNowMs();
   appState.intervals.stopCountdown();
   if (appState.brew.running) {
     const reachedStep = advanceBrew(nowMs);
@@ -301,7 +302,7 @@ function onCountdownStep() {
 }
 
 export function leaveBrewScreen() {
-  const nowMs = Date.now();
+  const nowMs = brewNowMs();
   appState.intervals.stopCountdown();
   if (appState.brew.running) advanceBrew(nowMs);
   appState.brew = leaveBrew(appState.brew, appState.currentRecipe, nowMs);
@@ -355,7 +356,7 @@ function advanceBrew(nowMs) {
 }
 
 function tickBrew() {
-  const stepChanged = advanceBrew(Date.now());
+  const stepChanged = advanceBrew(brewNowMs());
   const state = appState.brew;
   const shownStep = optionalElement('.step-card')?.dataset.step;
   if (shownStep !== String(visibleStepIndex(state, appState.currentRecipe))) {
@@ -366,10 +367,21 @@ function tickBrew() {
   if (stepChanged || !state.running) renderBrew(stepChanged);
 }
 
+/** @returns {import('../brew-timer.js').ClockReading} */
+function readClock() {
+  return { wallMs: Date.now(), monoMs: performance.now() };
+}
+
+function brewNowMs() {
+  return brewClockMs(appState.brewClock, readClock());
+}
+
 export function handleVisibilityChange() {
-  if (document.visibilityState === 'hidden' && appState.brew.running) {
-    appState.brew = syncElapsed(appState.brew, appState.currentRecipe, Date.now());
+  if (document.visibilityState === 'hidden') {
+    if (appState.brew.running) appState.brew = syncElapsed(appState.brew, appState.currentRecipe, brewNowMs());
+    appState.brewClock = hideBrewClock(appState.brewClock, readClock());
   }
+  if (document.visibilityState === 'visible') appState.brewClock = showBrewClock(appState.brewClock, readClock());
   if (document.visibilityState !== 'visible' || appState.page !== 'brew') return;
   syncWakeLock();
   if (appState.brew.running) prepareAudio();

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
   COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown,
-  elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
+  brewClockMs, createBrewClock, hideBrewClock, showBrewClock, elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -164,5 +164,18 @@ test('POUR-88 setting the phone clock back neither rewinds nor freezes a running
 test('POUR-88 the time until a step and the time shown as elapsed always add up to the step time', () => {
   for (const [elapsed, shown] of /** @type {[number, string][]} */ ([[35, '0:10'], [35.5, '0:10'], [44, '0:01'], [44.95, '0:01'], [45, '0:00'], [46, '0:00']])) {
     assert.equal(timeUntilStep(45, elapsed), shown, `${elapsed} s`);
+  }
+});
+
+test('POUR-92 the brew clock follows the monotonic clock and adds only the time a device lost while the page was hidden', () => {
+  const cases = [
+    { name: 'hidden, both clocks moved together', wallGap: 30 * MS, monoGap: 30 * MS, slept: 0 },
+    { name: 'hidden, wall clock set back', wallGap: -600 * MS, monoGap: 5 * MS, slept: 0 },
+    { name: 'hidden, device slept and the monotonic clock paused', wallGap: 60 * MS, monoGap: 2 * MS, slept: 58 * MS },
+  ];
+  for (const { name, wallGap, monoGap, slept } of cases) {
+    const hidden = hideBrewClock(createBrewClock(), { wallMs: START, monoMs: START });
+    const shownAt = { wallMs: START + wallGap, monoMs: START + monoGap };
+    assert.equal(brewClockMs(showBrewClock(hidden, shownAt), shownAt), START + monoGap + slept, name);
   }
 });

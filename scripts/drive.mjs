@@ -27,6 +27,7 @@ const DOUBLE_TAP_MS = 120;
 const SLOW_DRAW_MS = 1500;
 const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
+const CLOCK_JUMP_MS = 600_000;
 const BREW_SECONDS = 210;
 
 const PORTION_FILTER = 'PORTION SIZE';
@@ -58,15 +59,23 @@ async function startBrewScreen(page) {
   assert.equal(await focusedId(page), 'timer-start', 'the brew screen opens with focus on Start (POUR-88)');
 }
 
+/** @param {import('@playwright/test').Page} page @param {number} skipMs */
+async function skipTimeWithoutTicks(page, skipMs) {
+  await page.evaluate(ms => {
+    const readClock = globalThis.performance.now.bind(globalThis.performance);
+    globalThis.performance.now = () => readClock() + ms;
+  }, skipMs);
+}
+
 /** @param {import('@playwright/test').Page} page @param {string} buttonId */
 async function clickAsTheBrewEnds(page, buttonId) {
   await page.evaluate(({ brewMs, id }) => {
-    const readClock = Date.now;
-    const endsAt = readClock() + brewMs;
+    const readClock = globalThis.performance.now;
+    const endsAt = readClock.call(globalThis.performance) + brewMs;
     const readings = [endsAt - 1000];
-    Date.now = () => readings.pop() ?? endsAt;
+    globalThis.performance.now = () => readings.pop() ?? endsAt;
     globalThis.document.getElementById(id)?.click();
-    Date.now = readClock;
+    globalThis.performance.now = readClock;
   }, { brewMs: BREW_SECONDS * SECONDS_TO_MS, id: buttonId });
 }
 
@@ -612,15 +621,37 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.evaluate(slowDrawMs => {
-      const readClock = Date.now.bind(Date);
+      const readClock = globalThis.performance.now.bind(globalThis.performance);
       let spentDrawing = 0;
-      Date.now = () => readClock() + spentDrawing;
+      globalThis.performance.now = () => readClock() + spentDrawing;
       const draw = Object.getOwnPropertyDescriptor(globalThis.Element.prototype, 'innerHTML')?.set;
       Object.defineProperty(globalThis.Element.prototype, 'innerHTML', { set(html) { spentDrawing += slowDrawMs; draw?.call(this, html); } });
     }, SLOW_DRAW_MS);
     await page.clock.runFor(STEP_TWO_MS);
     await screenText(page, 'CURRENT PHASE').waitFor();
     assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:4[78]$/, 'time spent drawing two step changes still counts (POUR-89)');
+  },
+
+  async 'brew-clock-jump'(page) {
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS + RUNNING_SAMPLE_MS);
+    const elapsed = async () => (await page.locator('#elapsed').textContent()) ?? '';
+    assert.equal(await elapsed(), '0:05');
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.setSystemTime(now + CLOCK_JUMP_MS);
+    await page.clock.runFor(SECONDS_TO_MS);
+    await screenText(page, 'Timer running').waitFor();
+    assert.equal(await elapsed(), '0:06', 'POUR-92 a clock change mid-brew does not change the brew time');
+    await page.getByRole('button', { name: 'Pause timer' }).click();
+    await page.clock.runFor(RUNNING_SAMPLE_MS);
+    assert.equal(await elapsed(), '0:06', 'POUR-92 pause still holds the time after a clock change');
+    await page.getByRole('button', { name: 'Resume timer' }).click();
+    await page.clock.runFor(RUNNING_SAMPLE_MS);
+    assert.equal(await elapsed(), '0:11', 'POUR-92 resume still counts on after a clock change');
   },
 
   async 'brew-cue-on-pause'(page) {
@@ -637,14 +668,13 @@ const FLOWS = {
     await startBrewScreen(page);
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
-    const now = await page.evaluate(() => Date.now());
-    await page.clock.setSystemTime(now + STEP_TWO_MS);
+    await skipTimeWithoutTicks(page, STEP_TWO_MS);
     await page.getByRole('button', { name: 'Pause timer' }).click();
     await screenText(page, 'Timer paused').waitFor();
     assert.equal(await page.locator('.step-card').getAttribute('data-step'), '1', 'pausing as a step starts shows that step (POUR-88)');
     assert.deepEqual(await buzzes(), [200], 'and still gives its cue (POUR-88)');
     await page.getByRole('button', { name: 'Resume timer' }).click();
-    await page.clock.setSystemTime(now + STEP_TWO_MS + BREW_SECONDS * SECONDS_TO_MS);
+    await skipTimeWithoutTicks(page, BREW_SECONDS * SECONDS_TO_MS);
     await page.getByRole('button', { name: 'Pause timer' }).click();
     await screenText(page, 'Brew complete').waitFor();
     assert.deepEqual(await buzzes(), [200, 700], 'pausing as the brew ends still gives the final cue (POUR-88)');

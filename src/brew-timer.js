@@ -13,6 +13,40 @@ const MS_PER_SECOND = 1000;
 export const STEP_VIBRATION_MS = 200;
 export const COMPLETE_VIBRATION_MS = 700;
 
+/**
+ * @typedef {object} ClockReading
+ * @property {number} wallMs
+ * @property {number} monoMs
+ */
+/**
+ * @typedef {object} BrewClock
+ * @property {number} sleptMs
+ * @property {ClockReading | null} hiddenAt
+ */
+
+/** @returns {BrewClock} */
+export function createBrewClock() {
+  return { sleptMs: 0, hiddenAt: null };
+}
+
+/** @param {BrewClock} clock @param {ClockReading} reading @returns {number} */
+export function brewClockMs(clock, reading) {
+  return reading.monoMs + clock.sleptMs;
+}
+
+/** @param {BrewClock} clock @param {ClockReading} reading @returns {BrewClock} */
+export function hideBrewClock(clock, reading) {
+  return { ...clock, hiddenAt: reading };
+}
+
+/** @param {BrewClock} clock @param {ClockReading} reading @returns {BrewClock} */
+export function showBrewClock(clock, reading) {
+  if (!clock.hiddenAt) return clock;
+  const wallGapMs = reading.wallMs - clock.hiddenAt.wallMs;
+  const monoGapMs = reading.monoMs - clock.hiddenAt.monoMs;
+  return { sleptMs: clock.sleptMs + Math.max(0, wallGapMs - monoGapMs), hiddenAt: null };
+}
+
 /** @returns {BrewState} */
 export function createBrewState() {
   return { activeStep: 0, elapsed: 0, running: false, startCountdown: null, runBase: 0, runStartedAt: 0 };
