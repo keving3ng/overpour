@@ -4,6 +4,15 @@ const SLOW_NETWORK_MS = 3000;
 const CLIENT_ERROR = 400;
 const NOT_FOUND = 404;
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
+const NETWORK_ONLY_FILES = ['/version.json'];
+const NETWORK_ONLY_PREFIX = '/api/';
+
+/**
+ * @param {URL} url
+ */
+function isNetworkOnly(url) {
+  return NETWORK_ONLY_FILES.includes(url.pathname) || url.pathname.startsWith(NETWORK_ONLY_PREFIX);
+}
 
 /**
  * @param {URL} url
@@ -144,7 +153,7 @@ worker.addEventListener('activate', event => {
 worker.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== worker.location.origin) return;
+  if (request.method !== 'GET' || url.origin !== worker.location.origin || isNetworkOnly(url)) return;
 
   if (request.mode === 'navigate') event.respondWith(answerNavigation(event, url.pathname === '/'));
   else if (isCacheFirst(url)) event.respondWith(answerCacheFirst(event));

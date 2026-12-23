@@ -116,6 +116,14 @@ test('POUR-56 the pour counter and version file are never cached by the service 
   }
 });
 
+test('POUR-108 opening the version file or the pour counter as a page goes to the network, never to the saved app', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  for (const pathname of ['/version.json', '/version.json?cb=1', '/api/pours/today']) {
+    assert.equal(await get(pathname, 'navigate'), null, `${pathname} is not answered by the service worker`);
+  }
+});
+
 test('hashed assets and shell files are still answered cache-first', async () => {
   for (const pathname of ['/assets/index-abc123.js', '/icon.svg']) {
     const first = await get(pathname);
