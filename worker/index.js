@@ -69,8 +69,8 @@ async function today(env) {
 /** @param {Request} request @param {Env} env */
 async function route(request, env) {
   const { pathname } = new URL(request.url);
-  if (pathname === POURS_PATH) return request.method === 'POST' ? recordPour(request, env) : json({ error: 'Use POST' }, STATUS.notAllowed);
-  if (pathname === TODAY_PATH) return request.method === 'GET' ? today(env) : json({ error: 'Use GET' }, STATUS.notAllowed);
+  if (pathname === POURS_PATH) return request.method === 'POST' ? recordPour(request, env) : json({ error: 'Use POST' }, STATUS.notAllowed, { allow: 'POST' });
+  if (pathname === TODAY_PATH) return request.method === 'GET' ? today(env) : json({ error: 'Use GET' }, STATUS.notAllowed, { allow: 'GET' });
   return json({ error: 'Not found' }, STATUS.notFound);
 }
 

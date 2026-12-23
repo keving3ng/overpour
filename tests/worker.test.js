@@ -99,18 +99,19 @@ test('GET /api/pours/today returns counts per method, cacheable for 60 seconds',
   assert.deepEqual(calls.find(call => call.sql === TODAY_SQL)?.args, [day]);
 });
 
-test('other methods answer 405 and other paths 404', async () => {
+test('POUR-120 other methods answer 405 with an Allow header naming the accepted method, other paths 404 without one', async () => {
   const cases = [
-    ['GET', POURS_PATH, 405],
-    ['PUT', POURS_PATH, 405],
-    ['POST', TODAY_PATH, 405],
-    ['GET', '/api/other', 404],
-    ['POST', '/', 404],
+    ['GET', POURS_PATH, 405, 'POST'],
+    ['PUT', POURS_PATH, 405, 'POST'],
+    ['POST', TODAY_PATH, 405, 'GET'],
+    ['GET', '/api/other', 404, null],
+    ['POST', '/', 404, null],
   ];
-  for (const [method, path, status] of cases) {
+  for (const [method, path, status, allow] of cases) {
     const { env } = fakeEnv();
     const response = await worker.fetch(new Request(`${ORIGIN}${path}`, { method }), env);
     assert.equal(response.status, status, `${method} ${path}`);
+    assert.equal(response.headers.get('allow'), allow, `${method} ${path} allow`);
   }
 });
 
