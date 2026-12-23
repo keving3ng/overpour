@@ -397,6 +397,27 @@ async function assertSummaryScenesFillSideways(page) {
   assert.equal(scenes.size, SUMMARY_SCENE_COUNT, 'every summary scene was checked sideways');
 }
 
+/** @param {import('@playwright/test').Page} page @param {Snap} snap @param {string} unknownLink */
+async function assertNoticeDismissableSideways(page, snap, unknownLink) {
+  const original = page.viewportSize();
+  await snap('unknown-link');
+  for (const phone of SIDEWAYS_PHONES) {
+    await page.setViewportSize(phone);
+    await page.goto(unknownLink);
+    await page.getByText('That recipe link is not in Overpour').waitFor();
+    await snap(`unknown-link-${phone.width}x${phone.height}`);
+    await page.getByRole('button', { name: 'Dismiss notice' }).click();
+    assert.equal(await page.locator('.notice').count(), 0, 'Dismiss notice removes the notice');
+    const blocked = await page.locator('.library-filters select').evaluateAll(fields => fields.filter(field => {
+      const box = field.getBoundingClientRect();
+      return globalThis.document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) !== field;
+    }).map(field => field.id));
+    assert.deepEqual(blocked, [], `POUR-117 the unknown link notice can be closed so it no longer blocks the filters on a ${phone.width}x${phone.height} phone`);
+    await snap(`dismissed-${phone.width}x${phone.height}`);
+  }
+  if (original) await page.setViewportSize(original);
+}
+
 /** @typedef {(label: string) => Promise<void>} Snap */
 /** @type {Record<string, (page: import('@playwright/test').Page, snap: Snap) => Promise<void>>} */
 const FLOWS = {
@@ -546,6 +567,11 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
     assert.equal(await page.locator('.notice').count(), 0, 'the notice does not follow to the next screen (POUR-89)');
+    const unknownLink = new URL('/r/no-such-recipe', base).href;
+    await page.goto(unknownLink);
+    await page.getByText('That recipe link is not in Overpour').waitFor();
+    await assertTapTargetsFit(page);
+    await assertNoticeDismissableSideways(page, snap, unknownLink);
   },
 
   async 'settings-not-saved'(page, snap) {

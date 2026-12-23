@@ -37,7 +37,13 @@ export function esc(value) {
 
 /** @returns {string} */
 export function noticeMarkup() {
-  return appState.notice ? `<p class="notice" role="status">${esc(appState.notice)}</p>` : '';
+  if (!appState.notice) return '';
+  return `<div class="notice"><p role="status">${esc(appState.notice)}</p><button class="notice-close" aria-label="Dismiss notice">×</button></div>`;
+}
+
+export function wireNoticeClose() {
+  const close = optionalElement('.notice-close');
+  if (close) close.onclick = () => optionalElement('.notice')?.remove();
 }
 
 /** @param {string} message */
@@ -45,6 +51,7 @@ export function showNotice(message) {
   setNotice(message);
   optionalElement('.notice')?.remove();
   requireElement('#app main').insertAdjacentHTML('beforeend', noticeMarkup());
+  wireNoticeClose();
   setNotice('');
 }
 

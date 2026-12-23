@@ -1,6 +1,6 @@
 import { appState, setNotice } from '../app-state.js';
 import { stopBrewActivity } from '../brew-session.js';
-import { requireElement } from './dom.js';
+import { requireElement, wireNoticeClose } from './dom.js';
 import { recordScreen } from './history.js';
 
 const APP_TITLE = 'Overpour — Pour-over coffee';
@@ -37,6 +37,7 @@ export function shell(content, page = 'home') {
   const focusedId = opening ? '' : document.activeElement?.id ?? '';
   appState.page = page;
   requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
+  wireNoticeClose();
   setNotice('');
   if (!opening) {
     document.getElementById(focusedId)?.focus({ preventScroll: true });

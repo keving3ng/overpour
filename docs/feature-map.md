@@ -40,7 +40,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Each recipe opens at /r/ followed by its id, for example /r/v60-30-500 for `James Hoffmann V60`, in a fresh browser and offline; the address stays there while the recipe (or its brew) shows, so a reload reopens it
 - The page at that address carries that recipe's title in its Open Graph tags, so a pasted link previews with the recipe name
 - Button `Share recipe`: opens the system share sheet, or copies the link and shows `Link copied` where there is no share sheet
-- An unknown id opens the Library with the notice `That recipe link is not in Overpour`
+- An unknown id opens the Library with the notice `That recipe link is not in Overpour`; like every notice it has a `Dismiss notice` button, so on a phone held sideways it never has to sit over the filters (POUR-117)
 
 ## Navigation (flow: `back-navigation`)
 
