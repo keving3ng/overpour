@@ -130,7 +130,7 @@ test('POUR-88 a new release replaces the saved page only once all its assets are
   network = releaseNetwork('v1');
   await install();
   network = releaseNetwork('v2', ['/assets/v2.js']);
-  assert.equal(await get('/', 'navigate'), pageOf('v2'), 'online, the new page is shown');
+  assert.equal(await get('/', 'navigate'), pageOf('v1'), 'online, the saved page stays until the new one is complete (POUR-98)');
   network = offline;
   assert.equal(await get('/', 'navigate'), pageOf('v1'), 'offline, the last complete release still opens');
   network = releaseNetwork('v2');
@@ -192,4 +192,42 @@ test('POUR-89 a server error shows the saved app, and shows the error only when 
   await install();
   network = failing;
   assert.equal(await get('/r/daily', 'navigate'), pageOf('v1'));
+});
+
+test('POUR-98 a new page whose files do not arrive never replaces the saved app, and is used once they do', async t => {
+  for (const pathname of ['/', '/r/daily']) {
+    network = releaseNetwork('v1');
+    await install();
+    const pageAnswer = () => new Response(pageOf('v2'));
+    const answers = {
+      drop: () => { throw new TypeError('Failed to fetch'); },
+      503: () => new Response('Unavailable', { status: 503 }),
+    };
+    for (const [how, answerAsset] of Object.entries(answers)) {
+      network = requested => requested.startsWith('/assets/v2') ? answerAsset() : pageAnswer();
+      assert.equal(await get(pathname, 'navigate'), pageOf('v1'), `${pathname}, ${how}`);
+    }
+    network = requested => requested.startsWith('/assets/') ? new Response(`body of ${requested}`) : pageAnswer();
+    assert.equal(await get(pathname, 'navigate'), pageOf('v2'), `${pathname}, all files arrive`);
+    stores.clear();
+  }
+
+  network = releaseNetwork('v1');
+  await install();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  network = requested => requested === '/' ? new Response(pageOf('v2')) : new Promise(() => {});
+  const { answer } = dispatch('fetch', '/', 'navigate');
+  for (let turn = 0; turn < 5; turn++) await new Promise(resolve => { setImmediate(resolve); });
+  t.mock.timers.tick(SLOW_NETWORK_MS);
+  assert.equal(await (await answer)?.text(), pageOf('v1'), 'a stalled file');
+});
+
+test('POUR-98 a full disk does not hold back a new release, and a missing page is still shown', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  diskFull = true;
+  network = releaseNetwork('v2');
+  assert.equal(await get('/', 'navigate'), pageOf('v2'));
+  network = () => new Response('Not found', { status: 404 });
+  assert.equal(await get('/r/gone', 'navigate'), 'Not found');
 });

@@ -1,6 +1,6 @@
 import { POURS_PATH, TODAY_PATH, pourFor, todayLine } from '../pour-counter.js';
 import { brewCountingEnabled, saveBrewCounting } from '../settings-store.js';
-import { requireElement, showNotice } from './dom.js';
+import { isSwitchOn, requireElement, showNotice, showSwitch } from './dom.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
@@ -39,14 +39,18 @@ async function showToday(recipe) {
 }
 
 /** @param {Recipe} recipe */
+export function refreshCountBrews(recipe) {
+  const on = brewCountingEnabled();
+  if (isSwitchOn('#count-toggle') === on) return;
+  showSwitch('#count-toggle', on);
+  showToday(recipe);
+}
+
+/** @param {Recipe} recipe */
 export function wireCountBrews(recipe) {
-  const button = requireElement('#count-toggle');
-  button.addEventListener('click', () => {
-    const turnOn = button.getAttribute('aria-checked') !== 'true';
-    showNotice(saveBrewCounting(turnOn) ? '' : 'Could not save the brew counting setting.');
-    const on = brewCountingEnabled();
-    button.setAttribute('aria-checked', String(on));
-    requireElement('#count-toggle b').textContent = on ? 'On' : 'Off';
+  requireElement('#count-toggle').addEventListener('click', () => {
+    showNotice(saveBrewCounting(!isSwitchOn('#count-toggle')) ? '' : 'Could not save the brew counting setting.');
+    showSwitch('#count-toggle', brewCountingEnabled());
     showToday(recipe);
   });
   showToday(recipe);

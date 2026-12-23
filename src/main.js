@@ -2,7 +2,7 @@ import './style.css';
 import { appState } from './app-state.js';
 import { forgetLegacyBrew } from './recipe-store.js';
 import { beginBrew, handleVisibilityChange, leaveBrewScreen, resumeBrew } from './views/brew.js';
-import { renderDetail, selectRecipe } from './views/detail.js';
+import { renderDetail, selectRecipe, showSettingsFromOtherTab } from './views/detail.js';
 import { installDoubleTapGuard } from './views/double-tap.js';
 import { installBackNavigation } from './views/history.js';
 import { renderHome } from './views/home.js';
@@ -21,3 +21,4 @@ forgetLegacyBrew();
 showStartScreen(appState.recipes);
 
 document.addEventListener('visibilitychange', handleVisibilityChange);
+globalThis.addEventListener('storage', showSettingsFromOtherTab);

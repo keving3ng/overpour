@@ -1,6 +1,6 @@
 import { appState } from '../app-state.js';
 import {
-  beginCountdown, brewClockMs, canStartCountdown, hideBrewClock, showBrewClock,
+  beginCountdown, brewClockMs, canStartCountdown, countSleepSoFar, hideBrewClock, showBrewClock,
   createBrewState, isBrewComplete, isBrewPaused, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
   cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
@@ -301,6 +301,7 @@ function onCountdownStep() {
     return;
   }
   appState.intervals.stopCountdown();
+  appState.brewClock = countSleepSoFar(appState.brewClock, readClock());
   toggleTimer();
 }
 

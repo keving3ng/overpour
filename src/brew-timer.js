@@ -47,6 +47,11 @@ export function showBrewClock(clock, reading) {
   return { sleptMs: clock.sleptMs + Math.max(0, wallGapMs - monoGapMs), hiddenAt: null };
 }
 
+/** @param {BrewClock} clock @param {ClockReading} reading @returns {BrewClock} */
+export function countSleepSoFar(clock, reading) {
+  return clock.hiddenAt ? hideBrewClock(showBrewClock(clock, reading), reading) : clock;
+}
+
 /** @returns {BrewState} */
 export function createBrewState() {
   return { activeStep: 0, elapsed: 0, running: false, startCountdown: null, runBase: 0, runStartedAt: 0 };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
-  COUNTDOWN_STEP_MS, TICK_MS, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown, isBrewComplete, isBrewPaused,
+  COUNTDOWN_STEP_MS, TICK_MS, countSleepSoFar, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown, isBrewComplete, isBrewPaused,
   brewClockMs, createBrewClock, hideBrewClock, showBrewClock, elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
@@ -205,4 +205,14 @@ test('POUR-92 the brew clock follows the monotonic clock and adds only the time 
     const shownAt = { wallMs: START + wallGap, monoMs: START + monoGap };
     assert.equal(brewClockMs(showBrewClock(hidden, shownAt), shownAt), START + monoGap + slept, name);
   }
+});
+
+test('POUR-99 sleep before the brew starts is not added to a brew that starts while the page is hidden', () => {
+  const lockedAt = { wallMs: START, monoMs: START };
+  const startedAt = { wallMs: START + 62 * MS, monoMs: START + 2 * MS };
+  const shownAt = { wallMs: startedAt.wallMs + 30 * MS, monoMs: startedAt.monoMs + MS };
+  const atStart = countSleepSoFar(hideBrewClock(createBrewClock(), lockedAt), startedAt);
+  const atUnlock = showBrewClock(atStart, shownAt);
+  assert.equal(brewClockMs(atUnlock, shownAt) - brewClockMs(atStart, startedAt), 30 * MS);
+  assert.deepEqual(countSleepSoFar(createBrewClock(), startedAt), createBrewClock());
 });

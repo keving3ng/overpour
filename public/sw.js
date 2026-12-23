@@ -29,12 +29,30 @@ async function cacheAsset(cache, asset) {
 }
 
 /** @param {Cache} cache @param {Response} page */
-async function cacheShell(cache, page) {
+async function cacheBundle(cache, page) {
   const html = await page.clone().text();
   for (const asset of bundledAssets(html)) {
     if (!await cache.match(asset)) await cacheAsset(cache, asset);
   }
+}
+
+/** @param {Cache} cache @param {Response} page */
+async function cacheShell(cache, page) {
+  await cacheBundle(cache, page);
   await cache.put('/', page);
+}
+
+/** @param {Cache} cache @param {Response} page @returns {Promise<boolean>} */
+async function canOpen(cache, page) {
+  if (!page.ok) return page.status < SERVER_ERROR;
+  try {
+    await cacheBundle(cache, page);
+    return true;
+  } catch (error) {
+    const isDiskFull = error instanceof DOMException && error.name === 'QuotaExceededError';
+    if (!isDiskFull) console.warn('The new version is not complete yet', error);
+    return isDiskFull;
+  }
 }
 
 /** @param {Promise<void>} saving */
@@ -50,15 +68,17 @@ function giveUpAfter(waitMs) {
 /** @param {FetchEvent} event @param {boolean} isHome @returns {Promise<Response>} */
 async function answerNavigation(event, isHome) {
   const cache = await caches.open(CACHE_NAME);
-  const network = fetch(event.request, { cache: 'no-store' }).then(response => {
-    if (response.ok && isHome) event.waitUntil(warnIfNotSaved(cacheShell(cache, response.clone())));
-    return response;
-  });
   const cached = await cache.match('/');
-  if (!cached) return network.catch(() => Response.error());
-  event.waitUntil(network.catch(() => null));
-  const answer = await Promise.race([network.catch(() => null), giveUpAfter(SLOW_NETWORK_MS)]);
-  return answer && answer.status < SERVER_ERROR ? answer : cached;
+  const network = fetch(event.request, { cache: 'no-store' });
+  /** @param {Response} page */
+  const saveHome = page => {
+    if (page.ok && isHome) event.waitUntil(warnIfNotSaved(cacheShell(cache, page.clone())));
+    return page;
+  };
+  if (!cached) return network.then(saveHome).catch(() => Response.error());
+  const complete = network.then(async page => await canOpen(cache, page) ? saveHome(page) : null).catch(() => null);
+  event.waitUntil(complete);
+  return await Promise.race([complete, giveUpAfter(SLOW_NETWORK_MS)]) ?? cached;
 }
 
 /** @param {FetchEvent} event @returns {Promise<Response>} */

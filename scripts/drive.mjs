@@ -39,6 +39,7 @@ const HOFFMANN_RECIPE = 'James Hoffmann V60';
 const HOFFMANN_ID = 'v60-30-500';
 const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
 const DEFAULT_RECIPE_ID = 'daily';
+const OTHER_TAB_MS = 3000;
 const SERVICE_WORKER_FLOWS = new Set(['offline-shell']);
 
 /** @param {import('@playwright/test').Page} page */
@@ -128,6 +129,21 @@ async function assertBrewControlsAreTheTimerControls(page) {
 /** @param {import('@playwright/test').Page} page @param {string} text */
 function screenText(page, text) {
   return page.locator('#app').getByText(text);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertOtherTabFollows(page) {
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  const switches = [page, other].map(tab => ['Sound cues', 'Count my brews'].map(name => tab.getByRole('switch', { name: new RegExp(name) })));
+  const readAll = () => Promise.all(switches.map(tab => Promise.all(tab.map(item => item.getAttribute('aria-checked')))));
+  assert.deepEqual(await readAll(), [['true', 'true'], ['true', 'true']]);
+  for (const item of switches[1] ?? []) await item.click();
+  await page.waitForFunction(() => globalThis.document.querySelector('#count-toggle')?.getAttribute('aria-checked') === 'false', null, { timeout: OTHER_TAB_MS });
+  assert.deepEqual(await readAll(), [['false', 'false'], ['false', 'false']], 'switches follow a change made in another tab (POUR-99)');
+  for (const item of switches[1] ?? []) await item.click();
+  await page.waitForFunction(() => globalThis.document.querySelector('#count-toggle')?.getAttribute('aria-checked') === 'true', null, { timeout: OTHER_TAB_MS });
+  await other.close();
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -462,6 +478,7 @@ const FLOWS = {
     assert.equal(await soundSwitch.getAttribute('aria-checked'), 'false', 'sound cues are off by default');
     await soundSwitch.click();
     assert.equal(await soundSwitch.getAttribute('aria-checked'), 'true');
+    await assertOtherTabFollows(page);
     assert.equal(await beeps(), 1, 'turning sound on plays one confirmation beep');
     await snap('on');
     await page.reload();

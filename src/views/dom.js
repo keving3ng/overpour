@@ -47,3 +47,14 @@ export function showNotice(message) {
   requireElement('#app main').insertAdjacentHTML('beforeend', noticeMarkup());
   setNotice('');
 }
+
+/** @param {string} selector @param {boolean} on */
+export function showSwitch(selector, on) {
+  requireElement(selector).setAttribute('aria-checked', String(on));
+  requireElement(`${selector} b`).textContent = on ? 'On' : 'Off';
+}
+
+/** @param {string} selector @returns {boolean} */
+export function isSwitchOn(selector) {
+  return requireElement(selector).getAttribute('aria-checked') === 'true';
+}

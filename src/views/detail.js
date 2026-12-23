@@ -5,12 +5,12 @@ import { isBrewPaused } from '../brew-timer.js';
 import { fmt, padTwoDigits, ratio } from '../format.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { saveSoundCues, soundCuesEnabled } from '../settings-store.js';
-import { esc, noticeMarkup, requireElement, showNotice } from './dom.js';
+import { esc, isSwitchOn, noticeMarkup, requireElement, showNotice, showSwitch } from './dom.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { shareRecipe } from './share.js';
 import { playConfirmation } from './sound.js';
-import { countBrewsMarkup, wireCountBrews } from './pour-counter.js';
+import { countBrewsMarkup, refreshCountBrews, wireCountBrews } from './pour-counter.js';
 
 /** @typedef {import('../types.js').Recipe} Recipe */
 
@@ -49,13 +49,16 @@ function soundToggleMarkup(on) {
 }
 
 function toggleSound() {
-  const button = requireElement('#sound-toggle');
-  const turnOn = button.getAttribute('aria-checked') !== 'true';
-  showNotice(saveSoundCues(turnOn) ? '' : 'Could not save the sound setting.');
+  showNotice(saveSoundCues(!isSwitchOn('#sound-toggle')) ? '' : 'Could not save the sound setting.');
   const on = soundCuesEnabled();
-  button.setAttribute('aria-checked', String(on));
-  requireElement('#sound-toggle b').textContent = on ? 'On' : 'Off';
+  showSwitch('#sound-toggle', on);
   if (on) playConfirmation();
+}
+
+export function showSettingsFromOtherTab() {
+  if (appState.page !== 'detail') return;
+  showSwitch('#sound-toggle', soundCuesEnabled());
+  refreshCountBrews(appState.currentRecipe);
 }
 
 /** @returns {string} */

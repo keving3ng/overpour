@@ -10,7 +10,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Featured card button `Open Tetsu Kasuya 4:6 recipe`
 - `All recipes` button
 - Bottom navigation `Main navigation` with buttons `Home` and `Library`
-- Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing; a release is saved for offline use only once all its files are, and a stalled network shows the saved app after 3 seconds (POUR-88), and a server error shows it at once (POUR-89); the app opens offline right after the first visit, whatever Vary header its files came with (POUR-90)
+- Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing; a release is saved for offline use only once all its files are, and a stalled network shows the saved app after 3 seconds (POUR-88), and a server error shows it at once (POUR-89); a new release opens only once its files are saved too, so a weak connection shows the saved app and never an empty screen (POUR-98); the app opens offline right after the first visit, whatever Vary header its files came with (POUR-90)
 
 ## Library (flows: `library-filter`)
 
@@ -28,7 +28,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Brew this recipe`, or `Return to brew` with the elapsed time while a brew of this recipe is paused; it opens the paused brew (POUR-95)
 - Button `☆ Set as default`, which becomes `★ Default recipe`
 - Button `Back`
-- Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; when on, a beep at each new pour step and a double beep when the brew completes
+- Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; it and `Count my brews` follow a change made in another tab (POUR-99); when on, a beep at each new pour step and a double beep when the brew completes
 - Switch `Count my brews` (flow: `pour-counter`), on by default and remembered on the device, with a one-line disclosure; when on, a finished brew adds one to an anonymous count by method and the screen shows today's count for the recipe's method, for example `128 V60s brewed today`; when off, the app sends nothing
 - When a choice (or a Library filter) cannot be saved, a notice says so on that screen until a save works, and the switch keeps its real setting; a notice never follows to the next screen (flow: `settings-not-saved`, POUR-89)
 - Source credit link, such as `@dailycafeclub` or `Hario UK`, on every recipe that names a person or roaster (POUR-86); recipes without a source show none
@@ -63,7 +63,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - The next step is previewed 10 seconds early, or for the second half of a step of 10 seconds or less, so every step is shown as current (POUR-89); before a step without water the hint does not ask for the kettle (POUR-96)
 - A button held down while the countdown or step changes still works when it is released (flow: `brew-press-during-change`, POUR-90)
 - Time spent redrawing the screen still counts as brew time (flow: `brew-slow-screen`)
-- Changing the device clock mid-brew leaves the brew time, pause and resume unchanged (flow: `brew-clock-jump`, POUR-92)
+- Changing the device clock while the brew is on screen leaves the brew time, pause and resume unchanged (flow: `brew-clock-jump`, POUR-92); setting it forward while the page is hidden counts as sleep, because a page cannot tell the two apart; sleep before the brew starts is never counted (POUR-99)
 - Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
 - On a phone held sideways the timer sits beside the step and everything fits without scrolling, down to 320px high (flow: `brew-sideways`)
 - Pausing or leaving at the moment a step starts or the brew ends still gives that cue and counts the brew (flow: `brew-cue-on-pause`)
