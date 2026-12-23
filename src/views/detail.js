@@ -17,14 +17,14 @@ import { countBrewsMarkup, refreshCountBrews, wireCountBrews } from './pour-coun
 /** @param {Recipe} recipe @returns {string} */
 function prepMarkup(recipe) {
   if (!recipe.prep?.length) return '';
-  return `<section class="recipe-prep"><p class="eyebrow">PREP</p><ul>${recipe.prep.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>`;
+  return `<section class="recipe-prep"><h2 class="eyebrow">PREP</h2><ul>${recipe.prep.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>`;
 }
 
 /** @param {Recipe} recipe @returns {string} */
 function sourceMarkup(recipe) {
   if (!recipe.source) return '';
   return [
-    `<section class="recipe-prep recipe-source"><p class="eyebrow">SOURCE</p>`,
+    `<section class="recipe-prep recipe-source"><h2 class="eyebrow">SOURCE</h2>`,
     `<ul><li>Posted by <a href="${esc(recipe.source.url)}" target="_blank" rel="noopener noreferrer">${esc(recipe.source.author)}</a></li></ul>`,
     `</section>`,
   ].join('');
@@ -81,7 +81,7 @@ function methodMarkup(recipe) {
     `<div class="method-step"><span>${padTwoDigits(index + 1)}</span>`,
     `<div><strong>${esc(step.title)}</strong><p>${esc(step.note)}</p></div><small>${fmt(step.at)}</small></div>`,
   ].join(''));
-  return `<section class="method"><p class="eyebrow">METHOD</p>${steps.join('')}</section>`;
+  return `<section class="method"><h2 class="eyebrow">METHOD</h2>${steps.join('')}</section>`;
 }
 
 export function renderDetail() {

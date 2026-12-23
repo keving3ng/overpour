@@ -130,6 +130,11 @@ async function assertBrewControlsAreTheTimerControls(page) {
   assert.equal(await screenText(page, 'Tap Start to begin').count(), 1);
 }
 
+/** @param {import('@playwright/test').Page} page @returns {Promise<string[]>} */
+function sectionHeadings(page) {
+  return page.locator('#app').getByRole('heading', { level: 2 }).allTextContents();
+}
+
 /** @param {import('@playwright/test').Page} page @param {string} text */
 function screenText(page, text) {
   return page.locator('#app').getByText(text);
@@ -452,8 +457,13 @@ const FLOWS = {
     await page.getByRole('button', { name: /Clean & Sweet/ }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
     assert.equal(await page.getByText('Posted by').count(), 0, 'recipes without a source show no credit');
+    assert.deepEqual(await sectionHeadings(page), ['PREP', 'METHOD'], 'a recipe without a source has no SOURCE heading (POUR-106)');
     await assertDefaultFollowsOtherTab(page);
     await snap('default-from-other-tab');
+    await page.goto(new URL(`/r/${DEFAULT_RECIPE_ID}`, page.url()).href);
+    await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
+    assert.deepEqual(await sectionHeadings(page), ['PREP', 'SOURCE', 'METHOD'], 'screen readers can jump to each recipe section (POUR-106)');
+    await snap('sections');
   },
 
   async 'share-link'(page, snap) {

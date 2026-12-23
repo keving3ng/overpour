@@ -25,6 +25,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 ## Detail (flow: `detail`)
 
 - Heading with the recipe name, for example `James Hoffmann V60`
+- Level 2 headings `PREP`, `SOURCE` and `METHOD` title the recipe's sections, so a screen reader can jump between them; a recipe without a source has no `SOURCE` heading (POUR-106)
 - Region `Recipe measurements`
 - Button `Brew this recipe`, or `Return to brew` with the elapsed time while a brew of this recipe is paused; it opens the paused brew (POUR-95)
 - Button `☆ Set as default`, which becomes `★ Default recipe`; it follows a default picked in another tab without redrawing the screen (POUR-105)
