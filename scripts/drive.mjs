@@ -243,6 +243,16 @@ async function assertListKeepsItsPlace(page) {
   await page.goBack();
   await page.getByRole('heading', { name: 'Library' }).waitFor();
   assert.equal(await scrollY(), listPosition, 'Back keeps the place after Forward too (POUR-97)');
+  await page.evaluate(() => new Promise(scrolled => {
+    globalThis.addEventListener('scrollend', scrolled, { once: true });
+    globalThis.scrollTo(0, Math.floor(globalThis.scrollY / 2));
+  }));
+  const leftPosition = await scrollY();
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+  await page.goForward();
+  await page.getByRole('heading', { name: 'Library' }).waitFor();
+  assert.equal(await scrollY(), leftPosition, 'Forward returns to the place the list was left with Back (POUR-121)');
 }
 
 /** @param {import('@playwright/test').Page} page @returns {Promise<string>} */

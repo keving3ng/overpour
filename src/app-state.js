@@ -18,6 +18,7 @@ import { builtInRecipes } from './recipes.js';
  * @property {BrewIntervals} intervals
  * @property {BrewClock} brewClock
  * @property {boolean} restoringHistory
+ * @property {number} scrollSavedAt
  * @property {OfflineStatus} offlineStatus
  */
 
@@ -31,6 +32,7 @@ export const appState = {
   intervals: createBrewIntervals(),
   brewClock: createBrewClock(),
   restoringHistory: false,
+  scrollSavedAt: 0,
   offlineStatus: 'checking',
 };
 

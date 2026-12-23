@@ -3,6 +3,8 @@ import { isBrewComplete } from '../brew-timer.js';
 import { RECIPE_SCREENS, historyMode, readScreenEntry, screenEntry } from '../screen-history.js';
 import { routes } from './routes.js';
 
+const SCROLL_SAVE_INTERVAL_MS = 250;
+
 /** @param {string} screen */
 export function recordScreen(screen) {
   const { entry, url } = screenEntry(screen, appState.currentRecipe.id);
@@ -45,7 +47,20 @@ function onPopState(event) {
   window.scrollTo(0, Number(event.state?.scrollY) || 0);
 }
 
+function saveScrollPosition() {
+  window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '');
+}
+
+/** @param {Event} event */
+function onScroll(event) {
+  if (event.timeStamp - appState.scrollSavedAt < SCROLL_SAVE_INTERVAL_MS) return;
+  appState.scrollSavedAt = event.timeStamp;
+  saveScrollPosition();
+}
+
 export function installBackNavigation() {
   window.history.scrollRestoration = 'manual';
   window.addEventListener('popstate', onPopState);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scrollend', saveScrollPosition);
 }

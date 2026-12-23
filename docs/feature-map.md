@@ -48,7 +48,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - The recipe and brew screens have the recipe's address (/r/ and its id); every other screen is /; a reload reopens the recipe
 - Back during a brew does what `Return to recipe` does: the brew pauses and the recipe shows; Forward shows the paused brew. The brew itself is never in the address or storage (POUR-17)
 - Back from the first screen leaves the app, as on any site
-- A new screen opens at the top; Back returns to the same place in the list (POUR-81), also after Back, Forward, Back (POUR-97)
+- A new screen opens at the top; Back returns to the same place in the list (POUR-81), also after Back, Forward, Back (POUR-97); Forward returns to the place a screen was left with Back (POUR-121)
 - The second tap of a double tap never presses a button on the screen the first tap opened (POUR-88), and holding Enter presses a button once (POUR-89)
 - Each screen has its own browser title, and opening one moves focus to its heading (POUR-83), also when history jumps from one recipe straight to another (POUR-90)
 
