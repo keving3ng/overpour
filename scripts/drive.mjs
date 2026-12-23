@@ -19,6 +19,8 @@ const READABLE_CONTRAST = 4.5;
 const NO_ZOOM_FONT_PX = 16;
 const MIN_TAP_PX = 44;
 const NARROW_PHONES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
+const SMALL_PORTRAIT_PHONES = [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 375, height: 667 }];
+const RING_TRACK_PX = 8;
 
 const COUNTDOWN_SETTLE_MS = 2200;
 const HALF_COUNTDOWN_MS = 1500;
@@ -272,6 +274,32 @@ async function assertFilterTextFitsOnNarrowPhones(page) {
       return context.measureText(field.selectedOptions[0]?.text ?? '').width <= room;
     }));
     assert.ok(fits.every(Boolean), `filter selects cut off Any amount at ${phone.width} wide (POUR-115): ${fits}`);
+  }
+  await page.setViewportSize(original);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertRingTextFitsOnSmallPhones(page) {
+  const original = page.viewportSize();
+  if (!original || original.width >= TOUCH_MAX_WIDTH) return;
+  for (const phone of SMALL_PORTRAIT_PHONES) {
+    await page.setViewportSize(phone);
+    await page.screenshot();
+    const overflowing = await page.locator('#timer-ring').evaluate((ring, track) => {
+      const box = ring.getBoundingClientRect();
+      const radius = box.width / 2 - track;
+      const centreX = box.left + box.width / 2;
+      const centreY = box.top + box.height / 2;
+      return [...ring.querySelectorAll('.timer-inner > *')].filter(line => {
+        const range = line.ownerDocument.createRange();
+        range.selectNodeContents(line);
+        const text = range.getBoundingClientRect();
+        const farthestY = Math.max(Math.abs(text.top - centreY), Math.abs(text.bottom - centreY));
+        const halfChord = Math.sqrt(Math.max(0, radius * radius - farthestY * farthestY));
+        return text.left < centreX - halfChord || text.right > centreX + halfChord;
+      }).map(line => line.textContent);
+    }, RING_TRACK_PX);
+    assert.deepEqual(overflowing, [], `countdown text runs across the timer ring at ${phone.width}x${phone.height} (POUR-116)`);
   }
   await page.setViewportSize(original);
 }
@@ -691,6 +719,7 @@ const FLOWS = {
     await page.getByText('GET READY').waitFor();
     assert.equal(await page.locator('#pause').count(), 0, 'no pause or resume control during the start countdown (POUR-74)');
     await snap('countdown');
+    await assertRingTextFitsOnSmallPhones(page);
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await screenText(page, 'Timer running').waitFor();
     assert.equal(await focusedId(page), 'pause', 'focus moves from Start to Pause once the timer runs (POUR-76)');
