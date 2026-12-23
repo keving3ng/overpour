@@ -17,6 +17,7 @@ const TOUCH_MAX_WIDTH = 600;
 const SIDEWAYS_PHONES = [{ width: 568, height: 320 }, { width: 667, height: 325 }, { width: 844, height: 390 }];
 const READABLE_CONTRAST = 4.5;
 const NO_ZOOM_FONT_PX = 16;
+const MIN_TAP_PX = 44;
 
 const COUNTDOWN_SETTLE_MS = 2200;
 const HALF_COUNTDOWN_MS = 1500;
@@ -130,6 +131,17 @@ async function assertBrewControlsAreTheTimerControls(page) {
 /** @param {import('@playwright/test').Page} page @param {string} text */
 function screenText(page, text) {
   return page.locator('#app').getByText(text);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertTapTargetsFit(page) {
+  if ((page.viewportSize()?.width ?? TOUCH_MAX_WIDTH) >= TOUCH_MAX_WIDTH) return;
+  const small = await page.locator('#app').locator('button, a[href], select').evaluateAll((targets, minPx) => targets
+    .filter(target => target.getClientRects().length > 0)
+    .map(target => ({ name: target.getAttribute('aria-label') ?? target.textContent?.trim(), height: target.getBoundingClientRect().height }))
+    .filter(target => target.height < minPx)
+    .map(target => `${target.name} ${target.height}px`), MIN_TAP_PX);
+  assert.deepEqual(small, [], `every tap target on a phone is at least ${MIN_TAP_PX}px tall (POUR-103)`);
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -313,6 +325,7 @@ const FLOWS = {
     assert.equal(await page.getByRole('navigation', { name: 'Main navigation' }).count(), 1);
     await screenText(page, 'Not yet available offline').waitFor();
     assert.equal(await screenText(page, 'Offline ready').count(), 0, 'no offline claim when service worker registration fails (POUR-64)');
+    await assertTapTargetsFit(page);
     await page.getByRole('button', { name: 'Home' }).focus();
     await page.keyboard.press('Enter');
     assert.equal(await focusedId(page), 'nav-home', 'pressing Home on Home keeps keyboard focus (POUR-89)');
@@ -323,6 +336,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
     await assertFieldsDoNotZoomOnTouch(page);
+    await assertTapTargetsFit(page);
     await assertKeyboardFocusIsNeverCovered(page);
     assert.equal(await page.getByLabel(PORTION_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
     assert.equal(await page.getByLabel(COFFEE_FILTER).locator('option', { hasText: 'Any amount' }).count(), 1);
@@ -376,6 +390,7 @@ const FLOWS = {
     const credit = page.getByRole('link', { name: '@dailycafeclub' });
     assert.equal(await credit.getAttribute('href'), 'https://www.instagram.com/p/Dgpa6FTMmjD/');
     await page.getByText('Posted by').waitFor();
+    await assertTapTargetsFit(page);
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: new RegExp(DEFAULT_RECIPE) }).click();
     await page.getByRole('link', { name: 'Hario UK' }).waitFor();
@@ -580,6 +595,7 @@ const FLOWS = {
     await page.clock.pauseAt(CLOCK_START_MS);
     await startBrewScreen(page);
     await assertBrewControlsAreTheTimerControls(page);
+    await assertTapTargetsFit(page);
     assert.equal(await page.getByText('NOT STARTED').count(), 1, 'an unstarted brew does not claim a phase has started (POUR-80)');
     await snap('unstarted');
     await assertReadableText(page, '#timer-start');
@@ -594,12 +610,14 @@ const FLOWS = {
     assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[4-6]$/);
     assert.match((await page.getByRole('timer').getAttribute('aria-label')) ?? '', /^0:0[4-6] elapsed of 3:30$/, 'the spoken time keeps up (POUR-88)');
     await snap('running');
+    await assertTapTargetsFit(page);
     assert.equal(await heldWakeLocks(), 1, 'the screen is held awake while the timer runs (POUR-35)');
     await page.getByRole('button', { name: 'Pause timer' }).click();
     await screenText(page, 'Timer paused').waitFor();
     assert.equal(await heldWakeLocks(), 0, 'the screen wake lock is released on pause (POUR-35)');
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
     await snap('paused');
+    await assertTapTargetsFit(page);
     await assertReadableText(page, '#pause');
     await assertKeyboardPauseKeepsFocus(page);
     await assertStepChangeAnnouncedOnce(page);
@@ -870,9 +888,11 @@ const FLOWS = {
     assert.equal(await focusedId(page), 'finish-brew', 'focus moves from Pause to Finish when the brew ends (POUR-88)');
     assert.equal(await page.getByText('Steps advance automatically.').count(), 0, 'a finished brew has no steps left to advance (POUR-80)');
     await snap('complete');
+    await assertTapTargetsFit(page);
     await page.getByRole('button', { name: 'Finish' }).dblclick({ delay: DOUBLE_TAP_MS });
     await page.getByRole('heading', { name: /brewing|enjoy|next time|good morning/ }).waitFor();
     await snap('summary');
+    await assertTapTargetsFit(page);
     await page.getByRole('button', { name: 'Brew again' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
     assert.equal(await page.locator('#pause').count(), 0, 'Brew again resets to an unstarted brew (POUR-75)');
