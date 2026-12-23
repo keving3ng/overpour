@@ -1,7 +1,8 @@
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 const CACHE_NAME = 'overpour-shell-v13';
 const SLOW_NETWORK_MS = 3000;
-const SERVER_ERROR = 500;
+const CLIENT_ERROR = 400;
+const NOT_FOUND = 404;
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/favicon.ico'];
 
 /**
@@ -55,9 +56,14 @@ function isPage(response) {
   return response.headers.get('content-type')?.startsWith('text/html') ?? false;
 }
 
+/** @param {Response} answer @returns {boolean} */
+function isShownAsItIs(answer) {
+  return answer.status < CLIENT_ERROR || answer.status === NOT_FOUND;
+}
+
 /** @param {Cache} cache @param {Response} answer @returns {Promise<boolean>} */
 async function canOpen(cache, answer) {
-  if (!answer.ok || !isPage(answer)) return answer.status < SERVER_ERROR;
+  if (!answer.ok || !isPage(answer)) return isShownAsItIs(answer);
   try {
     const html = await answer.clone().text();
     await Promise.all(bundledAssets(html).map(asset => downloadIfMissing(cache, asset)));

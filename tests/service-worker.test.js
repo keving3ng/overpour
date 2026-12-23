@@ -251,3 +251,12 @@ test('POUR-98 a missing page and a slow picture opened by themselves are still s
   const { answer } = dispatch('fetch', '/og-image.png', 'navigate');
   assert.equal(await answer, picture, 'the picture does not have to arrive first');
 });
+
+test('POUR-101 a refused, timed-out or rate-limited navigation shows the saved app instead of the error', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  for (const status of [403, 408, 429]) {
+    network = () => new Response(`Error ${status}`, { status });
+    assert.equal(await get('/r/daily', 'navigate'), pageOf('v1'), `answer ${status}`);
+  }
+});
