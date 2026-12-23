@@ -21,37 +21,50 @@ function isAssetFile(response) {
   return response.ok && !response.headers.get('content-type')?.startsWith('text/html');
 }
 
-/** @param {Cache} cache @param {string} asset */
-async function cacheAsset(cache, asset) {
+/** @param {string} asset @returns {Promise<Response>} */
+async function downloadAsset(asset) {
   const response = await fetch(asset, { cache: 'reload' });
-  if (!isAssetFile(response)) throw new Error(`Could not cache ${asset}: ${response.status}`);
-  await cache.put(asset, response);
+  if (!isAssetFile(response)) throw new Error(`Could not download ${asset}: ${response.status}`);
+  await response.clone().arrayBuffer();
+  return response;
 }
 
-/** @param {Cache} cache @param {Response} page */
-async function cacheBundle(cache, page) {
-  const html = await page.clone().text();
-  for (const asset of bundledAssets(html)) {
-    if (!await cache.match(asset)) await cacheAsset(cache, asset);
-  }
+/** @param {Cache} cache @param {string} asset */
+async function cacheAsset(cache, asset) {
+  await cache.put(asset, await downloadAsset(asset));
 }
 
 /** @param {Cache} cache @param {Response} page */
 async function cacheShell(cache, page) {
-  await cacheBundle(cache, page);
+  const html = await page.clone().text();
+  for (const asset of bundledAssets(html)) {
+    if (!await cache.match(asset)) await cacheAsset(cache, asset);
+  }
   await cache.put('/', page);
 }
 
-/** @param {Cache} cache @param {Response} page @returns {Promise<boolean>} */
-async function canOpen(cache, page) {
-  if (!page.ok) return page.status < SERVER_ERROR;
+/** @param {Cache} cache @param {string} asset */
+async function downloadIfMissing(cache, asset) {
+  if (await cache.match(asset)) return;
+  const response = await downloadAsset(asset);
+  await warnIfNotSaved(cache.put(asset, response));
+}
+
+/** @param {Response} response @returns {boolean} */
+function isPage(response) {
+  return response.headers.get('content-type')?.startsWith('text/html') ?? false;
+}
+
+/** @param {Cache} cache @param {Response} answer @returns {Promise<boolean>} */
+async function canOpen(cache, answer) {
+  if (!answer.ok || !isPage(answer)) return answer.status < SERVER_ERROR;
   try {
-    await cacheBundle(cache, page);
+    const html = await answer.clone().text();
+    await Promise.all(bundledAssets(html).map(asset => downloadIfMissing(cache, asset)));
     return true;
   } catch (error) {
-    const isDiskFull = error instanceof DOMException && error.name === 'QuotaExceededError';
-    if (!isDiskFull) console.warn('The new version is not complete yet', error);
-    return isDiskFull;
+    console.warn('The new version could not be downloaded yet', error);
+    return false;
   }
 }
 

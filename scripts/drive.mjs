@@ -715,6 +715,26 @@ const FLOWS = {
     assert.equal(await elapsed(), '0:11', 'POUR-92 resume still counts on after a clock change');
   },
 
+  async 'brew-lock-in-countdown'(page) {
+    await page.clock.install({ time: 0 });
+    await openApp(page);
+    await page.clock.pauseAt(CLOCK_START_MS);
+    await startBrewScreen(page);
+    await page.getByRole('button', { name: 'Start brew timer' }).click();
+    /** @param {string} state */
+    const setVisibility = state => page.evaluate(value => {
+      Object.defineProperty(globalThis.document, 'visibilityState', { value, configurable: true });
+      globalThis.document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    await setVisibility('hidden');
+    const lockedAt = await page.evaluate(() => Date.now());
+    await page.clock.setSystemTime(lockedAt + CLOCK_JUMP_MS);
+    await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+    await setVisibility('visible');
+    await page.clock.runFor(SECONDS_TO_MS);
+    assert.match((await page.locator('#elapsed').textContent()) ?? '', /^0:0[12]$/, 'sleep during 3-2-1 is not brew time (POUR-99)');
+  },
+
   async 'brew-cue-on-pause'(page) {
     await page.addInitScript(() => {
       Object.assign(globalThis, { buzzes: [] });

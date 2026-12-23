@@ -21,6 +21,7 @@ const cacheModes = new Map();
 /** @type {Record<string, (event: WorkerEvent) => void>} */
 const listeners = {};
 let diskFull = false;
+let diskBroken = false;
 /** @type {Network} */
 let network = pathname => new Response(`body of ${pathname}`);
 
@@ -37,6 +38,7 @@ const fakeCaches = {
       /** @param {RequestInfo} request @param {Response} response */
       async put(request, response) {
         if (diskFull) throw new DOMException('Disk full', 'QuotaExceededError');
+        if (diskBroken) throw new TypeError('Failed writing data to the file system');
         store.set(keyOf(request), response);
       },
     };
@@ -63,6 +65,7 @@ test.beforeEach(() => {
   stores.clear();
   networkHits = [];
   diskFull = false;
+  diskBroken = false;
   network = pathname => new Response(`body of ${pathname}`);
 });
 await import('../public/sw.js');
@@ -93,10 +96,12 @@ async function get(pathname, mode) {
 const install = () => dispatch('install', '/').settled();
 /** @param {string} release */
 const pageOf = release => `<link href="/assets/${release}.css"><script src="/assets/${release}.js"></script>`;
+/** @param {string} release */
+const pageResponse = release => new Response(pageOf(release), { headers: { 'content-type': 'text/html; charset=utf-8' } });
 /** @param {string} release @param {string[]} [failing] @returns {Network} */
 const releaseNetwork = (release, failing = []) => pathname => {
   if (failing.includes(pathname)) throw new TypeError('Failed to fetch');
-  return new Response(pathname === '/' ? pageOf(release) : `body of ${pathname}`);
+  return pathname === '/' ? pageResponse(release) : new Response(`body of ${pathname}`);
 };
 const cachedPaths = () => [...stores.values()].flatMap(store => [...store.keys()]);
 const offline = () => { throw new TypeError('Failed to fetch'); };
@@ -158,7 +163,7 @@ test('POUR-88 a stalled network shows the saved app after three seconds, and sti
   await new Promise(resolve => { setImmediate(resolve); });
   t.mock.timers.tick(SLOW_NETWORK_MS);
   assert.equal(await (await answer)?.text(), pageOf('v1'));
-  arrive(new Response(pageOf('v2')));
+  arrive(pageResponse('v2'));
   await settled();
   await new Promise(resolve => { setImmediate(resolve); });
   network = offline;
@@ -198,7 +203,7 @@ test('POUR-98 a new page whose files do not arrive never replaces the saved app,
   for (const pathname of ['/', '/r/daily']) {
     network = releaseNetwork('v1');
     await install();
-    const pageAnswer = () => new Response(pageOf('v2'));
+    const pageAnswer = () => pageResponse('v2');
     const answers = {
       drop: () => { throw new TypeError('Failed to fetch'); },
       503: () => new Response('Unavailable', { status: 503 }),
@@ -215,19 +220,34 @@ test('POUR-98 a new page whose files do not arrive never replaces the saved app,
   network = releaseNetwork('v1');
   await install();
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  network = requested => requested === '/' ? new Response(pageOf('v2')) : new Promise(() => {});
+  network = requested => requested === '/' ? pageResponse('v2') : new Promise(() => {});
   const { answer } = dispatch('fetch', '/', 'navigate');
   for (let turn = 0; turn < 5; turn++) await new Promise(resolve => { setImmediate(resolve); });
   t.mock.timers.tick(SLOW_NETWORK_MS);
   assert.equal(await (await answer)?.text(), pageOf('v1'), 'a stalled file');
 });
 
-test('POUR-98 a full disk does not hold back a new release, and a missing page is still shown', async () => {
+test('POUR-98 with a disk that cannot be written, a complete new release opens and one without its script does not', async () => {
+  for (const breakDisk of [() => { diskFull = true; }, () => { diskBroken = true; }]) {
+    diskFull = false;
+    diskBroken = false;
+    network = releaseNetwork('v1');
+    await install();
+    breakDisk();
+    network = releaseNetwork('v2', ['/assets/v2.js']);
+    assert.equal(await get('/', 'navigate'), pageOf('v1'), 'the script does not arrive');
+    network = releaseNetwork('v2');
+    assert.equal(await get('/', 'navigate'), pageOf('v2'), 'everything arrives');
+  }
+});
+
+test('POUR-98 a missing page and a slow picture opened by themselves are still shown', async () => {
   network = releaseNetwork('v1');
   await install();
-  diskFull = true;
-  network = releaseNetwork('v2');
-  assert.equal(await get('/', 'navigate'), pageOf('v2'));
   network = () => new Response('Not found', { status: 404 });
   assert.equal(await get('/r/gone', 'navigate'), 'Not found');
+  const picture = new Response(new ReadableStream({ start() {} }), { headers: { 'content-type': 'image/png' } });
+  network = () => picture;
+  const { answer } = dispatch('fetch', '/og-image.png', 'navigate');
+  assert.equal(await answer, picture, 'the picture does not have to arrive first');
 });

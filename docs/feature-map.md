@@ -63,7 +63,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - The next step is previewed 10 seconds early, or for the second half of a step of 10 seconds or less, so every step is shown as current (POUR-89); before a step without water the hint does not ask for the kettle (POUR-96)
 - A button held down while the countdown or step changes still works when it is released (flow: `brew-press-during-change`, POUR-90)
 - Time spent redrawing the screen still counts as brew time (flow: `brew-slow-screen`)
-- Changing the device clock while the brew is on screen leaves the brew time, pause and resume unchanged (flow: `brew-clock-jump`, POUR-92); setting it forward while the page is hidden counts as sleep, because a page cannot tell the two apart; sleep before the brew starts is never counted (POUR-99)
+- Changing the device clock while the brew is on screen leaves the brew time, pause and resume unchanged (flow: `brew-clock-jump`, POUR-92); setting it forward while the page is hidden counts as sleep, because a page cannot tell the two apart; sleep before the brew starts is never counted (flow: `brew-lock-in-countdown`, POUR-99)
 - Leaving during the 3-2-1 countdown with `Return to recipe` never starts the timer afterwards (flow: `brew-exit-during-countdown`)
 - On a phone held sideways the timer sits beside the step and everything fits without scrolling, down to 320px high (flow: `brew-sideways`)
 - Pausing or leaving at the moment a step starts or the brew ends still gives that cue and counts the brew (flow: `brew-cue-on-pause`)
