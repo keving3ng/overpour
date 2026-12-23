@@ -137,25 +137,17 @@ test('the screen is held awake during the start countdown and while running, and
   for (const [name, state, expected] of cases) assert.equal(shouldHoldWakeLock(state), expected, name);
 });
 
-test('a brew buzzes briefly when a step starts and longer when it finishes, and is silent between (POUR-37)', () => {
+test('a brew cues and buzzes briefly when a step starts and longer when it finishes, and is silent between (POUR-37 POUR-41)', () => {
   const running = runningBrew();
   const cases = [
-    ['mid step', 10, null],
-    ['next step starts at 0:45', 45, STEP_VIBRATION_MS],
-    ['brew reaches its total time', 999, COMPLETE_VIBRATION_MS],
+    ['mid step', 10, null, null],
+    ['next step starts at 0:45', 45, 'step', STEP_VIBRATION_MS],
+    ['brew reaches its total time', 999, 'complete', COMPLETE_VIBRATION_MS],
   ];
-  for (const [name, seconds, expected] of cases) {
+  for (const [name, seconds, cue, vibration] of cases) {
     const { state, stepChanged } = tick(running, recipe, START + seconds * MS);
-    assert.equal(vibrationForTick(running, state, stepChanged), expected, name);
-  }
-});
-
-test('the cue after a tick is a step cue when a step starts, a complete cue when the brew ends, and none otherwise (POUR-41)', () => {
-  const running = runningBrew();
-  const cases = [['mid step', 10, null], ['next step starts at 0:45', 45, 'step'], ['brew reaches its total time', 999, 'complete']];
-  for (const [name, seconds, expected] of cases) {
-    const { state, stepChanged } = tick(running, recipe, START + seconds * MS);
-    assert.equal(cueForTick(running, state, stepChanged), expected, name);
+    assert.equal(cueForTick(running, state, stepChanged), cue, name);
+    assert.equal(vibrationForTick(running, state, stepChanged), vibration, name);
   }
 });
 

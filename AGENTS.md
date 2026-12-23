@@ -9,6 +9,7 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 - Prefer table-driven cases over copy-pasted tests.
 - Don't test trivial code or framework/browser behaviour.
 - A regression test names the bug it guards (ticket ID or a short description) in its title.
+- First look for a test or driver flow that already fails when the behaviour breaks. If there is one, name it and add nothing. There is no cap on test files or lines.
 - A new test must fail without the change it covers; check this before committing.
 - Unit tests import the domain modules directly (no DOM, no `node:vm`). What the screens do is covered by `npm run e2e` (see UI changes and verification below); do not rebuild a fake DOM in `tests/`.
 - When adding several tests at once, review the suite size and cut anything that's now redundant.

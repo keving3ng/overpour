@@ -34,6 +34,7 @@ test('POUR-47 today\'s line names the recipe\'s method, and a broken answer show
   assert.equal(todayLine({ methods: { v60: 1 } }, v60), '1 V60 brewed today');
   assert.equal(todayLine({ methods: {} }, { brewer: 'Chemex' }), '0 Chemexes brewed today');
   assert.equal(todayLine({ error: 'down' }, v60), null);
+  for (const count of ['many', -1, 1.5]) assert.equal(todayLine({ methods: { v60: count } }, v60), null, String(count));
 });
 
 test('POUR-47 schema review: the pours table stores only day, method, recipe id and a count', () => {
