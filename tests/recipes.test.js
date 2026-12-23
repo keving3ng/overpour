@@ -69,3 +69,11 @@ test('POUR-88 the total written in a step note is the total the step aims for', 
     }
   }
 });
+
+test('POUR-109 the last step of clean, bright and v60-15-250 starts before the brew ends, so it shows as the current step', () => {
+  for (const id of ['clean', 'bright', 'v60-15-250']) {
+    const recipe = builtInRecipes.find(candidate => candidate.id === id);
+    const lastStep = recipe.steps.at(-1);
+    assert.ok(lastStep.at < parseTime(recipe.time), `${id}: last step at ${lastStep.at}s, brew ends at ${recipe.time}`);
+  }
+});
