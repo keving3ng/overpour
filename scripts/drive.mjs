@@ -40,6 +40,7 @@ const HOFFMANN_RECIPE = 'James Hoffmann V60';
 const HOFFMANN_ID = 'v60-30-500';
 const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
 const DEFAULT_RECIPE_ID = 'daily';
+const CLEAN_RECIPE_ID = 'clean';
 const OTHER_TAB_MS = 3000;
 const TOO_MANY_REQUESTS = 429;
 const SERVICE_WORKER_FLOWS = new Set(['offline-shell', 'library-offline-line']);
@@ -157,6 +158,34 @@ async function assertOtherTabFollows(page) {
   assert.deepEqual(await readAll(), [['false', 'false'], ['false', 'false']], 'switches follow a change made in another tab (POUR-99)');
   for (const item of switches[1] ?? []) await item.click();
   await page.waitForFunction(() => globalThis.document.querySelector('#count-toggle')?.getAttribute('aria-checked') === 'true', null, { timeout: OTHER_TAB_MS });
+  await other.close();
+}
+
+/** @param {string} id @returns {string} */
+function recipeUrl(id) {
+  return new URL(`/r/${id}`, process.env.BASE_URL ?? `http://127.0.0.1:${PREVIEW_PORT}/`).href;
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} id */
+async function setDefaultIn(page, id) {
+  await page.goto(recipeUrl(id));
+  await page.getByRole('button', { name: '☆ Set as default' }).click();
+  await page.getByRole('button', { name: '★ Default recipe' }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertDefaultFollowsOtherTab(page) {
+  await setDefaultIn(page, DEFAULT_RECIPE_ID);
+  await page.locator('#favorite').focus();
+  const other = await page.context().newPage();
+  await setDefaultIn(other, CLEAN_RECIPE_ID);
+  const favorite = page.locator('#favorite');
+  await page.getByRole('button', { name: '☆ Set as default' }).waitFor({ timeout: OTHER_TAB_MS });
+  assert.equal(await favorite.textContent(), '☆ Set as default', 'a tab stops calling its recipe the default once another tab picks a new one (POUR-105)');
+  assert.equal(await focusedId(page), 'favorite', 'and keeps keyboard focus where it was (POUR-105)');
+  await setDefaultIn(other, DEFAULT_RECIPE_ID);
+  await page.getByRole('button', { name: '★ Default recipe' }).waitFor({ timeout: OTHER_TAB_MS });
+  assert.equal(await focusedId(page), 'favorite', 'focus stays when the default comes back to this recipe (POUR-105)');
   await other.close();
 }
 
@@ -423,6 +452,8 @@ const FLOWS = {
     await page.getByRole('button', { name: /Clean & Sweet/ }).click();
     await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
     assert.equal(await page.getByText('Posted by').count(), 0, 'recipes without a source show no credit');
+    await assertDefaultFollowsOtherTab(page);
+    await snap('default-from-other-tab');
   },
 
   async 'share-link'(page, snap) {

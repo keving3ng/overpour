@@ -55,9 +55,15 @@ function toggleSound() {
   if (on) playConfirmation();
 }
 
+/** @param {Recipe} recipe @returns {string} */
+function favoriteLabel(recipe) {
+  return preferredRecipeId() === recipe.id ? '★ Default recipe' : '☆ Set as default';
+}
+
 export function showSettingsFromOtherTab() {
   if (appState.page !== 'detail') return;
   showSwitch('#sound-toggle', soundCuesEnabled());
+  requireElement('#favorite').textContent = favoriteLabel(appState.currentRecipe);
   refreshCountBrews(appState.currentRecipe);
 }
 
@@ -80,7 +86,6 @@ function methodMarkup(recipe) {
 
 export function renderDetail() {
   const recipe = appState.currentRecipe;
-  const isDefault = preferredRecipeId() === recipe.id;
   const isPaused = isBrewPaused(appState.brew, recipe);
   const beginLabel = isPaused ? `Return to brew · ${fmt(Math.floor(appState.brew.elapsed))}` : 'Brew this recipe';
   shell([
@@ -98,7 +103,7 @@ export function renderDetail() {
     sourceMarkup(recipe),
     methodMarkup(recipe),
     `<div class="sticky-action"><button class="primary-button" id="begin">${beginLabel} <span aria-hidden="true">→</span></button>`,
-    `<button class="favorite-button" id="favorite">${isDefault ? '★ Default recipe' : '☆ Set as default'}</button></div>`,
+    `<button class="favorite-button" id="favorite">${favoriteLabel(recipe)}</button></div>`,
     noticeMarkup(),
   ].join(''), 'detail');
   requireElement('.back').onclick = routes().library;

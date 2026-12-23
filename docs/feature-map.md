@@ -27,7 +27,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Heading with the recipe name, for example `James Hoffmann V60`
 - Region `Recipe measurements`
 - Button `Brew this recipe`, or `Return to brew` with the elapsed time while a brew of this recipe is paused; it opens the paused brew (POUR-95)
-- Button `☆ Set as default`, which becomes `★ Default recipe`
+- Button `☆ Set as default`, which becomes `★ Default recipe`; it follows a default picked in another tab without redrawing the screen (POUR-105)
 - Button `Back`
 - Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; it and `Count my brews` follow a change made in another tab (POUR-99); when on, a beep at each new pour step and a double beep when the brew completes
 - Switch `Count my brews` (flow: `pour-counter`), on by default and remembered on the device, with a one-line disclosure; when on, a finished brew adds one to an anonymous count by method and the screen shows today's count for the recipe's method, for example `128 V60s brewed today`; when off, the app sends nothing
