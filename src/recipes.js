@@ -51,8 +51,7 @@ export const builtInRecipes = [
       { title: 'Bloom', at: 0, note: 'Pour to 60g and gently stir to wet all the grounds.', target: 60 },
       { title: 'First pour', at: 40, note: 'Pour to 160g, keeping the bed level.', target: 160 },
       { title: 'Second pour', at: 80, note: 'Pour to 240g in small circles.', target: 240 },
-      { title: 'Finish', at: 120, note: 'Pour the remaining water to 320g, then let it draw down.', target: 320 },
-      { title: 'Drawdown', at: 195, note: 'Let the bed drain. A total brew around 3:15 is a starting point.', target: 320 },
+      { title: 'Finish', at: 120, note: 'Pour the remaining water to 320g, then let it draw down. A total brew around 3:15 is a starting point.', target: 320 },
     ],
   },
   {
@@ -73,8 +72,12 @@ export const builtInRecipes = [
     steps: [
       { title: 'Bloom', at: 0, note: 'Pour to 45g and wet all the grounds.', target: 45 },
       { title: 'Main pour', at: 45, note: 'Pour steadily to 150g, keeping the water below the rim.', target: 150 },
-      { title: 'Finish', at: 75, note: 'Pour the remaining water to 250g, then allow the coffee to draw down.', target: 250 },
-      { title: 'Drawdown', at: 150, note: 'Let the bed drain. Adjust grind to reach a similar total time.', target: 250 },
+      {
+        title: 'Finish',
+        at: 75,
+        note: 'Pour the remaining water to 250g, then allow the coffee to draw down. Adjust grind to reach a similar total time.',
+        target: 250,
+      },
     ],
   },
   {
@@ -128,7 +131,6 @@ export const builtInRecipes = [
       { title: 'Pour 2', at: 45, note: 'Pour to 150g over about 30 seconds.', target: 150 },
       { title: 'Pour 3', at: 75, note: 'Pour to 250g over about 30 seconds, a little slower.', target: 250 },
       { title: 'Stir', at: 105, note: 'Stir clockwise, then anticlockwise. Swirl during drawdown to level the bed.', target: 250 },
-      { title: 'Drawdown', at: 150, note: 'Let the coffee drain.', target: 250 },
     ],
   },
   {
