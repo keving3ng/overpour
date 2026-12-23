@@ -40,6 +40,7 @@ const HOFFMANN_ID = 'v60-30-500';
 const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
 const DEFAULT_RECIPE_ID = 'daily';
 const OTHER_TAB_MS = 3000;
+const TOO_MANY_REQUESTS = 429;
 const SERVICE_WORKER_FLOWS = new Set(['offline-shell']);
 
 /** @param {import('@playwright/test').Page} page */
@@ -508,7 +509,7 @@ const FLOWS = {
       requests.push({ method: request.method(), url: request.url(), body: request.postData(), cookie: request.headers().cookie });
       if (request.method() === 'GET') await todayAnswer;
       if (request.method() === 'GET') return route.fulfill({ json: { day: '2026-12-13', methods: { v60: 128 } } });
-      return route.fulfill({ status: 204 });
+      return route.fulfill({ status: TOO_MANY_REQUESTS });
     });
     const brewToTheEnd = async () => {
       await page.clock.install({ time: 0 });
@@ -536,11 +537,16 @@ const FLOWS = {
     assert.equal(await page.locator('#pours-today').isVisible(), false, 'a late answer does not show the count once it is off (POUR-88)');
     await countSwitch.click();
     await page.getByText('128 V60s brewed today').waitFor();
+    const refusalWarned = page.waitForEvent('console', {
+      predicate: message => message.type() === 'warning' && message.text() === `Brew not counted: HTTP ${TOO_MANY_REQUESTS}`,
+      timeout: ACTION_TIMEOUT_MS,
+    }).catch(() => assert.fail('a count the server refuses is warned about, not lost silently (POUR-100)'));
     await brewToTheEnd();
     const posts = requests.filter(request => request.method === 'POST');
     assert.equal(posts.length, 1, 'one count per finished brew');
     assert.deepEqual(JSON.parse(posts[0]?.body ?? ''), { method: 'v60', recipeId: 'daily' });
     assert.ok(requests.every(request => request.cookie === undefined), 'no cookie is sent');
+    await refusalWarned;
     await page.getByRole('button', { name: 'Return to recipe' }).click();
     await page.getByRole('switch', { name: /Count my brews/ }).click();
     assert.equal(await page.getByRole('switch', { name: /Count my brews/ }).getAttribute('aria-checked'), 'false');

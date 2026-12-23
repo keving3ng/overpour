@@ -8,7 +8,9 @@ import { isSwitchOn, requireElement, showNotice, showSwitch } from './dom.js';
 export function reportPour(recipe) {
   if (!brewCountingEnabled()) return;
   const request = { method: 'POST', credentials: /** @type {const} */ ('omit'), keepalive: true, headers: { 'content-type': 'application/json' } };
-  fetch(POURS_PATH, { ...request, body: JSON.stringify(pourFor(recipe)) }).catch(error => console.warn(`Brew not counted: ${error}`));
+  fetch(POURS_PATH, { ...request, body: JSON.stringify(pourFor(recipe)) })
+    .then(response => { if (!response.ok) console.warn(`Brew not counted: HTTP ${response.status}`); })
+    .catch(error => console.warn(`Brew not counted: ${error}`));
 }
 
 /** @returns {string} */
