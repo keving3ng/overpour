@@ -25,7 +25,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 
 - Heading with the recipe name, for example `James Hoffmann V60`
 - Region `Recipe measurements`
-- Button `Brew this recipe`
+- Button `Brew this recipe`, or `Return to brew` with the elapsed time while a brew of this recipe is paused; it opens the paused brew (POUR-95)
 - Button `☆ Set as default`, which becomes `★ Default recipe`
 - Button `Back`
 - Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; when on, a beep at each new pour step and a double beep when the brew completes
@@ -46,7 +46,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - The recipe and brew screens have the recipe's address (/r/ and its id); every other screen is /; a reload reopens the recipe
 - Back during a brew does what `Return to recipe` does: the brew pauses and the recipe shows; Forward shows the paused brew. The brew itself is never in the address or storage (POUR-17)
 - Back from the first screen leaves the app, as on any site
-- A new screen opens at the top; Back returns to the same place in the list (POUR-81)
+- A new screen opens at the top; Back returns to the same place in the list (POUR-81), also after Forward (POUR-97)
 - The second tap of a double tap never presses a button on the screen the first tap opened (POUR-88), and holding Enter presses a button once (POUR-89)
 - Each screen has its own browser title, and opening one moves focus to its heading (POUR-83), also when history jumps from one recipe straight to another (POUR-90)
 
@@ -58,9 +58,9 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `Restart brew`
 - Button `Return to recipe`
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
-- The brew screen opens with focus on Start, and focus moves from Pause to Finish when the brew ends (POUR-88); keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each step and status change once (POUR-58)
+- The brew screen opens with focus on Start, and focus moves from Pause to Finish when the brew ends (POUR-88); keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each status change once (POUR-58), each preview with how many seconds are left, and each step when it starts (POUR-96), and is empty on every other screen
 
-- The next step is previewed 10 seconds early, or for the second half of a step of 10 seconds or less, so every step is shown as current (POUR-89)
+- The next step is previewed 10 seconds early, or for the second half of a step of 10 seconds or less, so every step is shown as current (POUR-89); before a step without water the hint does not ask for the kettle (POUR-96)
 - A button held down while the countdown or step changes still works when it is released (flow: `brew-press-during-change`, POUR-90)
 - Time spent redrawing the screen still counts as brew time (flow: `brew-slow-screen`)
 - Changing the device clock mid-brew leaves the brew time, pause and resume unchanged (flow: `brew-clock-jump`, POUR-92)

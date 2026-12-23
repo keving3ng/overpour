@@ -1,7 +1,7 @@
 import { appState } from '../app-state.js';
 import {
   beginCountdown, brewClockMs, canStartCountdown, hideBrewClock, showBrewClock,
-  createBrewState, isBrewComplete, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
+  createBrewState, isBrewComplete, isBrewPaused, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
   cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
@@ -47,7 +47,7 @@ function describeBrew(brew, recipe) {
     isUpcoming: displayIndex > brew.activeStep,
     isUnstarted: stopped && brew.elapsed === 0,
     isCountingDown: brew.startCountdown !== null,
-    isPaused: stopped && brew.elapsed > 0 && brew.elapsed < duration,
+    isPaused: isBrewPaused(brew, recipe),
     isComplete: isBrewComplete(brew, recipe),
   };
 }
@@ -100,8 +100,9 @@ function timerRingMarkup(brew, recipe, view) {
   ].join('');
 }
 
-/** @param {BrewView} view @returns {string} */
-function hintText(view) {
+/** @param {BrewView} view @param {number} phaseAmount @returns {string} */
+function hintText(view, phaseAmount) {
+  if (view.isUpcoming && phaseAmount === 0) return 'Next step is coming up. No water to add.';
   if (view.isUpcoming) return 'Next pour is coming up. Get your kettle ready.';
   if (view.isComplete) return 'All done. Enjoy your coffee.';
   return view.isPaused ? 'Steps wait until you resume.' : 'Steps advance automatically.';
@@ -140,7 +141,7 @@ function stepCardMarkup(brew, recipe, view) {
     `<div class="step-meta"><span>${phaseTiming(view, step.at, startsIn)}</span>`,
     `<b>AT ${fmt(step.at)}</b></div><p>${esc(step.note)}</p></section>`,
     `<section class="step-dots" aria-label="Step ${displayIndex + 1} of ${recipe.steps.length}">${dots}</section>`,
-    `<p class="timer-hint">${hintText(view)}</p>`,
+    `<p class="timer-hint">${hintText(view, phaseAmount)}</p>`,
   ].join('');
 }
 
@@ -175,11 +176,13 @@ function playBrewAnimations(animateStep, isCountingDown) {
   if (isCountingDown) popIn(document.querySelector('#elapsed'), COUNTDOWN_NUMBER_MS);
 }
 
-/** @param {Recipe} recipe @param {BrewView} view @returns {string} */
-function stepAnnouncement(recipe, view) {
+/** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
+function stepAnnouncement(brew, recipe, view) {
   const step = itemAt(recipe.steps, view.displayIndex);
   const position = `Step ${view.displayIndex + 1} of ${recipe.steps.length}: ${step.title}. ${step.note}`;
-  return view.isUpcoming ? `Up next. ${position}` : position;
+  if (!view.isUpcoming) return brew.running ? `Now. ${position}` : position;
+  const seconds = Math.ceil(step.at - brew.elapsed);
+  return `Up next in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}. ${position}`;
 }
 
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @param {boolean} entering */
@@ -189,11 +192,11 @@ function announceBrew(brew, recipe, view, entering) {
     delete announcer.dataset.step;
     delete announcer.dataset.status;
   }
-  const step = String(view.displayIndex);
+  const step = `${view.displayIndex} ${view.isUpcoming ? 'upcoming' : 'current'}`;
   const status = statusText(brew, view);
   const changes = [
     announcer.dataset.status === status ? '' : status,
-    announcer.dataset.step === step ? '' : stepAnnouncement(recipe, view),
+    announcer.dataset.step === step ? '' : stepAnnouncement(brew, recipe, view),
   ].filter(Boolean);
   announcer.dataset.step = step;
   announcer.dataset.status = status;

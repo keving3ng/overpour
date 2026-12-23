@@ -209,6 +209,12 @@ export function leaveBrew(state, recipe, nowMs) {
   return { ...state, startCountdown: null, elapsed, running: false };
 }
 
+/** @param {BrewState} state @param {Recipe} recipe @returns {boolean} */
+export function isBrewPaused(state, recipe) {
+  const stopped = !state.running && state.startCountdown === null;
+  return stopped && state.elapsed > 0 && state.elapsed < parseTime(recipe.time);
+}
+
 /** @param {BrewState} state @param {number} nowMs @returns {BrewState} */
 export function rebaseRun(state, nowMs) {
   return { ...state, runBase: state.elapsed, runStartedAt: nowMs };

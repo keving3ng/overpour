@@ -12,7 +12,7 @@ export function recordScreen(screen) {
     window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '');
     window.history.pushState(entry, '', url);
   }
-  else window.history.replaceState(entry, '', url);
+  else window.history.replaceState(appState.restoringHistory ? { ...entry, scrollY: window.history.state?.scrollY } : entry, '', url);
 }
 
 /** @returns {boolean} */

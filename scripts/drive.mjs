@@ -29,6 +29,7 @@ const SECONDS_TO_MS = 1000;
 const CLOCK_START_MS = 60_000;
 const CLOCK_JUMP_MS = 600_000;
 const BREW_SECONDS = 210;
+const LAST_PREVIEW_SECONDS = 5;
 const SUMMARY_SCENE_COUNT = 3;
 const SCENE_PICK_CENTRE = 0.5;
 
@@ -170,6 +171,11 @@ async function assertListKeepsItsPlace(page) {
   await page.goBack();
   await page.getByRole('heading', { name: 'Library' }).waitFor();
   assert.equal(await scrollY(), listPosition, 'Back returns to the same place in the list (POUR-81)');
+  await page.goForward();
+  await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Library' }).waitFor();
+  assert.equal(await scrollY(), listPosition, 'Back keeps the place after Forward too (POUR-97)');
 }
 
 /** @param {import('@playwright/test').Page} page @returns {Promise<string>} */
@@ -205,6 +211,7 @@ async function assertStepChangeAnnouncedOnce(page) {
   await screenText(page, 'Timer running').waitFor();
   await page.clock.runFor(STEP_PREVIEW_MS);
   await screenText(page, 'UP NEXT').waitFor();
+  assert.match((await liveRegions.textContent()) ?? '', /^Up next in \d+ seconds\. Step 2 of 6: Pour 2/, 'the preview says how soon the step is (POUR-96)');
   const secondsLeft = async () => Number((await page.locator('#phase-countdown').textContent())?.split(':')[1]);
   const before = await secondsLeft();
   await page.clock.runFor(SECONDS_TO_MS);
@@ -214,7 +221,7 @@ async function assertStepChangeAnnouncedOnce(page) {
   assert.equal(await page.locator('.water-target b').textContent(), '+70g TO ADD THIS PHASE', 'the water to add is the step total less the one before (POUR-88)');
   assert.equal(await liveRegions.count(), 1, 'step changes add no live region (POUR-58)');
   assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'the live region is not recreated by renders (POUR-58)');
-  assert.match((await liveRegions.textContent()) ?? '', /Step 2 of 6: Pour 2/, 'the new step is announced (POUR-58)');
+  assert.match((await liveRegions.textContent()) ?? '', /^Now\. Step 2 of 6: Pour 2/, 'the step is announced when it starts (POUR-58, POUR-96)');
   await page.clock.runFor(RUNNING_SAMPLE_MS);
   assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'timer ticks keep the same live region (POUR-58)');
   assert.equal(await focusedId(page), 'pause', 'step changes keep focus on the control (POUR-58)');
@@ -728,7 +735,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await clickAsTheBrewEnds(page, 'exit-brew');
-    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    await page.getByRole('button', { name: /Return to brew · 3:/ }).waitFor();
     await page.goForward();
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
   },
@@ -747,7 +754,8 @@ const FLOWS = {
     assert.equal(await historyLength(), homeEntries + 2, 'home, recipe and brew are three history entries');
     await page.goBack();
     await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
-    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    await page.getByRole('button', { name: /Return to brew · 0:0\d/ }).waitFor();
+    assert.equal(await page.locator('#brew-announcer').textContent(), '', 'nothing about the brew is left to read on the recipe (POUR-96)');
     assert.equal(new URL(page.url()).pathname, `/r/${DEFAULT_RECIPE_ID}`, 'Back from the brew stays on the site, on the recipe');
     await snap('back-from-brew');
     await page.goForward();
@@ -755,8 +763,14 @@ const FLOWS = {
     await page.clock.runFor(RUNNING_SAMPLE_MS);
     await screenText(page, 'Timer paused').waitFor();
     await page.goBack();
-    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
+    const pausedAt = await page.locator('#begin').textContent();
+    await page.getByRole('button', { name: /Return to brew/ }).click();
+    await screenText(page, 'Timer paused').waitFor();
+    assert.ok(pausedAt?.includes((await page.locator('#elapsed').textContent()) ?? '-'), `the paused brew is kept (POUR-95): ${pausedAt}`);
+    await page.goBack();
+    await page.getByRole('button', { name: /Return to brew/ }).waitFor();
     await page.reload();
+    await page.getByRole('button', { name: /Brew this recipe/ }).waitFor();
     await page.getByRole('heading', { name: DEFAULT_RECIPE }).waitFor();
     await page.goBack();
     await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
@@ -802,7 +816,10 @@ const FLOWS = {
     await startBrewScreen(page);
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
-    await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
+    await page.clock.runFor((BREW_SECONDS - LAST_PREVIEW_SECONDS) * SECONDS_TO_MS);
+    await screenText(page, 'NO ADDITIONAL POUR').waitFor();
+    assert.equal(await page.locator('.timer-hint').textContent(), 'Next step is coming up. No water to add.', 'no kettle before a step without water (POUR-96)');
+    await page.clock.runFor((LAST_PREVIEW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
     assert.equal(await page.locator('#pause').count(), 0, 'a finished brew shows no pause or resume control (POUR-74)');

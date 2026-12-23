@@ -1,6 +1,7 @@
 import cupArt from '../art/cup.svg?raw';
 import { appState, setNotice } from '../app-state.js';
 import { clearBrew } from '../brew-session.js';
+import { isBrewPaused } from '../brew-timer.js';
 import { fmt, padTwoDigits, ratio } from '../format.js';
 import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { saveSoundCues, soundCuesEnabled } from '../settings-store.js';
@@ -77,6 +78,8 @@ function methodMarkup(recipe) {
 export function renderDetail() {
   const recipe = appState.currentRecipe;
   const isDefault = preferredRecipeId() === recipe.id;
+  const isPaused = isBrewPaused(appState.brew, recipe);
+  const beginLabel = isPaused ? `Return to brew · ${fmt(Math.floor(appState.brew.elapsed))}` : 'Brew this recipe';
   shell([
     `<header class="detail-header"><button class="icon-button back" aria-label="Back">←</button><span>RECIPE</span>`,
     `<span class="header-spacer" aria-hidden="true"></span></header>`,
@@ -91,12 +94,12 @@ export function renderDetail() {
     prepMarkup(recipe),
     sourceMarkup(recipe),
     methodMarkup(recipe),
-    `<div class="sticky-action"><button class="primary-button" id="begin">Brew this recipe <span aria-hidden="true">→</span></button>`,
+    `<div class="sticky-action"><button class="primary-button" id="begin">${beginLabel} <span aria-hidden="true">→</span></button>`,
     `<button class="favorite-button" id="favorite">${isDefault ? '★ Default recipe' : '☆ Set as default'}</button></div>`,
     noticeMarkup(),
   ].join(''), 'detail');
   requireElement('.back').onclick = routes().library;
-  requireElement('#begin').onclick = routes().beginBrew;
+  requireElement('#begin').onclick = isPaused ? routes().resumeBrew : routes().beginBrew;
   requireElement('#sound-toggle').addEventListener('click', toggleSound);
   wireCountBrews(recipe);
   requireElement('#share').addEventListener('click', () => shareRecipe(recipe.id));

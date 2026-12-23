@@ -25,7 +25,10 @@ function focusHeading() {
  * @param {string} [page]
  */
 export function shell(content, page = 'home') {
-  if (page !== 'brew') stopBrewActivity();
+  if (page !== 'brew') {
+    stopBrewActivity();
+    requireElement('#brew-announcer').textContent = '';
+  }
   recordScreen(page);
   const title = screenTitle(page);
   const opening = page !== appState.page || document.title !== title;
