@@ -35,13 +35,21 @@ async function cacheAsset(cache, asset) {
   await cache.put(asset, await downloadAsset(asset));
 }
 
+/** @param {Cache} cache @param {string[]} keep */
+async function removeOtherAssets(cache, keep) {
+  const stale = (await cache.keys()).map(request => new URL(request.url).pathname).filter(path => path.startsWith('/assets/') && !keep.includes(path));
+  await Promise.all(stale.map(path => cache.delete(path)));
+}
+
 /** @param {Cache} cache @param {Response} page */
 async function cacheShell(cache, page) {
   const html = await page.clone().text();
-  for (const asset of bundledAssets(html)) {
+  const assets = bundledAssets(html);
+  for (const asset of assets) {
     if (!await cache.match(asset)) await cacheAsset(cache, asset);
   }
   await cache.put('/', page);
+  await removeOtherAssets(cache, assets);
 }
 
 /** @param {Cache} cache @param {string} asset */

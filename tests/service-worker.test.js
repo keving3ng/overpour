@@ -41,6 +41,9 @@ const fakeCaches = {
         if (diskBroken) throw new TypeError('Failed writing data to the file system');
         store.set(keyOf(request), response);
       },
+      async keys() { return [...store.keys()].map(pathname => new Request(`${ORIGIN}${pathname}`)); },
+      /** @param {RequestInfo} request */
+      async delete(request) { return store.delete(keyOf(request)); },
     };
   },
 };
@@ -259,4 +262,19 @@ test('POUR-101 a refused, timed-out or rate-limited navigation shows the saved a
     network = () => new Response(`Error ${status}`, { status });
     assert.equal(await get('/r/daily', 'navigate'), pageOf('v1'), `answer ${status}`);
   }
+});
+
+test('POUR-102 assets of a replaced release are removed from the cache, so it does not grow with every release', async () => {
+  network = releaseNetwork('v1');
+  await install();
+  await get('/assets/v1-lazy.js');
+  for (const release of ['v2', 'v3']) {
+    network = releaseNetwork(release);
+    assert.equal(await get('/', 'navigate'), pageOf(release));
+  }
+  const assets = cachedPaths().filter(pathname => pathname.startsWith('/assets/')).sort();
+  assert.deepEqual(assets, ['/assets/v3.css', '/assets/v3.js']);
+  network = offline;
+  assert.equal(await get('/', 'navigate'), pageOf('v3'), 'offline, the newest release still opens');
+  assert.equal(await get('/assets/v3.js'), 'body of /assets/v3.js');
 });
