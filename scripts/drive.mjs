@@ -42,7 +42,8 @@ const DEFAULT_RECIPE = 'Tetsu Kasuya 4:6';
 const DEFAULT_RECIPE_ID = 'daily';
 const OTHER_TAB_MS = 3000;
 const TOO_MANY_REQUESTS = 429;
-const SERVICE_WORKER_FLOWS = new Set(['offline-shell']);
+const SERVICE_WORKER_FLOWS = new Set(['offline-shell', 'library-offline-line']);
+const OFFLINE_LINE = 'Every recipe works offline.';
 
 /** @param {import('@playwright/test').Page} page */
 async function openApp(page) {
@@ -369,6 +370,30 @@ const FLOWS = {
     await page.reload();
     await page.getByRole('button', { name: 'Library' }).click();
     assert.equal(await page.getByLabel(PORTION_FILTER).inputValue(), 'all', 'choosing Any amount clears the saved filter');
+  },
+
+  async 'library-offline-line'(page, snap) {
+    await page.context().route('**/sw.js', route => route.abort());
+    await openApp(page);
+    await screenText(page, 'Not yet available offline').waitFor();
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    assert.equal(await screenText(page, OFFLINE_LINE).count(), 0, 'POUR-104 the Library makes no offline claim when the service worker cannot install');
+    await snap('not-offline');
+    await page.context().unrouteAll();
+    /** @type {() => void} */
+    let releaseWorker = () => {};
+    const workerHeld = new Promise(resolve => { releaseWorker = () => resolve(undefined); });
+    await page.context().route('**/sw.js', async route => { await workerHeld; await route.continue(); });
+    await page.reload();
+    await page.getByRole('button', { name: 'Library' }).click();
+    await page.getByRole('heading', { name: 'Library' }).waitFor();
+    assert.equal(await screenText(page, OFFLINE_LINE).count(), 0, 'no offline claim while the service worker is still installing');
+    await page.locator('#library-results').evaluate(list => list.setAttribute('data-drawn-before-ready', ''));
+    releaseWorker();
+    await screenText(page, OFFLINE_LINE).waitFor();
+    assert.equal(await page.locator('#library-results[data-drawn-before-ready]').count(), 1, 'the line appears without redrawing the Library');
+    await snap('ready');
   },
 
   async detail(page, snap) {

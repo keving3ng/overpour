@@ -12,9 +12,10 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Bottom navigation `Main navigation` with buttons `Home` and `Library`
 - Header label `Offline ready` only once a service worker is active (flow: `offline-shell`); `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing; a release is saved for offline use only once all its files are, and a stalled network shows the saved app after 3 seconds (POUR-88), and a server error shows it at once (POUR-89); a new release opens only once its files are saved too, so a weak connection shows the saved app and never an empty screen (POUR-98); the app opens offline right after the first visit, whatever Vary header its files came with (POUR-90)
 
-## Library (flows: `library-filter`)
+## Library (flows: `library-filter`, `library-offline-line`)
 
 - Heading `Library`
+- Line `Every recipe works offline.` under the heading only once a service worker is active, appearing in place if that happens while the Library is open; nothing while it is installing or when it cannot install (POUR-104)
 - Each recipe row shows its brewer, `30g : 500g` coffee and water, and ratio
 - Select `PORTION SIZE` (options `Any amount`, then one per distinct water amount, such as `500 ml`)
 - Select `COFFEE WEIGHT` (options `Any amount`, then one per distinct dose, such as `30 g`)

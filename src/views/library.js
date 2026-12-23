@@ -3,6 +3,7 @@ import { filterRecipes, sortedPositiveUnique } from '../recipe-filter.js';
 import { noticeMarkup, queryAll, requireElement, showNotice } from './dom.js';
 import { FILTER_RESULTS_MS, slideUpIn } from './motion.js';
 import { nav, wireNav } from './nav.js';
+import { libraryOfflineLine } from './offline-status.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
@@ -74,7 +75,7 @@ export function renderLibrary() {
   const coffeeDoses = sortedPositiveUnique(recipes.map(recipe => recipe.coffee));
   shell([
     `<header class="page-header"><button class="icon-button" id="back" aria-label="Back">←</button><div><h1>Library</h1></div><span></span></header>`,
-    `<p class="page-intro">Every recipe works offline.</p>`,
+    `<p class="page-intro" id="library-offline-line">${libraryOfflineLine()}</p>`,
     `<section class="library-filters" aria-label="Filter recipes">`,
     filterField('portion-filter', 'PORTION SIZE', 'ml', portionSizes),
     filterField('coffee-filter', 'COFFEE WEIGHT', 'g', coffeeDoses),
