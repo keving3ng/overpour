@@ -22,6 +22,7 @@ const MIN_TAP_PX = 44;
 const NARROW_PHONES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
 const SMALL_PORTRAIT_PHONES = [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 375, height: 667 }];
 const RING_TRACK_PX = 8;
+const RING_TEXT_CLEARANCE_PX = 2;
 const FEATURED_PHONES = [{ width: 320, height: 640 }, { width: 340, height: 640 }];
 const PREFERRED_KEY = 'overpour.preferred.v1';
 
@@ -300,9 +301,9 @@ async function assertRingTextFitsOnSmallPhones(page) {
   for (const phone of SMALL_PORTRAIT_PHONES) {
     await page.setViewportSize(phone);
     await page.screenshot();
-    const overflowing = await page.locator('#timer-ring').evaluate((ring, track) => {
+    const overflowing = await page.locator('#timer-ring').evaluate((ring, inset) => {
       const box = ring.getBoundingClientRect();
-      const radius = box.width / 2 - track;
+      const radius = box.width / 2 - inset;
       const centreX = box.left + box.width / 2;
       const centreY = box.top + box.height / 2;
       return [...ring.querySelectorAll('.timer-inner > *')].filter(line => {
@@ -313,8 +314,8 @@ async function assertRingTextFitsOnSmallPhones(page) {
         const halfChord = Math.sqrt(Math.max(0, radius * radius - farthestY * farthestY));
         return text.left < centreX - halfChord || text.right > centreX + halfChord;
       }).map(line => line.textContent);
-    }, RING_TRACK_PX);
-    assert.deepEqual(overflowing, [], `countdown text runs across the timer ring at ${phone.width}x${phone.height} (POUR-116)`);
+    }, RING_TRACK_PX + RING_TEXT_CLEARANCE_PX);
+    assert.deepEqual(overflowing, [], `countdown text runs across or touches the timer ring at ${phone.width}x${phone.height} (POUR-116, POUR-122)`);
   }
   await page.setViewportSize(original);
 }
