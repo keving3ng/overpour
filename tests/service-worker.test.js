@@ -281,7 +281,7 @@ test('POUR-102 assets of a replaced release are removed from the cache, so it do
     assert.equal(await get('/', 'navigate'), pageOf(release));
   }
   const assets = cachedPaths().filter(pathname => pathname.startsWith('/assets/')).sort();
-  assert.deepEqual(assets, ['/assets/v3.css', '/assets/v3.js']);
+  assert.deepEqual(assets, ['/assets/v2.css', '/assets/v2.js', '/assets/v3.css', '/assets/v3.js'], 'the newest release and the one before it are kept, so an open older page still has its files');
   network = offline;
   assert.equal(await get('/', 'navigate'), pageOf('v3'), 'offline, the newest release still opens');
   assert.equal(await get('/assets/v3.js'), 'body of /assets/v3.js');
@@ -306,4 +306,23 @@ test('POUR-113 when browser storage cannot be opened the app still loads from th
   } finally {
     fakeCaches.open = originalOpen;
   }
+});
+
+test('POUR-114 a page opened from the saved copy during a slow release keeps its files after the new release is saved', async t => {
+  network = releaseNetwork('v1');
+  await install();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  /** @type {(response: Response) => void} */
+  let arrive = () => {};
+  network = pathname => pathname === '/' ? new Promise(resolve => { arrive = resolve; }) : new Response(`body of ${pathname}`);
+  const { answer, settled } = dispatch('fetch', '/', 'navigate');
+  await new Promise(resolve => { setImmediate(resolve); });
+  t.mock.timers.tick(SLOW_NETWORK_MS);
+  assert.equal(await (await answer)?.text(), pageOf('v1'), 'the slow navigation shows the saved v1 page');
+  network = releaseNetwork('v2');
+  arrive(pageResponse('v2'));
+  await settled();
+  await new Promise(resolve => { setImmediate(resolve); });
+  network = offline;
+  assert.equal(await get('/assets/v1.js'), 'body of /assets/v1.js', 'the v1 page still gets its script from the saved copy');
 });
