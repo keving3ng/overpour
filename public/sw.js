@@ -57,8 +57,10 @@ async function cacheShell(cache, page) {
   for (const asset of assets) {
     if (!await cache.match(asset)) await cacheAsset(cache, asset);
   }
+  const previous = await cache.match('/');
+  const previousAssets = previous ? bundledAssets(await previous.text()) : [];
   await cache.put('/', page);
-  await removeOtherAssets(cache, assets);
+  await removeOtherAssets(cache, [...assets, ...previousAssets]);
 }
 
 /** @param {Cache} cache @param {string} asset */
