@@ -3,6 +3,7 @@ import test, { mock } from 'node:test';
 
 const ORIGIN = 'https://overpour.cafe';
 const SLOW_NETWORK_MS = 3000;
+const SECOND_RELOAD_DELAY_MS = 2000;
 
 /** @typedef {(pathname: string) => Response | Promise<Response>} Network */
 /**
@@ -325,4 +326,29 @@ test('POUR-114 a page opened from the saved copy during a slow release keeps its
   await new Promise(resolve => { setImmediate(resolve); });
   network = offline;
   assert.equal(await get('/assets/v1.js'), 'body of /assets/v1.js', 'the v1 page still gets its script from the saved copy');
+});
+
+test('POUR-123 saving the same release twice from staggered reloads keeps the files of pages still showing the old release', async t => {
+  network = releaseNetwork('v1');
+  await install();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  /** @type {((response: Response) => void)[]} */
+  const arrivals = [];
+  network = pathname => pathname === '/' ? new Promise(resolve => { arrivals.push(resolve); }) : new Response(`body of ${pathname}`);
+  const first = dispatch('fetch', '/', 'navigate');
+  await new Promise(resolve => { setImmediate(resolve); });
+  t.mock.timers.tick(SECOND_RELOAD_DELAY_MS);
+  const second = dispatch('fetch', '/', 'navigate');
+  await new Promise(resolve => { setImmediate(resolve); });
+  t.mock.timers.tick(SLOW_NETWORK_MS);
+  for (const reload of [first, second]) assert.equal(await (await reload.answer)?.text(), pageOf('v1'), 'each slow reload shows the saved v1 page');
+  network = releaseNetwork('v2');
+  for (const [index, reload] of [first, second].entries()) {
+    arrivals[index]?.(pageResponse('v2'));
+    await reload.settled();
+    await new Promise(resolve => { setImmediate(resolve); });
+  }
+  network = offline;
+  assert.equal(await get('/assets/v1.js'), 'body of /assets/v1.js', 'v1.js kept after both reloads save v2');
+  assert.equal(await get('/assets/v2.js'), 'body of /assets/v2.js');
 });
