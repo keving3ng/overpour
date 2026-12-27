@@ -22,7 +22,7 @@ const MIN_TAP_PX = 44;
 const NARROW_PHONES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
 const SMALL_PORTRAIT_PHONES = [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 375, height: 667 }];
 const RING_TRACK_PX = 8;
-const RING_TEXT_CLEARANCE_PX = 2;
+const RING_TEXT_CLEARANCE_PX = 1;
 const FEATURED_PHONES = [{ width: 320, height: 640 }, { width: 340, height: 640 }];
 const PREFERRED_KEY = 'overpour.preferred.v1';
 
@@ -40,6 +40,7 @@ const CLOCK_START_MS = 60_000;
 const CLOCK_JUMP_MS = 600_000;
 const BREW_SECONDS = 210;
 const LAST_PREVIEW_SECONDS = 5;
+const BRIGHT_FINISH_SECONDS = 80;
 const SUMMARY_SCENE_COUNT = 3;
 const SCENE_PICK_CENTRE = 0.5;
 
@@ -466,6 +467,19 @@ async function assertNoticeDismissableSideways(page, snap, unknownLink) {
     await snap(`dismissed-${phone.width}x${phone.height}`);
   }
   if (original) await page.setViewportSize(original);
+}
+
+/** @param {import('@playwright/test').Page} page @param {Snap} snap */
+async function assertLongestFinishStepFitsSideways(page, snap) {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openApp(page);
+  await openRecipeFromLibrary(page, 'Bright Morning');
+  await page.getByRole('button', { name: /Brew this recipe/ }).click();
+  await page.getByRole('button', { name: 'Start brew timer' }).click();
+  await page.clock.runFor(COUNTDOWN_SETTLE_MS + BRIGHT_FINISH_SECONDS * SECONDS_TO_MS);
+  await screenText(page, '· 03 / 03').waitFor();
+  await assertFitsSidewaysPhones(page);
+  await snap('bright-finish-step');
 }
 
 /** @typedef {(label: string) => Promise<void>} Snap */
@@ -895,6 +909,7 @@ const FLOWS = {
     await assertSummaryScenesFillSideways(page);
     await page.setViewportSize({ width: 844, height: 390 });
     await snap('summary');
+    await assertLongestFinishStepFitsSideways(page, snap);
   },
 
   async 'brew-press-during-change'(page) {

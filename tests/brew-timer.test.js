@@ -222,3 +222,14 @@ test('POUR-110 a clock read while the page is still hidden after a sleep counts 
   const wokenStillHidden = { wallMs: 1000 + 40_000, monoMs: 1000 + 2_000 };
   assert.equal(brewClockMs(hidden, wokenStillHidden), 3000 + 38_000);
 });
+
+test('POUR-125 every step keeps its own card for at least the first half of its time', () => {
+  for (const built of builtInRecipes) {
+    built.steps.slice(1).forEach((next, index) => {
+      const at = built.steps[index]?.at ?? 0;
+      const elapsed = at + (next.at - at) / 2 - TICK_MS / MS;
+      const state = { ...createBrewState(), running: true, elapsed, activeStep: stepIndexAtElapsed(built, elapsed) };
+      assert.equal(visibleStepIndex(state, built), index, `${built.id} step ${index + 1} at ${elapsed} s`);
+    });
+  }
+});

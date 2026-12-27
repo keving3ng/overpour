@@ -62,7 +62,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
 - The brew screen opens with focus on Start, and focus moves from Pause to Finish when the brew ends (POUR-88); keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the timer ring during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each status change once (POUR-58), each preview with how many seconds are left, and each step when it starts (POUR-96), and is empty on every other screen
 
-- The next step is previewed 10 seconds early, or for the second half of a step of 10 seconds or less, so every step is shown as current (POUR-89); before a step without water the hint does not ask for the kettle (POUR-96)
+- The next step is previewed 10 seconds early, or for the last third of a step shorter than 30 seconds, so every step is shown as current for most of its time (POUR-89, POUR-125); before a step without water the hint does not ask for the kettle (POUR-96)
 - A button held down while the countdown or step changes still works when it is released (flow: `brew-press-during-change`, POUR-90)
 - Time spent redrawing the screen still counts as brew time (flow: `brew-slow-screen`)
 - Changing the device clock while the brew is on screen leaves the brew time, pause and resume unchanged (flow: `brew-clock-jump`, POUR-92); setting it forward while the page is hidden counts as sleep, because a page cannot tell the two apart; sleep before the brew starts is never counted (flow: `brew-lock-in-countdown`, POUR-99)

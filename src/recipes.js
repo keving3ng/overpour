@@ -75,7 +75,7 @@ export const builtInRecipes = [
       {
         title: 'Finish',
         at: 75,
-        note: 'Pour the remaining water to 250g, then allow the coffee to draw down. Adjust grind to reach a similar total time.',
+        note: 'Pour to 250g, then let the coffee draw down. Adjust grind to reach a similar total time.',
         target: 250,
       },
     ],

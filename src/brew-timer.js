@@ -8,7 +8,7 @@ export const TICK_MS = 50;
 export const COUNTDOWN_STEP_MS = 700;
 export const START_COUNTDOWN_SECONDS = 3;
 export const PHASE_PREVIEW_SECONDS = 10;
-const SHORT_STEP_PREVIEW_SHARE = 0.5;
+const PREVIEWS_PER_STEP = 3;
 const MS_PER_SECOND = 1000;
 export const STEP_VIBRATION_MS = 200;
 export const COMPLETE_VIBRATION_MS = 700;
@@ -96,7 +96,7 @@ export function stepIndexAtElapsed(recipe, seconds) {
 
 /** @param {number} stepSeconds @returns {number} */
 function previewSeconds(stepSeconds) {
-  return stepSeconds > PHASE_PREVIEW_SECONDS ? PHASE_PREVIEW_SECONDS : stepSeconds * SHORT_STEP_PREVIEW_SHARE;
+  return Math.min(PHASE_PREVIEW_SECONDS, stepSeconds / PREVIEWS_PER_STEP);
 }
 
 /**
