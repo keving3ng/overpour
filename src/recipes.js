@@ -29,8 +29,7 @@ export const builtInRecipes = [
       { title: 'Pour 2', at: 45, note: 'Pour to 120g, completing the first 40% of the water.', target: 120 },
       { title: 'Pour 3', at: 90, note: 'Pour to 180g. The remaining 60% is split into three equal pours.', target: 180 },
       { title: 'Pour 4', at: 130, note: 'Pour to 240g.', target: 240 },
-      { title: 'Pour 5', at: 160, note: 'Pour to 300g, then let the bed drain.', target: 300 },
-      { title: 'Drawdown', at: 210, note: 'Remove the dripper when the brew finishes draining, around 3:30.', target: 300 },
+      { title: 'Pour 5', at: 160, note: 'Pour to 300g, let the bed drain, then remove the dripper, around 3:30.', target: 300 },
     ],
   },
   {

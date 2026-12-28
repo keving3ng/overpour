@@ -41,6 +41,7 @@ const CLOCK_JUMP_MS = 600_000;
 const BREW_SECONDS = 210;
 const LAST_PREVIEW_SECONDS = 5;
 const BRIGHT_FINISH_SECONDS = 80;
+const HOFFMANN_DRY_PREVIEW_SECONDS = 145;
 const SUMMARY_SCENE_COUNT = 3;
 const SCENE_PICK_CENTRE = 0.5;
 
@@ -397,7 +398,7 @@ async function assertStepChangeAnnouncedOnce(page, snap) {
   assert.equal(await page.locator('.water-target strong').textContent(), '50g', 'POUR-127 the current target stays large while the next step is previewed');
   assert.equal((await page.locator('.water-target').boundingBox())?.y, targetTop, 'POUR-127 the target does not move when the preview appears');
   await snap('next-step-preview');
-  assert.match((await liveRegions.textContent()) ?? '', /^Up next in \d+ seconds\. Step 2 of 6: Pour 2/, 'the preview says how soon the step is (POUR-96)');
+  assert.match((await liveRegions.textContent()) ?? '', /^Up next in \d+ seconds\. Step 2 of 5: Pour 2/, 'the preview says how soon the step is (POUR-96)');
   const secondsLeft = async () => Number((await page.locator('#phase-countdown').textContent())?.split(':')[1]);
   const before = await secondsLeft();
   await page.clock.runFor(SECONDS_TO_MS);
@@ -407,7 +408,7 @@ async function assertStepChangeAnnouncedOnce(page, snap) {
   assert.equal(await page.locator('.water-target b').textContent(), '+70g TO ADD THIS PHASE', 'the water to add is the step total less the one before (POUR-88)');
   assert.equal(await liveRegions.count(), 1, 'step changes add no live region (POUR-58)');
   assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'the live region is not recreated by renders (POUR-58)');
-  assert.match((await liveRegions.textContent()) ?? '', /^Now\. Step 2 of 6: Pour 2/, 'the step is announced when it starts (POUR-58, POUR-96)');
+  assert.match((await liveRegions.textContent()) ?? '', /^Now\. Step 2 of 5: Pour 2/, 'the step is announced when it starts (POUR-58, POUR-96)');
   await page.clock.runFor(RUNNING_SAMPLE_MS);
   assert.equal(await liveRegions.getAttribute('data-original'), 'yes', 'timer ticks keep the same live region (POUR-58)');
   assert.equal(await focusedId(page), 'pause', 'step changes keep focus on the control (POUR-58)');
@@ -962,7 +963,7 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Pause timer' }).hover();
     await page.mouse.down();
     await page.clock.runFor(STEP_TWO_MS);
-    await screenText(page, '· 02 / 06').waitFor();
+    await screenText(page, '· 02 / 05').waitFor();
     await page.mouse.up();
     await screenText(page, 'Timer paused').waitFor();
   },
@@ -1148,9 +1149,8 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.clock.runFor((BREW_SECONDS - LAST_PREVIEW_SECONDS) * SECONDS_TO_MS);
-    await page.getByText('UP NEXT Drawdown').waitFor();
-    await snap('last-pour-preview');
-    assert.equal(await page.locator('.timer-hint').textContent(), 'Next step is coming up. No water to add.', 'no kettle before a step without water (POUR-96)');
+    await page.getByText('STARTED 2:40').waitFor();
+    await snap('last-pour');
     await page.clock.runFor((LAST_PREVIEW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     assert.equal((await page.locator('#elapsed').textContent()) ?? '', '3:30');
@@ -1183,8 +1183,21 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Finish' }).click();
     await page.getByRole('button', { name: 'Back to recipes' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
+    await assertNoKettleBeforeADryStep(page, snap);
   },
 };
+
+/** @param {import('@playwright/test').Page} page @param {(name: string) => Promise<void>} snap */
+async function assertNoKettleBeforeADryStep(page, snap) {
+  await openRecipeFromLibrary(page, HOFFMANN_RECIPE);
+  await page.getByRole('button', { name: /Brew this recipe/ }).click();
+  await page.getByRole('button', { name: 'Start brew timer' }).click();
+  await page.clock.runFor(COUNTDOWN_SETTLE_MS);
+  await page.clock.runFor(HOFFMANN_DRY_PREVIEW_SECONDS * SECONDS_TO_MS);
+  await page.getByText('UP NEXT Drawdown').waitFor();
+  await snap('dry-step-preview');
+  assert.equal(await page.locator('.timer-hint').textContent(), 'Next step is coming up. No water to add.', 'no kettle before a step without water (POUR-96)');
+}
 
 /** @param {string} flowName @param {{ name: string, width: number, height: number }} viewport @param {import('@playwright/test').Browser} browser */
 async function runFlow(flowName, viewport, browser) {

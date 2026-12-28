@@ -16,7 +16,7 @@ function runningBrew() {
 }
 
 test('each step starts exactly at its time, and the last step holds to the end', () => {
-  const boundaries = [[0, 0], [44.9, 0], [45, 1], [89, 1], [90, 2], [129.9, 2], [130, 3], [160, 4], [209, 4], [210, 5], [9999, 5]];
+  const boundaries = [[0, 0], [44.9, 0], [45, 1], [89, 1], [90, 2], [129.9, 2], [130, 3], [160, 4], [210, 4], [9999, 4]];
   for (const [seconds, step] of boundaries) assert.equal(stepIndexAtElapsed(recipe, seconds), step, `${seconds} s`);
 });
 
@@ -25,8 +25,8 @@ test('the next step is previewed during the 10 s before it starts, only while ru
   assert.equal(upcomingStepIndex(at(34), recipe), null);
   assert.equal(upcomingStepIndex(at(35), recipe), 1);
   assert.equal(upcomingStepIndex({ ...at(36), running: false }, recipe), null);
-  assert.equal(upcomingStepIndex({ ...at(205), activeStep: 4 }, recipe), 5);
-  assert.equal(upcomingStepIndex({ ...at(215), activeStep: 5 }, recipe), null);
+  assert.equal(upcomingStepIndex({ ...at(155), activeStep: 3 }, recipe), 4);
+  assert.equal(upcomingStepIndex({ ...at(205), activeStep: 4 }, recipe), null);
 });
 
 test('a brew starts after the 3-2-1 countdown, advances through steps, pauses, resumes and finishes at the recipe time', () => {
@@ -55,7 +55,7 @@ test('a brew starts after the 3-2-1 countdown, advances through steps, pauses, r
 
   const resumed = toggleRun(paused.state, recipe, START + 60 * MS);
   const finished = tick(resumed.state, recipe, START + 60 * MS + 500 * MS);
-  assert.deepEqual([finished.state.running, finished.state.elapsed, finished.state.activeStep], [false, 210, 5]);
+  assert.deepEqual([finished.state.running, finished.state.elapsed, finished.state.activeStep], [false, 210, 4]);
 });
 
 test('elapsed time comes from the clock while running, capped at the recipe time, and is frozen otherwise', () => {
