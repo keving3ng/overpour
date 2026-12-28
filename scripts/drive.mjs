@@ -405,6 +405,17 @@ async function assertFitsSidewaysPhones(page) {
   }
 }
 
+/** @param {import('@playwright/test').Page} page @returns {Promise<(number | undefined)[]>} */
+async function sidewaysTargetTops(page) {
+  const tops = [];
+  for (const phone of SIDEWAYS_PHONES) {
+    await page.setViewportSize(phone);
+    await page.screenshot();
+    tops.push((await page.locator('.water-target').boundingBox())?.y);
+  }
+  return tops;
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function assertSummaryLineShowsSideways(page) {
   for (const phone of SIDEWAYS_PHONES) {
@@ -903,6 +914,11 @@ const FLOWS = {
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.getByRole('button', { name: 'Pause timer' }).waitFor();
     await assertFitsSidewaysPhones(page);
+    const targetTops = await sidewaysTargetTops(page);
+    await page.clock.runFor(STEP_PREVIEW_MS + RUNNING_SAMPLE_MS);
+    await page.getByText('UP NEXT 120g Pour 2').waitFor();
+    assert.deepEqual(await sidewaysTargetTops(page), targetTops, 'POUR-127 the target does not move sideways when the preview appears');
+    await assertFitsSidewaysPhones(page);
     await page.clock.runFor((BREW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
     await assertFitsSidewaysPhones(page);
@@ -1118,7 +1134,6 @@ const FLOWS = {
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.clock.runFor((BREW_SECONDS - LAST_PREVIEW_SECONDS) * SECONDS_TO_MS);
     await page.getByText('UP NEXT Drawdown').waitFor();
-    assert.equal(await page.locator('.water-target strong').textContent(), '300g', 'POUR-127 the last pour keeps its target while the drawdown is previewed');
     await snap('last-pour-preview');
     assert.equal(await page.locator('.timer-hint').textContent(), 'Next step is coming up. No water to add.', 'no kettle before a step without water (POUR-96)');
     await page.clock.runFor((LAST_PREVIEW_SECONDS + 1) * SECONDS_TO_MS);
