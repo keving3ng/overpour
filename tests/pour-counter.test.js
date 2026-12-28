@@ -32,9 +32,12 @@ test('POUR-47 today\'s line names the recipe\'s method, and a broken answer show
   const v60 = { brewer: 'HARIO V60' };
   assert.equal(todayLine({ methods: { v60: 128 } }, v60), '128 V60s brewed today');
   assert.equal(todayLine({ methods: { v60: 1 } }, v60), '1 V60 brewed today');
-  assert.equal(todayLine({ methods: {} }, { brewer: 'Chemex' }), '0 Chemexes brewed today');
   assert.equal(todayLine({ error: 'down' }, v60), null);
   for (const count of ['many', -1, 1.5]) assert.equal(todayLine({ methods: { v60: count } }, v60), null, String(count));
+});
+
+test('POUR-130 nothing is shown when no brew of the method was counted today', () => {
+  for (const methods of [{}, { v60: 0 }, { chemex: 3 }]) assert.equal(todayLine({ methods }, { brewer: 'HARIO V60' }), null, JSON.stringify(methods));
 });
 
 test('POUR-47 schema review: the pours table stores only day, method, recipe id and a count', () => {

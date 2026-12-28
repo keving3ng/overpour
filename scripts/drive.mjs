@@ -611,7 +611,7 @@ const FLOWS = {
     await page.getByRole('button', { name: `Open ${HOFFMANN_RECIPE} recipe` }).waitFor();
     await page.getByRole('button', { name: 'Library' }).click();
     await page.getByRole('heading', { name: 'Library' }).waitFor();
-    await page.getByRole('button', { name: /Chad Wong V60/ }).click();
+    await page.getByRole('button', { name: /Chad Wang V60/ }).click();
     const credit = page.getByRole('link', { name: '@dailycafeclub' });
     assert.equal(await credit.getAttribute('href'), 'https://www.instagram.com/p/Dgpa6FTMmjD/');
     await page.getByText('Posted by').waitFor();

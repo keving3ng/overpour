@@ -55,6 +55,6 @@ export function todayLine(today, recipe) {
   if (typeof methods !== 'object' || methods === null) return null;
   const method = methodOf(recipe);
   const count = Number(methods[method.id] ?? 0);
-  if (!Number.isInteger(count) || count < 0) return null;
+  if (!Number.isInteger(count) || count <= 0) return null;
   return `${count} ${count === 1 ? method.singular : method.plural} brewed today`;
 }

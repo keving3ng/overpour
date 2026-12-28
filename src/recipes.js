@@ -201,13 +201,13 @@ export const builtInRecipes = [
   },
   {
     id: 'v60-chad-wong',
-    name: 'Chad Wong V60',
-    brewer: 'HARIO V60 · Chad Wong',
+    name: 'Chad Wang V60',
+    brewer: 'HARIO V60 · Chad Wang',
     coffee: 15,
     water: 250,
     time: '2:15',
     color: 'sage',
-    description: 'Chad Wong’s 2017 World Brewers Cup–winning V60 recipe: a 30g spiral bloom, then a single centre pour to 250g.',
+    description: 'Chad Wang’s 2017 World Brewers Cup–winning V60 recipe: a 30g spiral bloom, then a single centre pour to 250g.',
     prep: [
       'Water: 93°C',
       'Equipment: glass V60 (Hario), gooseneck kettle (Fellow), filter press (Codale Workshop), grinder (Comandante)',

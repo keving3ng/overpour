@@ -42,6 +42,8 @@ Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the le
 
 To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. With `BASE_URL` set, the driver answers `/api/pours` itself, so a live check never adds to the brew count. Exit 1 means do not call the release live.
 
+Test brews on the live site count toward the public total: a brew finished by hand on https://overpour.cafe adds one to the count everyone sees. Turn off `Count my brews` first, or use the driver.
+
 ## Code Review Rules
 
 Lint, typecheck, `npm test` and `npm run e2e` already run in CI; don't repeat their findings. Review what they cannot see.

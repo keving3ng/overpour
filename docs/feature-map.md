@@ -31,7 +31,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 - Button `☆ Set as default`, which becomes `★ Default recipe`; it follows a default picked in another tab without redrawing the screen (POUR-105)
 - Button `Back`
 - Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device; it and `Count my brews` follow a change made in another tab (POUR-99); when on, a beep at each new pour step and a double beep when the brew completes
-- Switch `Count my brews` (flow: `pour-counter`), on by default and remembered on the device, with a one-line disclosure; when on, a finished brew adds one to an anonymous count by method and the screen shows today's count for the recipe's method, for example `128 V60s brewed today`; when off, the app sends nothing
+- Switch `Count my brews` (flow: `pour-counter`), on by default and remembered on the device, with a one-line disclosure; when on, a finished brew adds one to an anonymous count by method and the screen shows today's count for the recipe's method, for example `128 V60s brewed today`, or no line when none were brewed (POUR-130); when off, the app sends nothing
 - When a choice (or a Library filter) cannot be saved, a notice says so on that screen until a save works, and the switch keeps its real setting; a notice never follows to the next screen (flow: `settings-not-saved`, POUR-89)
 - Source credit link, such as `@dailycafeclub` or `Hario UK`, on every recipe that names a person or roaster (POUR-86); recipes without a source show none
 

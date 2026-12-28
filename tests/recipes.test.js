@@ -25,8 +25,8 @@ test('built-in recipes have rising times and water targets ending at the full am
 test('POUR-25 POUR-86 every recipe that names a person or roaster links its source, and the generic ones link none', () => {
   const unsourced = builtInRecipes.filter(recipe => !recipe.source).map(recipe => recipe.id);
   assert.deepEqual(unsourced, ['clean', 'bright', 'v60-15-250']);
-  const chadWong = builtInRecipes.find(recipe => recipe.id === 'v60-chad-wong');
-  assert.deepEqual(chadWong?.source, { author: '@dailycafeclub', url: 'https://www.instagram.com/p/Dgpa6FTMmjD/' });
+  const chadWang = builtInRecipes.find(recipe => recipe.id === 'v60-chad-wong');
+  assert.deepEqual(chadWang?.source, { author: '@dailycafeclub', url: 'https://www.instagram.com/p/Dgpa6FTMmjD/' });
   for (const { id, source } of builtInRecipes) if (source) assert.match(source.url, /^https:\/\//, id);
 });
 
