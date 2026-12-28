@@ -262,6 +262,17 @@ async function assertListKeepsItsPlace(page) {
   assert.equal(await scrollY(), leftPosition, 'Forward returns to the place the list was left with Back (POUR-121)');
 }
 
+/** @param {import('@playwright/test').Page} page @param {Snap} snap */
+async function assertReloadStaysInTheLibrary(page, snap) {
+  await page.getByRole('heading', { name: 'Library' }).waitFor();
+  await page.reload();
+  await page.locator('#app h1').waitFor();
+  assert.equal(await page.locator('#app h1').textContent(), 'Library', 'POUR-126 a reload in the Library stays in the Library');
+  await snap('reloaded-library');
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Choose a recipe.' }).waitFor();
+}
+
 /** @param {import('@playwright/test').Page} page @returns {Promise<string>} */
 function focusedId(page) {
   return page.evaluate(() => globalThis.document.activeElement?.id ?? '');
@@ -1094,6 +1105,7 @@ const FLOWS = {
     await snap('back-to-home');
     await assertHistoryJumpOpensTheRecipe(page);
     await assertListKeepsItsPlace(page);
+    await assertReloadStaysInTheLibrary(page, snap);
   },
 
   async 'offline-shell'(page, snap) {
