@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import {
   COUNTDOWN_STEP_MS, TICK_MS, countSleepSoFar, beginCountdown, canStartCountdown, cancelStartCountdown, createBrewIntervals, createBrewState, decrementCountdown, isBrewComplete, isBrewPaused,
-  brewClockMs, createBrewClock, hideBrewClock, showBrewClock, elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
+  brewClockMs, createBrewClock, hideBrewClock, showBrewClock, elapsedAt, leaveBrew, rebaseRun, shouldHoldWakeLock, stepIndexAtElapsed, syncElapsed, tick, toggleRun, cueForTick, timeUntilStep, upcomingStepIndex, vibrationForTick, STEP_VIBRATION_MS, COMPLETE_VIBRATION_MS,
 } from '../src/brew-timer.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -22,23 +22,11 @@ test('each step starts exactly at its time, and the last step holds to the end',
 
 test('the next step is previewed during the 10 s before it starts, only while running', () => {
   const at = elapsed => ({ ...createBrewState(), running: true, elapsed });
-  assert.equal(visibleStepIndex(at(34), recipe), 0);
-  assert.equal(visibleStepIndex(at(35), recipe), 1);
-  assert.equal(visibleStepIndex({ ...at(36), running: false }, recipe), 0);
-  assert.equal(visibleStepIndex({ ...at(205), activeStep: 4 }, recipe), 5);
-  assert.equal(visibleStepIndex({ ...at(215), activeStep: 5 }, recipe), 5);
-});
-
-test('POUR-89 every step of every recipe is shown as the current step, however soon the next one follows', () => {
-  for (const brewed of builtInRecipes) {
-    let state = toggleRun(createBrewState(), brewed, START).state;
-    const shown = new Set([visibleStepIndex(state, brewed)]);
-    for (let now = START; state.running; now += TICK_MS) {
-      state = tick(state, brewed, now).state;
-      if (visibleStepIndex(state, brewed) === state.activeStep) shown.add(state.activeStep);
-    }
-    assert.deepEqual([...shown], brewed.steps.map((_, index) => index), brewed.id);
-  }
+  assert.equal(upcomingStepIndex(at(34), recipe), null);
+  assert.equal(upcomingStepIndex(at(35), recipe), 1);
+  assert.equal(upcomingStepIndex({ ...at(36), running: false }, recipe), null);
+  assert.equal(upcomingStepIndex({ ...at(205), activeStep: 4 }, recipe), 5);
+  assert.equal(upcomingStepIndex({ ...at(215), activeStep: 5 }, recipe), null);
 });
 
 test('a brew starts after the 3-2-1 countdown, advances through steps, pauses, resumes and finishes at the recipe time', () => {
@@ -56,7 +44,7 @@ test('a brew starts after the 3-2-1 countdown, advances through steps, pauses, r
 
   const preview = tick(started.state, recipe, START + 36 * MS);
   assert.equal(preview.state.activeStep, 0);
-  assert.equal(visibleStepIndex(preview.state, recipe), 1);
+  assert.equal(upcomingStepIndex(preview.state, recipe), 1);
 
   const stepOne = tick(preview.state, recipe, START + 45 * MS);
   assert.deepEqual([stepOne.state.activeStep, stepOne.stepChanged], [1, true]);
@@ -223,13 +211,13 @@ test('POUR-110 a clock read while the page is still hidden after a sleep counts 
   assert.equal(brewClockMs(hidden, wokenStillHidden), 3000 + 38_000);
 });
 
-test('POUR-125 every step keeps its own card for at least the first half of its time', () => {
+test('POUR-125 the next step is not previewed in the first half of a step', () => {
   for (const built of builtInRecipes) {
     built.steps.slice(1).forEach((next, index) => {
       const at = built.steps[index]?.at ?? 0;
       const elapsed = at + (next.at - at) / 2 - TICK_MS / MS;
       const state = { ...createBrewState(), running: true, elapsed, activeStep: stepIndexAtElapsed(built, elapsed) };
-      assert.equal(visibleStepIndex(state, built), index, `${built.id} step ${index + 1} at ${elapsed} s`);
+      assert.equal(upcomingStepIndex(state, built), null, `${built.id} step ${index + 1} at ${elapsed} s`);
     });
   }
 });
