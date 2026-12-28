@@ -286,13 +286,21 @@ async function assertFieldsDoNotZoomOnTouch(page) {
   assert.ok(sizes.every(size => size >= NO_ZOOM_FONT_PX), `iPhone zooms the page into a field under 16px (POUR-80): ${sizes}`);
 }
 
+/** @param {import('@playwright/test').Page} page @param {{ width: number, height: number }} phone */
+async function resizeTo(page, phone) {
+  await page.setViewportSize(phone);
+  await page.waitForFunction(height => {
+    const screen = globalThis.document.querySelector('.phone');
+    return screen !== null && globalThis.getComputedStyle(screen).minHeight === `${height}px`;
+  }, phone.height);
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function assertFilterTextFitsOnNarrowPhones(page) {
   const original = page.viewportSize();
   if (!original || original.width >= TOUCH_MAX_WIDTH) return;
   for (const phone of NARROW_PHONES) {
-    await page.setViewportSize(phone);
-    await page.screenshot();
+    await resizeTo(page, phone);
     const fits = await page.locator('.library-filters select').evaluateAll(fields => fields.map(field => {
       const style = globalThis.getComputedStyle(field);
       const context = field.ownerDocument.createElement('canvas').getContext('2d');
@@ -311,8 +319,7 @@ async function assertRingTextFitsOnSmallPhones(page) {
   const original = page.viewportSize();
   if (!original || original.width >= TOUCH_MAX_WIDTH) return;
   for (const phone of SMALL_PORTRAIT_PHONES) {
-    await page.setViewportSize(phone);
-    await page.screenshot();
+    await resizeTo(page, phone);
     const overflowing = await page.locator('#timer-ring').evaluate((ring, inset) => {
       const box = ring.getBoundingClientRect();
       const radius = box.width / 2 - inset;
@@ -409,8 +416,7 @@ async function assertStepChangeAnnouncedOnce(page, snap) {
 /** @param {import('@playwright/test').Page} page */
 async function assertFitsSidewaysPhones(page) {
   for (const phone of SIDEWAYS_PHONES) {
-    await page.setViewportSize(phone);
-    await page.screenshot();
+    await resizeTo(page, phone);
     const pageHeight = await page.evaluate(() => globalThis.document.documentElement.scrollHeight);
     assert.ok(pageHeight <= phone.height, `the brew screen fits a ${phone.width}x${phone.height} phone without scrolling (POUR-80, POUR-88): ${pageHeight}`);
   }
@@ -420,8 +426,7 @@ async function assertFitsSidewaysPhones(page) {
 async function sidewaysTargetTops(page) {
   const tops = [];
   for (const phone of SIDEWAYS_PHONES) {
-    await page.setViewportSize(phone);
-    await page.screenshot();
+    await resizeTo(page, phone);
     tops.push((await page.locator('.water-target').boundingBox())?.y);
   }
   return tops;
@@ -430,8 +435,7 @@ async function sidewaysTargetTops(page) {
 /** @param {import('@playwright/test').Page} page */
 async function assertSummaryLineShowsSideways(page) {
   for (const phone of SIDEWAYS_PHONES) {
-    await page.setViewportSize(phone);
-    await page.screenshot();
+    await resizeTo(page, phone);
     const { lineBottom, actionTop } = await page.evaluate(() => ({
       lineBottom: globalThis.document.querySelector('.summary-copy p')?.getBoundingClientRect().bottom ?? Infinity,
       actionTop: globalThis.document.querySelector('.sticky-action')?.getBoundingClientRect().top ?? 0,
@@ -456,8 +460,7 @@ async function assertSummaryScenesFillSideways(page) {
     await showSummaryScene(page, scene);
     scenes.add(await page.locator('.summary-art').innerHTML());
     for (const phone of SIDEWAYS_PHONES) {
-      await page.setViewportSize(phone);
-      await page.screenshot();
+      await resizeTo(page, phone);
       const { layers, gaps } = await page.locator('.summary-art').evaluate(art => {
         const frame = art.getBoundingClientRect();
         const backgrounds = [...art.querySelectorAll('svg > rect[x^="-"]')].map(layer => layer.getBoundingClientRect());
