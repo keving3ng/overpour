@@ -2,7 +2,7 @@ import { appState } from '../app-state.js';
 import {
   beginCountdown, brewClockMs, canStartCountdown, countSleepSoFar, hideBrewClock, showBrewClock,
   createBrewState, isBrewComplete, isBrewPaused, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
-  cueForTick, timeUntilStep, vibrationForTick, visibleStepIndex,
+  cueForTick, timeUntilStep, upcomingStepIndex, vibrationForTick,
 } from '../brew-timer.js';
 import { itemAt } from '../item-at.js';
 import { fmt, padTwoDigits, parseTime } from '../format.js';
@@ -27,9 +27,8 @@ const ENTRY_FOCUS = '#timer-start, #pause, #finish-brew';
 
 /**
  * @typedef {object} BrewView
- * @property {number} displayIndex
+ * @property {number | null} upcomingIndex
  * @property {number} duration
- * @property {boolean} isUpcoming
  * @property {boolean} isUnstarted
  * @property {boolean} isCountingDown
  * @property {boolean} isPaused
@@ -38,13 +37,11 @@ const ENTRY_FOCUS = '#timer-start, #pause, #finish-brew';
 
 /** @param {BrewState} brew @param {Recipe} recipe @returns {BrewView} */
 function describeBrew(brew, recipe) {
-  const displayIndex = visibleStepIndex(brew, recipe);
   const duration = parseTime(recipe.time);
   const stopped = !brew.running && brew.startCountdown === null;
   return {
-    displayIndex,
+    upcomingIndex: upcomingStepIndex(brew, recipe),
     duration,
-    isUpcoming: displayIndex > brew.activeStep,
     isUnstarted: stopped && brew.elapsed === 0,
     isCountingDown: brew.startCountdown !== null,
     isPaused: isBrewPaused(brew, recipe),
@@ -84,7 +81,7 @@ function timerRingMarkup(brew, recipe, view) {
   ].join(' ');
   const markers = recipe.steps.map((phase, index) => {
     const angle = view.duration ? (phase.at / view.duration) * FULL_CIRCLE_DEGREES : 0;
-    const classes = `phase-marker ${index <= brew.activeStep ? 'phase-done' : ''} ${index === view.displayIndex ? 'phase-current' : ''}`;
+    const classes = `phase-marker ${index <= brew.activeStep ? 'phase-done' : ''} ${index === brew.activeStep ? 'phase-current' : ''}`;
     return `<i class="${classes}" style="--angle:${angle}deg" aria-hidden="true"></i>`;
   }).join('');
   const startButton = view.isUnstarted
@@ -100,48 +97,62 @@ function timerRingMarkup(brew, recipe, view) {
   ].join('');
 }
 
-/** @param {BrewView} view @param {number} phaseAmount @returns {string} */
-function hintText(view, phaseAmount) {
-  if (view.isUpcoming && phaseAmount === 0) return 'Next step is coming up. No water to add.';
-  if (view.isUpcoming) return 'Next pour is coming up. Get your kettle ready.';
+/** @param {Recipe} recipe @param {number} index @returns {number} */
+function waterToAdd(recipe, index) {
+  const previousTarget = index > 0 ? Number(itemAt(recipe.steps, index - 1).target) : 0;
+  return Math.max(0, Number(itemAt(recipe.steps, index).target) - previousTarget);
+}
+
+/** @param {Recipe} recipe @param {BrewView} view @returns {string} */
+function hintText(recipe, view) {
+  if (view.upcomingIndex !== null) {
+    return waterToAdd(recipe, view.upcomingIndex) === 0
+      ? 'Next step is coming up. No water to add.'
+      : 'Next pour is coming up. Get your kettle ready.';
+  }
   if (view.isComplete) return 'All done. Enjoy your coffee.';
   return view.isPaused ? 'Steps wait until you resume.' : 'Steps advance automatically.';
 }
 
 /** @param {BrewView} view @returns {string} */
 function phaseLabel(view) {
-  if (view.isUpcoming) return 'UP NEXT';
   return view.isUnstarted || view.isCountingDown ? 'FIRST PHASE' : 'CURRENT PHASE';
 }
 
-/** @param {BrewView} view @param {number} at @param {string} startsIn @returns {string} */
-function phaseTiming(view, at, startsIn) {
-  if (view.isUpcoming) return `STARTS IN <span id="phase-countdown">${startsIn}</span>`;
-  return view.isUnstarted || view.isCountingDown ? 'NOT STARTED' : `STARTED ${fmt(at)}`;
+/** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
+function stepMetaMarkup(brew, recipe, view) {
+  if (view.upcomingIndex === null) {
+    const { at } = itemAt(recipe.steps, brew.activeStep);
+    const started = view.isUnstarted || view.isCountingDown ? 'NOT STARTED' : `STARTED ${fmt(at)}`;
+    return `<div class="step-meta"><span>${started}</span><b>AT ${fmt(at)}</b></div>`;
+  }
+  const next = itemAt(recipe.steps, view.upcomingIndex);
+  const target = waterToAdd(recipe, view.upcomingIndex) > 0 ? `<strong>${esc(next.target)}g</strong> ` : '';
+  return [
+    `<div class="step-meta step-next"><span>UP NEXT ${target}${esc(next.title)}</span>`,
+    `<b>IN <span id="phase-countdown">${timeUntilStep(next.at, brew.elapsed)}</span></b></div>`,
+  ].join('');
 }
 
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
 function stepCardMarkup(brew, recipe, view) {
-  const { displayIndex, isUpcoming } = view;
-  const step = itemAt(recipe.steps, displayIndex);
-  const previousTarget = displayIndex > 0 ? Number(itemAt(recipe.steps, displayIndex - 1).target) : 0;
-  const phaseAmount = Math.max(0, Number(step.target) - previousTarget);
-  const startsIn = timeUntilStep(step.at, brew.elapsed);
+  const { activeStep } = brew;
+  const step = itemAt(recipe.steps, activeStep);
+  const phaseAmount = waterToAdd(recipe, activeStep);
   const dots = recipe.steps.map((_, index) => {
-    const state = index === displayIndex ? 'active' : index < brew.activeStep ? 'done' : '';
+    const state = index === activeStep ? 'active' : index < activeStep ? 'done' : '';
     return `<i class="${state}" aria-hidden="true"></i>`;
   }).join('');
   return [
-    `<section class="step-card ${isUpcoming ? 'step-upcoming' : ''}" data-step="${displayIndex}">`,
+    `<section class="step-card" data-step="${activeStep}" data-next="${view.upcomingIndex ?? ''}">`,
     `<div class="step-count">${phaseLabel(view)} `,
-    `<span>· ${padTwoDigits(displayIndex + 1)} / ${padTwoDigits(recipe.steps.length)}</span></div>`,
+    `<span>· ${padTwoDigits(activeStep + 1)} / ${padTwoDigits(recipe.steps.length)}</span></div>`,
     `<h1>${esc(step.title)}</h1>`,
     `<div class="water-target"><span>GOAL TOTAL</span><strong>${esc(step.target)}<small>g</small></strong>`,
     `<b>${phaseAmount ? `+${phaseAmount}g TO ADD THIS PHASE` : 'NO ADDITIONAL POUR'}</b></div>`,
-    `<div class="step-meta"><span>${phaseTiming(view, step.at, startsIn)}</span>`,
-    `<b>AT ${fmt(step.at)}</b></div><p>${esc(step.note)}</p></section>`,
-    `<section class="step-dots" aria-label="Step ${displayIndex + 1} of ${recipe.steps.length}">${dots}</section>`,
-    `<p class="timer-hint">${hintText(view, phaseAmount)}</p>`,
+    `${stepMetaMarkup(brew, recipe, view)}<p>${esc(step.note)}</p></section>`,
+    `<section class="step-dots" aria-label="Step ${activeStep + 1} of ${recipe.steps.length}">${dots}</section>`,
+    `<p class="timer-hint">${hintText(recipe, view)}</p>`,
   ].join('');
 }
 
@@ -178,9 +189,10 @@ function playBrewAnimations(animateStep, isCountingDown) {
 
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
 function stepAnnouncement(brew, recipe, view) {
-  const step = itemAt(recipe.steps, view.displayIndex);
-  const position = `Step ${view.displayIndex + 1} of ${recipe.steps.length}: ${step.title}. ${step.note}`;
-  if (!view.isUpcoming) return brew.running ? `Now. ${position}` : position;
+  const index = view.upcomingIndex ?? brew.activeStep;
+  const step = itemAt(recipe.steps, index);
+  const position = `Step ${index + 1} of ${recipe.steps.length}: ${step.title}. ${step.note}`;
+  if (view.upcomingIndex === null) return brew.running ? `Now. ${position}` : position;
   const seconds = Math.ceil(step.at - brew.elapsed);
   return `Up next in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}. ${position}`;
 }
@@ -192,7 +204,7 @@ function announceBrew(brew, recipe, view, entering) {
     delete announcer.dataset.step;
     delete announcer.dataset.status;
   }
-  const step = `${view.displayIndex} ${view.isUpcoming ? 'upcoming' : 'current'}`;
+  const step = view.upcomingIndex === null ? `${brew.activeStep} current` : `${view.upcomingIndex} upcoming`;
   const status = statusText(brew, view);
   const changes = [
     announcer.dataset.status === status ? '' : status,
@@ -341,9 +353,9 @@ function updateTimerReadout() {
     ring.setAttribute('aria-label', spokenElapsed(brew, currentRecipe));
   }
   const phaseCountdown = document.querySelector('#phase-countdown');
-  const countdownIndex = visibleStepIndex(brew, currentRecipe);
-  if (phaseCountdown && countdownIndex > brew.activeStep) {
-    phaseCountdown.textContent = timeUntilStep(itemAt(currentRecipe.steps, countdownIndex).at, brew.elapsed);
+  const upcomingIndex = upcomingStepIndex(brew, currentRecipe);
+  if (phaseCountdown && upcomingIndex !== null) {
+    phaseCountdown.textContent = timeUntilStep(itemAt(currentRecipe.steps, upcomingIndex).at, brew.elapsed);
   }
 }
 
@@ -362,13 +374,10 @@ function advanceBrew(nowMs) {
 function tickBrew() {
   const stepChanged = advanceBrew(brewNowMs());
   const state = appState.brew;
-  const shownStep = optionalElement('.step-card')?.dataset.step;
-  if (shownStep !== String(visibleStepIndex(state, appState.currentRecipe))) {
-    renderBrew(true);
-    return;
-  }
-  updateTimerReadout();
-  if (stepChanged || !state.running) renderBrew(stepChanged);
+  const shownNext = optionalElement('.step-card')?.dataset.next;
+  const previewChanged = shownNext !== String(upcomingStepIndex(state, appState.currentRecipe) ?? '');
+  if (stepChanged || previewChanged || !state.running) renderBrew(stepChanged);
+  else updateTimerReadout();
 }
 
 /** @returns {import('../brew-timer.js').ClockReading} */

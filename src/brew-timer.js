@@ -102,14 +102,14 @@ function previewSeconds(stepSeconds) {
 /**
  * @param {BrewState} state
  * @param {Recipe} recipe
- * @returns {number}
+ * @returns {number | null}
  */
-export function visibleStepIndex(state, recipe) {
+export function upcomingStepIndex(state, recipe) {
   const timedIndex = stepIndexAtElapsed(recipe, state.elapsed);
   const nextIndex = timedIndex + 1;
-  if (!state.running || nextIndex >= recipe.steps.length) return state.activeStep;
+  if (!state.running || nextIndex >= recipe.steps.length) return null;
   const nextAt = itemAt(recipe.steps, nextIndex).at;
-  return nextAt - state.elapsed <= previewSeconds(nextAt - itemAt(recipe.steps, timedIndex).at) ? nextIndex : state.activeStep;
+  return nextAt - state.elapsed <= previewSeconds(nextAt - itemAt(recipe.steps, timedIndex).at) ? nextIndex : null;
 }
 
 /** @param {BrewState} state @param {Recipe} recipe @returns {boolean} */

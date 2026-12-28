@@ -366,15 +366,19 @@ async function assertKeyboardPauseKeepsFocus(page) {
   assert.equal(await focusedId(page), 'pause', 'focus stays on the control after Pause with the keyboard (POUR-58)');
 }
 
-/** @param {import('@playwright/test').Page} page */
-async function assertStepChangeAnnouncedOnce(page) {
+/** @param {import('@playwright/test').Page} page @param {Snap} snap */
+async function assertStepChangeAnnouncedOnce(page, snap) {
   const liveRegions = page.locator('[aria-live], [role="status"]');
   assert.equal(await liveRegions.count(), 1, 'the brew screen has a single live region (POUR-58)');
   await liveRegions.evaluate(region => region.setAttribute('data-original', 'yes'));
   await page.keyboard.press('Enter');
   await screenText(page, 'Timer running').waitFor();
+  const targetTop = (await page.locator('.water-target').boundingBox())?.y;
   await page.clock.runFor(STEP_PREVIEW_MS);
-  await screenText(page, 'UP NEXT').waitFor();
+  await page.getByText('UP NEXT 120g Pour 2').waitFor();
+  assert.equal(await page.locator('.water-target strong').textContent(), '50g', 'POUR-127 the current target stays large while the next step is previewed');
+  assert.equal((await page.locator('.water-target').boundingBox())?.y, targetTop, 'POUR-127 the target does not move when the preview appears');
+  await snap('next-step-preview');
   assert.match((await liveRegions.textContent()) ?? '', /^Up next in \d+ seconds\. Step 2 of 6: Pour 2/, 'the preview says how soon the step is (POUR-96)');
   const secondsLeft = async () => Number((await page.locator('#phase-countdown').textContent())?.split(':')[1]);
   const before = await secondsLeft();
@@ -854,7 +858,7 @@ const FLOWS = {
     await assertTapTargetsFit(page);
     await assertReadableText(page, '#pause');
     await assertKeyboardPauseKeepsFocus(page);
-    await assertStepChangeAnnouncedOnce(page);
+    await assertStepChangeAnnouncedOnce(page, snap);
     await page.getByRole('button', { name: 'Restart brew' }).click();
     await page.getByRole('button', { name: 'Start brew timer' }).waitFor();
     await screenText(page, 'Tap Start to begin').waitFor();
@@ -1113,7 +1117,9 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.clock.runFor((BREW_SECONDS - LAST_PREVIEW_SECONDS) * SECONDS_TO_MS);
-    await screenText(page, 'NO ADDITIONAL POUR').waitFor();
+    await page.getByText('UP NEXT Drawdown').waitFor();
+    assert.equal(await page.locator('.water-target strong').textContent(), '300g', 'POUR-127 the last pour keeps its target while the drawdown is previewed');
+    await snap('last-pour-preview');
     assert.equal(await page.locator('.timer-hint').textContent(), 'Next step is coming up. No water to add.', 'no kettle before a step without water (POUR-96)');
     await page.clock.runFor((LAST_PREVIEW_SECONDS + 1) * SECONDS_TO_MS);
     await screenText(page, 'Brew complete').waitFor();
