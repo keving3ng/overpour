@@ -45,7 +45,7 @@ Run the driver with `npm run e2e`; it saves screenshots to `artifacts/<flow>-<vi
 ## Navigation (flow: `back-navigation`)
 
 - Every screen change adds one browser history entry, so browser Back and Android back return one screen at a time and Forward goes again (POUR-57)
-- The recipe and brew screens have the recipe's address (/r/ and its id); every other screen is /; a reload reopens the recipe
+- The recipe and brew screens have the recipe's address (/r/ and its id); every other screen is /; a reload reopens the recipe, and a reload in the Library stays in the Library (POUR-126)
 - Back during a brew does what `Return to recipe` does: the brew pauses and the recipe shows; Forward shows the paused brew. The brew itself is never in the address or storage (POUR-17)
 - Back from the first screen leaves the app, as on any site
 - A new screen opens at the top; Back returns to the same place in the list (POUR-81), also after Back, Forward, Back (POUR-97); Forward returns to the place a screen was left with Back (POUR-121)
