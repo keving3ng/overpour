@@ -244,8 +244,9 @@ export function beginBrew() {
 
 /** @param {boolean} stepChanged */
 function showFinishedOrStep(stepChanged) {
-  if (isBrewComplete(appState.brew, appState.currentRecipe)) routes().summary();
-  else renderBrew(stepChanged);
+  if (!isBrewComplete(appState.brew, appState.currentRecipe)) return renderBrew(stepChanged);
+  syncWakeLock();
+  routes().summary();
 }
 
 function toggleTimer() {

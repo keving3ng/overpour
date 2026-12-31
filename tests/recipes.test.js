@@ -45,12 +45,9 @@ test('POUR-42 POUR-132 a saved coffee filter is kept, also from the old Library,
   for (const [stored, expected] of cases) assert.equal(parseStoredDose(stored, [15, 20, 30]), expected, JSON.stringify(stored));
 });
 
-test('POUR-88 the total written in a step note is the total the step aims for', () => {
+test('POUR-88 a step note never gives a weight, so it cannot disagree with the total on screen', () => {
   for (const recipe of builtInRecipes) {
-    for (const step of recipe.steps) {
-      const totals = [...step.note.matchAll(/to (\d+)\s?g/gi)].map(match => Number(match[1]));
-      if (totals.length > 0) assert.ok(totals.includes(step.target), `${recipe.id} ${step.title}: note says ${totals}, target is ${step.target}`);
-    }
+    for (const step of recipe.steps) assert.doesNotMatch(step.note, /\d\s?g\b/i, `${recipe.id} ${step.title}`);
   }
 });
 

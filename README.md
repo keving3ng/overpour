@@ -17,7 +17,7 @@ npm run dev
 
 Other commands: `npm test`, `npm run lint`, `npm run build`, and `npm run e2e` (drives the built app in Chromium and saves screenshots to `artifacts/`; run `npx playwright install chromium` once first).
 
-Released under the [MIT License](LICENSE). The bundled font, Gabarito, is under the [SIL Open Font License](src/fonts/gabarito-license.txt).
+Released under the [MIT License](LICENSE). The bundled font, Gabarito, is under the [SIL Open Font License](public/gabarito-license.txt).
 
 See [the product plan](docs/product-plan.md) for the inferred product direction, current implementation, and proposed next steps.
 

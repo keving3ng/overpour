@@ -97,5 +97,5 @@ export function renderHome() {
   showHero(hero);
   showRecipes(savedDose(doses));
   queryAll('[data-dose]').forEach(chip => chip.addEventListener('click', () => chooseDose(chip.dataset.dose)));
-  wireCountBrews(hero.recipe);
+  wireCountBrews(() => heroRecipe().recipe);
 }

@@ -21,6 +21,8 @@ const MIN_TAP_PX = 44;
 const NARROW_PHONES = [{ width: 320, height: 640 }, { width: 375, height: 812 }];
 const SMALL_PORTRAIT_PHONES = [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 375, height: 667 }];
 const MIN_ART_PX = 70;
+const SMALL_WINDOWS = [{ width: 840, height: 700 }, { width: 1024, height: 600 }, { width: 1280, height: 600 }, { width: 1280, height: 505 }];
+const ZOOMED_WINDOW = { width: 320, height: 200 };
 
 const COUNTDOWN_SETTLE_MS = 2200;
 const AUDIO_BACK_AT_SECONDS = 40;
@@ -206,6 +208,13 @@ async function setDefaultIn(page, id) {
   await page.goto(recipeUrl(id));
   await page.getByRole('button', { name: 'Set as default' }).click();
   await page.getByRole('button', { name: 'Default recipe' }).waitFor();
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} id */
+async function setDefaultFromOtherTab(page, id) {
+  const other = await page.context().newPage();
+  await setDefaultIn(other, id);
+  await other.close();
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -447,6 +456,49 @@ async function assertNoticeDismissableSideways(page, snap, unknownLink) {
   if (original) await page.setViewportSize(original);
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function countWakeLocks(page) {
+  await page.addInitScript(() => {
+    Object.assign(globalThis, { heldWakeLocks: 0 });
+    Object.defineProperty(globalThis.navigator, 'wakeLock', {
+      value: {
+        request: async () => {
+          Object.assign(globalThis, { heldWakeLocks: Reflect.get(globalThis, 'heldWakeLocks') + 1 });
+          return {
+            addEventListener() {},
+            release: async () => { Object.assign(globalThis, { heldWakeLocks: Reflect.get(globalThis, 'heldWakeLocks') - 1 }); },
+          };
+        },
+      },
+    });
+  });
+}
+
+/** @param {import('@playwright/test').Page} page @returns {Promise<number>} */
+function heldWakeLocks(page) {
+  return page.evaluate(() => Reflect.get(globalThis, 'heldWakeLocks'));
+}
+
+/** @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} control */
+async function assertNoticeLeavesFree(page, control) {
+  const notice = await page.locator('.notice').boundingBox();
+  const button = await control.boundingBox();
+  assert.ok(notice && button && (notice.y + notice.height <= button.y || notice.x + notice.width <= button.x), 'POUR-132 the notice does not cover the main button');
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function assertHomeFitsWindows(page) {
+  await setDefaultIn(page, UFO_ID);
+  await openApp(page);
+  for (const size of SMALL_WINDOWS) {
+    await page.setViewportSize(size);
+    const button = await brewButton(page).boundingBox();
+    assert.ok(button && button.y + button.height <= size.height, `POUR-132 Brew is whole at ${size.width}x${size.height}`);
+    const width = await page.evaluate(() => globalThis.document.documentElement.scrollWidth);
+    assert.ok(width <= size.width, `POUR-132 no sideways scroll at ${size.width}x${size.height}`);
+  }
+}
+
 /** @typedef {(label: string) => Promise<void>} Snap */
 /** @type {Record<string, (page: import('@playwright/test').Page, snap: Snap) => Promise<void>>} */
 const FLOWS = {
@@ -463,6 +515,7 @@ const FLOWS = {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => globalThis.scrollTo(0, 0));
     await snap('sideways');
+    await assertHomeFitsWindows(page);
   },
 
   async 'usual-brew'(page, snap) {
@@ -573,6 +626,10 @@ const FLOWS = {
     await page.getByRole('button', { name: 'Set as default' }).click();
     await page.getByRole('button', { name: 'Default recipe' }).waitFor();
     await page.getByText(`${HOFFMANN_RECIPE} is now your usual.`).waitFor();
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 568, height: 320 });
+    await assertNoticeLeavesFree(page, brewButton(page));
+    if (viewport) await page.setViewportSize(viewport);
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: `Open ${HOFFMANN_RECIPE} recipe` }).click();
     await page.getByRole('heading', { name: HOFFMANN_RECIPE }).waitFor();
@@ -753,7 +810,7 @@ const FLOWS = {
       const request = route.request();
       requests.push({ method: request.method(), url: request.url(), body: request.postData(), cookie: request.headers().cookie });
       if (request.method() === 'GET') await todayAnswer;
-      if (request.method() === 'GET') return route.fulfill({ json: { day: '2026-12-13', methods: { v60: 128 } } });
+      if (request.method() === 'GET') return route.fulfill({ json: { day: '2026-12-13', methods: { v60: 128, kalita: 3 } } });
       return route.fulfill({ status: TOO_MANY_REQUESTS });
     });
     const brewToTheEnd = async () => {
@@ -772,6 +829,10 @@ const FLOWS = {
     await countSwitch.scrollIntoViewIfNeeded();
     await snap('today');
     await assertSwitchFollowsOtherTab(page, 'Count my brews', openApp);
+    await page.getByText('128 V60s brewed today').waitFor();
+    await setDefaultFromOtherTab(page, CLEAN_RECIPE_ID);
+    await page.getByText('3 Kalita Waves brewed today').waitFor();
+    await setDefaultFromOtherTab(page, DEFAULT_RECIPE_ID);
     await page.getByText('128 V60s brewed today').waitFor();
     await countSwitch.click();
     let answerToday = () => {};
@@ -807,21 +868,7 @@ const FLOWS = {
   },
 
   async 'brew-start-pause-reset'(page, snap) {
-    await page.addInitScript(() => {
-      Object.assign(globalThis, { heldWakeLocks: 0 });
-      Object.defineProperty(globalThis.navigator, 'wakeLock', {
-        value: {
-          request: async () => {
-            Object.assign(globalThis, { heldWakeLocks: Reflect.get(globalThis, 'heldWakeLocks') + 1 });
-            return {
-              addEventListener() {},
-              release: async () => { Object.assign(globalThis, { heldWakeLocks: Reflect.get(globalThis, 'heldWakeLocks') - 1 }); },
-            };
-          },
-        },
-      });
-    });
-    const heldWakeLocks = () => page.evaluate(() => Reflect.get(globalThis, 'heldWakeLocks'));
+    await countWakeLocks(page);
     await page.clock.install({ time: 0 });
     await openApp(page);
     await page.clock.pauseAt(CLOCK_START_MS);
@@ -844,10 +891,10 @@ const FLOWS = {
     assert.match((await page.getByRole('timer').getAttribute('aria-label')) ?? '', /^0:0[4-6] elapsed of 3:30$/, 'the spoken time keeps up (POUR-88)');
     await snap('running');
     await assertTapTargetsFit(page);
-    assert.equal(await heldWakeLocks(), 1, 'the screen is held awake while the timer runs (POUR-35)');
+    assert.equal(await heldWakeLocks(page), 1, 'the screen is held awake while the timer runs (POUR-35)');
     await page.getByRole('button', { name: 'Pause timer' }).click();
     await timerIsPaused(page);
-    assert.equal(await heldWakeLocks(), 0, 'the screen wake lock is released on pause (POUR-35)');
+    assert.equal(await heldWakeLocks(page), 0, 'the screen wake lock is released on pause (POUR-35)');
     await page.getByRole('button', { name: 'Resume timer' }).waitFor();
     await snap('paused');
     await assertTapTargetsFit(page);
@@ -895,6 +942,11 @@ const FLOWS = {
     await page.clock.pauseAt(CLOCK_START_MS);
     await startBrewScreen(page);
     await snap('unstarted');
+    await page.setViewportSize(ZOOMED_WINDOW);
+    await page.getByRole('button', { name: 'Start brew timer' }).scrollIntoViewIfNeeded();
+    const start = await page.getByRole('button', { name: 'Start brew timer' }).boundingBox();
+    assert.ok(start && start.y + start.height <= ZOOMED_WINDOW.height && await page.evaluate(() => globalThis.document.documentElement.scrollTop > 0), 'POUR-132 zoomed in, the page scrolls to Start');
+    await page.setViewportSize({ width: 844, height: 390 });
     await page.getByRole('button', { name: 'Start brew timer' }).click();
     await page.clock.runFor(COUNTDOWN_SETTLE_MS);
     await page.getByRole('button', { name: 'Pause timer' }).waitFor();
@@ -1103,6 +1155,7 @@ const FLOWS = {
   },
 
   async 'brew-finish'(page, snap) {
+    await countWakeLocks(page);
     await page.addInitScript(() => {
       Object.assign(globalThis, { buzzes: [] });
       Object.defineProperty(globalThis.navigator, 'vibrate', { value: duration => Reflect.get(globalThis, 'buzzes').push(duration) });
@@ -1121,6 +1174,8 @@ const FLOWS = {
     await page.getByRole('heading', { name: /brewing|enjoy|next time|good morning/ }).waitFor();
     assert.deepEqual(await page.evaluate(() => Reflect.get(globalThis, 'buzzes')), [200, 200, 200, 200, 700], 'a buzz per new step, a long one at the end (POUR-37)');
     assert.equal(await page.evaluate(() => globalThis.document.activeElement?.tagName), 'H1', 'the finish is read out: focus moves to its heading (POUR-88)');
+    await page.getByRole('heading', { name: /^Brew complete\./ }).waitFor();
+    assert.equal(await heldWakeLocks(page), 0, 'POUR-132 the finish screen lets the phone sleep');
     await screenText(page, `${DEFAULT_RECIPE} · 3:30`).waitFor();
     await snap('summary');
     await assertTapTargetsFit(page);

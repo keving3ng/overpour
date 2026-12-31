@@ -31,7 +31,7 @@ function summaryMarkup(recipe, line, scene) {
   return [
     `<figure class="summary-art" aria-hidden="true">${scene}</figure>`,
     `<header class="top-bar">${iconButton({ id: 'summary-back', icon: 'back', label: 'Back' })}</header>`,
-    `<section class="summary-copy"><h1>${esc(line.start)} <span>${esc(line.emphasis)}</span></h1>`,
+    `<section class="summary-copy"><h1><b class="visually-hidden">Brew complete. </b>${esc(line.start)} <span>${esc(line.emphasis)}</span></h1>`,
     `<p>${esc(recipe.name)} · ${esc(recipe.time)}</p>`,
     `<button class="main-button" id="summary-done" type="button">Done</button>`,
     `<button class="quiet-button" id="summary-brew-again" type="button">Brew again</button></section>`,
