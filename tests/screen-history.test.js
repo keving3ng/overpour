@@ -18,7 +18,7 @@ test('POUR-57 a new screen adds a history entry; first loads, re-renders, Back/F
 test('POUR-57 recipe and brew screens keep the recipe link as their address; other screens use /', () => {
   assert.equal(screenEntry('detail', 'v60-30-500').url, '/r/v60-30-500');
   assert.equal(screenEntry('brew', 'v60-30-500').url, '/r/v60-30-500');
-  assert.deepEqual(screenEntry('library', 'v60-30-500'), { entry: { screen: 'library', recipeId: null }, url: '/' });
+  assert.deepEqual(screenEntry('home', 'v60-30-500'), { entry: { screen: 'home', recipeId: null }, url: '/' });
 });
 
 test('POUR-57 a history entry from before screen history (null or foreign state) reads as home', () => {

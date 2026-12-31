@@ -25,10 +25,11 @@ Tests live in `tests/` and run with `npm test` (Node's built-in `node:test`). Ke
 ## Code layout
 
 - `src/main.js` is bootstrap only: it installs the routes and shows the first screen.
-- Domain modules are DOM-free and importable in Node: `recipes.js` (data), `format.js` (time parsing and formatting), `recipe-filter.js`, `brew-timer.js` (pure brew state functions and the only timers), plus `app-state.js`, `recipe-store.js`, `brew-session.js`, `storage.js` (the only `localStorage` user).
+- Domain modules are DOM-free and importable in Node: `recipes.js` (data), `format.js` (time parsing and formatting), `recipe-filter.js`, `brew-shape.js` (water to add, step progress and fill levels), `brew-timer.js` (pure brew state functions and the only timers), plus `app-state.js`, `recipe-store.js`, `brew-session.js`, `storage.js` (the only `localStorage` user).
 - Screens live in `src/views/` and reach each other only through `views/routes.js`. Lint fails if a domain module imports from `src/views/` or uses `document`, `window` or a timer.
 - All mutable app state is the one `appState` object in `app-state.js`; assign to its fields rather than adding module-level `let` variables.
-- Home screen icons (`public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) are generated from `public/icon.svg` by `npm run icons`; rerun it and commit the PNGs after changing the SVG. `tests/icons.test.js` fails if a manifest or apple-touch icon file is missing or the wrong size.
+- Home screen icons (`public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) are generated from `public/icon.svg` by `npm run icons`; rerun it and commit the PNGs after changing the SVG. The same command writes `favicon.ico` and the link preview `og-image.png`.
+- Colors carry meaning: orange for water going in, green for a step without water, cream for reading, dark brown for the finish. Keep a new screen or control within that, and check text contrast on each color. `tests/icons.test.js` fails if a manifest or apple-touch icon file is missing or the wrong size.
 - Name numbers (durations, limits) as constants; lint rejects magic numbers and lines over 160 characters.
 - Write no comments; say it in names and constants. Lint (`local/no-comment`) fails any comment except a JSDoc block holding only type tags (`@param {T} name`, `@returns {T}`, `@typedef`, `@property`, `@template`, `@type`, `@callback`) with no prose.
 
@@ -40,7 +41,7 @@ Keg (`npm run homelab:deploy`, `Dockerfile`, `nginx.conf`, `keg.json`) is the le
 
 ## Post-release smoke check
 
-To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the library-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. With `BASE_URL` set, the driver answers `/api/pours` itself, so a live check never adds to the brew count. Exit 1 means do not call the release live.
+To run it by hand, from a checkout of the released commit: `npm run smoke -- <live url>`. It builds, then checks `/version.json` against HEAD (`--sha <commit>` overrides), `no-store` and no ETag on `/` and `/sw.js`, the live bundle against the local build, and the recipe-filter, share-link and brew driver flows. It only reads; the flows write to the browser's local storage, never to the server. With `BASE_URL` set, the driver answers `/api/pours` itself, so a live check never adds to the brew count. Exit 1 means do not call the release live.
 
 Test brews on the live site count toward the public total: a brew finished by hand on https://overpour.cafe adds one to the count everyone sees. Turn off `Count my brews` first, or use the driver.
 

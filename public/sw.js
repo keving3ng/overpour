@@ -1,5 +1,5 @@
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
-const CACHE_NAME = 'overpour-shell-v13';
+const CACHE_NAME = 'overpour-shell-v14';
 const SLOW_NETWORK_MS = 3000;
 const CLIENT_ERROR = 400;
 const NOT_FOUND = 404;

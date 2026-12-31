@@ -295,7 +295,7 @@ test('POUR-112 a new release opened at a recipe address becomes the saved shell'
   const { answer, settled } = dispatch('fetch', '/r/tetsu', 'navigate');
   await answer;
   await settled();
-  assert.equal(await stores.get('overpour-shell-v13').get('/').text(), pageOf('v2'));
+  assert.equal(await stores.get('overpour-shell-v14').get('/').text(), pageOf('v2'));
 });
 
 test('POUR-113 when browser storage cannot be opened the app still loads from the network', async () => {

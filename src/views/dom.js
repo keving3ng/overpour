@@ -58,7 +58,8 @@ export function showNotice(message) {
 /** @param {string} selector @param {boolean} on */
 export function showSwitch(selector, on) {
   requireElement(selector).setAttribute('aria-checked', String(on));
-  requireElement(`${selector} b`).textContent = on ? 'On' : 'Off';
+  const label = optionalElement(`${selector} b`);
+  if (label) label.textContent = on ? 'On' : 'Off';
 }
 
 /** @param {string} selector @returns {boolean} */

@@ -12,9 +12,16 @@ export function recordScreen(screen) {
   const mode = historyMode({ screen, shownScreen: appState.page, entryScreen, restoring: appState.restoringHistory });
   if (mode === 'push') {
     window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '');
-    window.history.pushState(entry, '', url);
+    window.history.pushState({ ...entry, openedFrom: appState.page }, '', url);
+    return;
   }
-  else window.history.replaceState(appState.restoringHistory ? { ...entry, scrollY: window.history.state?.scrollY } : entry, '', url);
+  const { openedFrom, scrollY } = window.history.state ?? {};
+  window.history.replaceState(appState.restoringHistory ? { ...entry, openedFrom, scrollY } : { ...entry, openedFrom }, '', url);
+}
+
+export function goHome() {
+  if (window.history.state?.openedFrom === 'home') window.history.back();
+  else routes().home();
 }
 
 /** @returns {boolean} */
@@ -27,11 +34,9 @@ function showEntry(entry) {
   const { screen, recipeId } = entry;
   const known = recipeId !== null && appState.recipes.some(recipe => recipe.id === recipeId);
   const sameRecipe = recipeId === appState.currentRecipe.id;
-  if (screen === 'library') return routes().library();
   if (screen === 'brew' && sameRecipe) return routes().resumeBrew();
   if (screen === 'summary' && sameRecipe && isBrewComplete(appState.brew, appState.currentRecipe)) return routes().summary();
   if (RECIPE_SCREENS.has(screen) && known) return sameRecipe ? routes().detail() : routes().selectRecipe(recipeId);
-  if (RECIPE_SCREENS.has(screen)) return routes().library();
   routes().home();
 }
 

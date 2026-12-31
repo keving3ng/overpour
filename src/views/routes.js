@@ -1,7 +1,6 @@
 /**
  * @typedef {object} Routes
  * @property {() => void} home
- * @property {() => void} library
  * @property {() => void} detail
  * @property {(id: string) => void} selectRecipe
  * @property {() => void} beginBrew

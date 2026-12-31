@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filterRecipes, parseStoredFilters, sortedPositiveUnique } from '../src/recipe-filter.js';
+import { coffeeDoses, parseStoredDose, recipesWithDose } from '../src/recipe-filter.js';
 import { builtInRecipes } from '../src/recipes.js';
 import { parseTime } from '../src/format.js';
 
@@ -30,35 +30,19 @@ test('POUR-25 POUR-86 every recipe that names a person or roaster links its sour
   for (const { id, source } of builtInRecipes) if (source) assert.match(source.url, /^https:\/\//, id);
 });
 
-test('library filter options are the sorted distinct positive amounts, and filters match exactly and combine', () => {
-  assert.deepEqual(sortedPositiveUnique(builtInRecipes.map(recipe => recipe.water)), [200, 225, 250, 300, 320, 500, 750, 1000]);
-  assert.deepEqual(sortedPositiveUnique(builtInRecipes.map(recipe => recipe.coffee)), [15, 20, 30, 45, 60]);
-  assert.deepEqual(sortedPositiveUnique([300, '300', 0, -5, NaN, '250']), [250, 300]);
-
-  const cases = [
-    [null, null, 11],
-    [250, null, 3],
-    [999, null, 0],
-    [null, 20, 3],
-    [250, 15, 3],
-    [300, 15, 0],
-  ];
-  for (const [water, coffee, expected] of cases) {
-    assert.equal(filterRecipes(builtInRecipes, water, coffee).length, expected, `water ${water}, coffee ${coffee}`);
+test('coffee filter options are the sorted distinct doses, and a dose shows only its recipes', () => {
+  assert.deepEqual(coffeeDoses(builtInRecipes), [15, 20, 30, 45, 60]);
+  for (const [dose, expected] of [[null, 11], [15, 5], [20, 3], [60, 1], [999, 0]]) {
+    assert.equal(recipesWithDose(builtInRecipes, dose).length, expected, `dose ${dose}`);
   }
 });
 
-test('POUR-42 saved library filters keep positive numbers and treat anything else as any', () => {
+test('POUR-42 POUR-132 a saved coffee filter is kept, also from the old Library, and anything not on offer shows every recipe', () => {
   const cases = [
-    [{ water: 500, coffee: 30 }, { water: 500, coffee: 30 }],
-    [{ water: 500 }, { water: 500, coffee: null }],
-    [{ water: '500', coffee: -1 }, { water: null, coffee: null }],
-    [{ water: 0, coffee: Number.NaN }, { water: null, coffee: null }],
-    [null, { water: null, coffee: null }],
-    [undefined, { water: null, coffee: null }],
-    ['500', { water: null, coffee: null }],
+    [{ coffee: 30 }, 30], [{ water: 500, coffee: 30 }, 30], [{ water: 500, coffee: null }, null], [{ coffee: 17 }, null],
+    [{ coffee: '30' }, null], [null, null], [undefined, null], ['30', null],
   ];
-  for (const [stored, expected] of cases) assert.deepEqual(parseStoredFilters(stored), expected, JSON.stringify(stored));
+  for (const [stored, expected] of cases) assert.equal(parseStoredDose(stored, [15, 20, 30]), expected, JSON.stringify(stored));
 });
 
 test('POUR-88 the total written in a step note is the total the step aims for', () => {

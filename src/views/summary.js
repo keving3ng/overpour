@@ -2,6 +2,8 @@ import { appState } from '../app-state.js';
 import { itemAt } from '../item-at.js';
 import { ANYTIME_LINES, MORNING_END_HOUR, MORNING_LINES, MORNING_START_HOUR, SUMMARY_SCENES } from '../summary-art.js';
 import { esc, requireElement } from './dom.js';
+import { goHome } from './history.js';
+import { iconButton } from './icons.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 
@@ -28,12 +30,11 @@ function pickLine(now) {
 function summaryMarkup(recipe, line, scene) {
   return [
     `<figure class="summary-art" aria-hidden="true">${scene}</figure>`,
-    `<button class="icon-button summary-back" id="summary-back" type="button" aria-label="Back to recipe">←</button>`,
-    `<section class="summary-copy"><h1>${esc(line.start)} <em>${esc(line.emphasis)}</em></h1>`,
-    `<p>${esc(recipe.name)} · ${esc(recipe.time)}</p></section>`,
-    `<div class="sticky-action">`,
-    `<button class="primary-button" id="summary-brew-again" type="button">Brew again</button>`,
-    `<button class="favorite-button" id="summary-recipes" type="button">Back to recipes</button></div>`,
+    `<header class="top-bar">${iconButton({ id: 'summary-back', icon: 'back', label: 'Back' })}</header>`,
+    `<section class="summary-copy"><h1>${esc(line.start)} <span>${esc(line.emphasis)}</span></h1>`,
+    `<p>${esc(recipe.name)} · ${esc(recipe.time)}</p>`,
+    `<button class="main-button" id="summary-done" type="button">Done</button>`,
+    `<button class="quiet-button" id="summary-brew-again" type="button">Brew again</button></section>`,
   ].join('');
 }
 
@@ -41,5 +42,5 @@ export function renderSummary() {
   shell(summaryMarkup(appState.currentRecipe, pickLine(new Date()), pickRandom(SUMMARY_SCENES)), 'summary');
   requireElement('#summary-back').onclick = () => window.history.back();
   requireElement('#summary-brew-again').onclick = () => routes().beginBrew();
-  requireElement('#summary-recipes').onclick = () => routes().library();
+  requireElement('#summary-done').onclick = goHome;
 }

@@ -17,10 +17,10 @@ export function reportPour(recipe) {
 export function countBrewsMarkup() {
   const on = brewCountingEnabled();
   return [
-    `<button class="sound-toggle" id="count-toggle" type="button" role="switch" aria-checked="${on}">`,
+    `<button class="switch" id="count-toggle" type="button" role="switch" aria-checked="${on}">`,
     `<span>Count my brews</span><b>${on ? 'On' : 'Off'}</b></button>`,
-    `<p class="sound-help">Each finished brew adds one to an anonymous count by method; no account, cookie or id is sent.</p>`,
-    `<p class="sound-help pours-today" id="pours-today" role="status" hidden></p>`,
+    `<p class="pours-today" id="pours-today" role="status" hidden></p>`,
+    `<p>Each finished brew adds one to an anonymous count by method; no account, cookie or id is sent.</p>`,
   ].join('');
 }
 

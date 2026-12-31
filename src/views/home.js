@@ -1,39 +1,101 @@
-import cupArt from '../art/cup.svg?raw';
+import wordmark from '../art/wordmark.svg?raw';
 import { appState } from '../app-state.js';
+import { chooseRecipe } from '../brew-session.js';
+import { isBrewPaused } from '../brew-timer.js';
+import { fmt, parseTime } from '../format.js';
 import { itemAt } from '../item-at.js';
+import { coffeeDoses, recipesWithDose } from '../recipe-filter.js';
 import { preferredRecipeId } from '../recipe-store.js';
-import { esc, noticeMarkup, queryAll, requireElement } from './dom.js';
-import { nav, wireNav } from './nav.js';
-import { offlineLabelContent } from './offline-status.js';
+import { saveDose, savedDose } from '../settings-store.js';
+import { esc, noticeMarkup, queryAll, requireElement, showNotice } from './dom.js';
+import { offlineLine } from './offline-status.js';
+import { countBrewsMarkup, refreshCountBrews, wireCountBrews } from './pour-counter.js';
 import { recipeRow } from './recipe-row.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 
-const HOME_RECIPE_COUNT = 4;
+/** @typedef {import('../types.js').Recipe} Recipe */
+
+/** @returns {{ recipe: Recipe, isPaused: boolean }} */
+function heroRecipe() {
+  const { brew, currentRecipe, recipes } = appState;
+  if (isBrewPaused(brew, currentRecipe)) return { recipe: currentRecipe, isPaused: true };
+  const preferredId = preferredRecipeId();
+  return { recipe: recipes.find(item => item.id === preferredId) ?? itemAt(recipes, 0), isPaused: false };
+}
+
+/** @param {{ recipe: Recipe, isPaused: boolean }} hero @returns {string} */
+function heroMarkup({ recipe, isPaused }) {
+  return [
+    `<p class="usual-label">${isPaused ? 'Paused brew' : 'Your usual'}</p>`,
+    `<button class="usual-open" type="button" id="usual-open" data-open="${esc(recipe.id)}" aria-label="Open ${esc(recipe.name)} recipe">`,
+    `<strong>${esc(recipe.name)}</strong>`,
+    `<span>${recipe.coffee} g coffee · ${recipe.water} g water · ${esc(recipe.time)}</span></button>`,
+    `<button class="main-button" id="usual-brew" type="button">`,
+    `${isPaused ? `Return to brew · ${fmt(Math.floor(appState.brew.elapsed))}` : 'Brew'}</button>`,
+  ].join('');
+}
+
+/** @param {string} within */
+function wireOpenButtons(within) {
+  queryAll(`${within} [data-open]`).forEach(button => button.addEventListener('click', () => routes().selectRecipe(button.dataset.open ?? '')));
+}
+
+/** @param {{ recipe: Recipe, isPaused: boolean }} hero */
+function showHero(hero) {
+  requireElement('#usual').innerHTML = heroMarkup(hero);
+  wireOpenButtons('#usual');
+  requireElement('#usual-brew').onclick = () => {
+    if (hero.isPaused) return routes().resumeBrew();
+    chooseRecipe(hero.recipe);
+    routes().beginBrew();
+  };
+}
+
+/** @param {number | null} dose */
+function showRecipes(dose) {
+  const { recipes } = appState;
+  const matching = recipesWithDose(recipes, dose);
+  const longestSeconds = Math.max(...recipes.map(recipe => parseTime(recipe.time)));
+  queryAll('[data-dose]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.dose === String(dose ?? ''))));
+  requireElement('#recipe-list').innerHTML = matching.map(recipe => recipeRow(recipe, longestSeconds)).join('');
+  wireOpenButtons('#recipe-list');
+}
+
+/** @param {string | undefined} chosen */
+function chooseDose(chosen) {
+  const dose = chosen ? Number(chosen) : null;
+  showRecipes(dose);
+  const shown = recipesWithDose(appState.recipes, dose).length;
+  requireElement('#recipe-count').textContent = `${shown} ${shown === 1 ? 'recipe' : 'recipes'}`;
+  showNotice(saveDose(dose) ? '' : 'Could not save the filter.');
+}
+
+export function showHomeSettingsFromOtherTab() {
+  if (appState.page !== 'home') return;
+  const focusedId = document.activeElement?.id ?? '';
+  const hero = heroRecipe();
+  showHero(hero);
+  document.getElementById(focusedId)?.focus({ preventScroll: true });
+  refreshCountBrews(hero.recipe);
+}
 
 export function renderHome() {
-  const { recipes } = appState;
-  const preferredId = preferredRecipeId();
-  const featured = recipes.find(item => item.id === preferredId) || itemAt(recipes, 0);
-  const moreRecipes = recipes.length > HOME_RECIPE_COUNT
-    ? `<button class="text-button more-recipes" id="more">See all ${recipes.length} recipes →</button>`
-    : '';
+  const doses = coffeeDoses(appState.recipes);
+  const chips = doses.map(dose => `<button class="chip" type="button" data-dose="${dose}" aria-pressed="false">${dose} g</button>`);
+  const hero = heroRecipe();
   shell([
-    `<header class="home-header"><div class="wordmark"><span class="drop" aria-hidden="true">●</span> overpour</div>`,
-    `<span class="offline-label">${offlineLabelContent()}</span></header>`,
-    `<section class="hero"><h1>Choose a<br><em>recipe.</em></h1></section>`,
-    `<button class="featured card" data-open="${esc(featured.id)}" aria-label="Open ${esc(featured.name)} recipe">`,
-    `<span class="featured-copy"><span class="eyebrow">FEATURED</span><strong class="featured-title">${esc(featured.name)}</strong>`,
-    `<span>${esc(featured.coffee)}g coffee · ${esc(featured.water)}g water · ${esc(featured.time)}</span>`,
-    `<span class="start-pill">View recipe <b aria-hidden="true">→</b></span></span>`,
-    `<span class="coffee-orb ${esc(featured.color || 'terracotta')}" aria-hidden="true">${cupArt}</span></button>`,
-    `<section class="library-heading"><div><h2>Recipes</h2></div>`,
-    `<button class="text-button" id="see-all">All recipes <span aria-hidden="true">›</span></button></section>`,
-    `<section class="recipe-list" aria-label="Recipes">${recipes.slice(0, HOME_RECIPE_COUNT).map(recipeRow).join('')}</section>`,
-    `${moreRecipes}${noticeMarkup()}${nav('home')}`,
+    `<section class="home-hero"><h1>${wordmark}</h1><div class="usual" id="usual"></div></section>`,
+    `<section class="home-recipes"><h2 class="visually-hidden">Recipes</h2>`,
+    `<div class="chips" role="group" aria-label="Coffee dose">`,
+    `<button class="chip" type="button" data-dose="" aria-pressed="false">All</button>${chips.join('')}</div>`,
+    `<p class="visually-hidden" id="recipe-count" role="status"></p>`,
+    `<div id="recipe-list"></div>`,
+    `<footer class="home-footer">${countBrewsMarkup()}<p id="offline-line">${offlineLine()}</p></footer></section>`,
+    noticeMarkup(),
   ].join(''), 'home');
-  queryAll('[data-open]').forEach(button => button.addEventListener('click', () => routes().selectRecipe(button.dataset.open ?? '')));
-  requireElement('#see-all').onclick = routes().library;
-  document.querySelector('#more')?.addEventListener('click', routes().library);
-  wireNav();
+  showHero(hero);
+  showRecipes(savedDose(doses));
+  queryAll('[data-dose]').forEach(chip => chip.addEventListener('click', () => chooseDose(chip.dataset.dose)));
+  wireCountBrews(hero.recipe);
 }

@@ -1,7 +1,5 @@
-export const FILTER_RESULTS_MS = 160;
 export const COUNTDOWN_NUMBER_MS = 220;
 export const BREW_STEP_MS = 240;
-export const BREW_STEP_STAGGER_MS = 35;
 const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
 const SETTLED = { opacity: 1, transform: 'translateY(0)' };
 
@@ -12,12 +10,12 @@ export function prefersReducedMotion() {
 
 /**
  * @param {Element | null | undefined} element
- * @param {{ fromOpacity: number, offsetPx: number, durationMs: number, delayMs?: number }} options
+ * @param {{ fromOpacity: number, offsetPx: number, durationMs: number }} options
  */
-export function slideUpIn(element, { fromOpacity, offsetPx, durationMs, delayMs = 0 }) {
+export function slideUpIn(element, { fromOpacity, offsetPx, durationMs }) {
   if (prefersReducedMotion()) return;
   const start = { opacity: fromOpacity, transform: `translateY(${offsetPx}px)` };
-  element?.animate?.([start, SETTLED], { duration: durationMs, delay: delayMs, easing: EASE_OUT });
+  element?.animate?.([start, SETTLED], { duration: durationMs, easing: EASE_OUT });
 }
 
 /** @param {Element | null | undefined} element @param {number} durationMs */

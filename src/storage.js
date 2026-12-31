@@ -88,7 +88,7 @@ export function saveCountBrews(enabled) {
 }
 
 /** @returns {LoadResult<unknown>} */
-export function loadLibraryFilters() {
+export function loadFilters() {
   return readJson(FILTERS_KEY);
 }
 
@@ -96,7 +96,7 @@ export function loadLibraryFilters() {
  * @param {unknown} filters
  * @returns {SaveResult}
  */
-export function saveLibraryFilters(filters) {
+export function saveFilters(filters) {
   return writeJson(FILTERS_KEY, filters);
 }
 

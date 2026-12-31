@@ -19,14 +19,14 @@ Brew history is intentionally out of scope for the first milestone; there is no 
 
 ## V1 implementation
 
-- Home and Library screens show the built-in recipes. A user can choose a default recipe. The Library can be filtered by water and coffee amount, and the filter is remembered.
-- Recipe details include coffee dose, water amount, ratio, total time, timed step targets, instructions, and a source link where the recipe has one.
-- The guided brew timer has a start countdown and can be paused, resumed, reset, and moved through manually. Back and Forward move between screens, and returning to a brew in the same page session keeps its elapsed time; reopening the app starts a fresh brew session. The screen stays awake while brewing where the browser allows it.
-- Each new pour and the end of the brew vibrate on phones that support it. Optional sound cues (off by default, switched on the recipe screen) beep once at each new pour and twice when the brew is done.
+- One start screen shows the usual (default) recipe, one tap from brewing, above every built-in recipe. The list can be filtered by coffee dose, and the filter is remembered. There is no separate Library or navigation bar (POUR-132).
+- Recipe details show the pours as bars, coffee dose, water amount, ratio, total time, timed step targets, instructions, and a source link where the recipe has one.
+- The guided brew timer has a start countdown and can be paused, resumed and restarted. Its drawing shows the kettle pouring, the dripper draining and the cup filling; orange means pour, green means no water. Returning to a brew in the same page session keeps its elapsed time; reopening the app starts a fresh brew session. The screen stays awake while brewing where the browser allows it. The end of the brew opens the finish screen by itself.
+- Each new step and the end of the brew vibrate on phones that support it. Optional sound cues (off by default, switched on the brew screen) beep once at each new step and twice when the brew is done.
 - Recipes can be shared from the recipe screen with the share sheet or a copied link. Each recipe has its own address (`/r/<recipe id>`) with a link preview.
-- A brew counter adds each finished brew to an anonymous daily count by brew method, and the recipe screen shows how many brews of that method were made today. It is on by default and can be switched off on the recipe screen; see the README for what is sent.
-- The installable PWA caches its production app shell and bundles, shows whether it is ready to work offline, and uses local storage for settings. It has no external font dependency.
-- Brew history, accounts, cloud sync, and recipe scaling are not part of v1. Settings live as switches on the recipe screen; there is no separate settings screen.
+- A brew counter adds each finished brew to an anonymous daily count by brew method, and the start screen shows how many brews of the usual recipe's method were made today. It is on by default and can be switched off there; see the README for what is sent.
+- The installable PWA caches its production app shell and bundles, shows whether it is ready to work offline, and uses local storage for settings. Its one font is bundled and cached with it.
+- Brew history, accounts, cloud sync, and recipe scaling are not part of v1. Settings live as switches where they apply; there is no separate settings screen.
 
 ## Later decisions
 

@@ -6,7 +6,10 @@ export function stopBrewActivity() {
   appState.brew = cancelStartCountdown(appState.brew);
 }
 
-export function clearBrew() {
+/** @param {import('./types.js').Recipe} recipe */
+export function chooseRecipe(recipe) {
+  if (recipe.id === appState.currentRecipe.id) return;
   appState.intervals.stopAll();
   appState.brew = createBrewState();
+  appState.currentRecipe = recipe;
 }

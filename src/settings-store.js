@@ -1,9 +1,7 @@
-import { parseStoredFilters } from './recipe-filter.js';
+import { parseStoredDose } from './recipe-filter.js';
 import {
-  loadCountBrews, loadLibraryFilters, loadSoundEnabled, saveCountBrews, saveLibraryFilters, saveSoundEnabled,
+  loadCountBrews, loadFilters, loadSoundEnabled, saveCountBrews, saveFilters, saveSoundEnabled,
 } from './storage.js';
-
-/** @typedef {import('./recipe-filter.js').LibraryFilters} LibraryFilters */
 
 /** @returns {boolean} */
 export function soundCuesEnabled() {
@@ -20,17 +18,17 @@ export function saveSoundCues(enabled) {
   return result.ok;
 }
 
-/** @returns {LibraryFilters} */
-export function savedLibraryFilters() {
-  const result = loadLibraryFilters();
-  if (result.ok) return parseStoredFilters(result.value);
+/** @param {number[]} doses @returns {number | null} */
+export function savedDose(doses) {
+  const result = loadFilters();
+  if (result.ok) return parseStoredDose(result.value, doses);
   console.warn(result.message);
-  return { water: null, coffee: null };
+  return null;
 }
 
-/** @param {LibraryFilters} filters @returns {boolean} */
-export function saveLibraryFilterChoice(filters) {
-  const result = saveLibraryFilters(filters);
+/** @param {number | null} coffee @returns {boolean} */
+export function saveDose(coffee) {
+  const result = saveFilters({ coffee });
   if (!result.ok) console.warn(result.message);
   return result.ok;
 }

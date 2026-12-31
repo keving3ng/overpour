@@ -2,26 +2,17 @@ import { appState } from '../app-state.js';
 import { offlineLabel, offlineStatus } from '../offline-status.js';
 
 const SERVICE_WORKER_URL = '/sw.js';
-const LIBRARY_OFFLINE_LINE = 'Every recipe works offline.';
 
 /** @returns {string} */
-export function offlineLabelContent() {
-  const label = offlineLabel(appState.offlineStatus);
-  return appState.offlineStatus === 'ready' ? `<i></i> ${label}` : label;
-}
-
-/** @returns {string} */
-export function libraryOfflineLine() {
-  return appState.offlineStatus === 'ready' ? LIBRARY_OFFLINE_LINE : '';
+export function offlineLine() {
+  return offlineLabel(appState.offlineStatus);
 }
 
 /** @param {{ activeWorker?: boolean, failed?: boolean }} facts */
 function showOfflineStatus({ activeWorker = false, failed = false }) {
   appState.offlineStatus = offlineStatus({ supported: true, activeWorker, failed });
-  const label = document.querySelector('.offline-label');
-  if (label) label.innerHTML = offlineLabelContent();
-  const libraryLine = document.querySelector('#library-offline-line');
-  if (libraryLine) libraryLine.textContent = libraryOfflineLine();
+  const line = document.querySelector('#offline-line');
+  if (line) line.textContent = offlineLine();
 }
 
 /** @param {ServiceWorker | null} worker */

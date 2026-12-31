@@ -18,7 +18,6 @@
  * @property {number} coffee
  * @property {number} water
  * @property {string} time
- * @property {string} [color]
  * @property {string} [description]
  * @property {string[]} [prep]
  * @property {RecipeSource} [source]

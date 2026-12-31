@@ -1,14 +1,7 @@
 import { recipePath, shareDescription, shareTitle } from '../recipe-links.js';
 import { builtInRecipes } from '../recipes.js';
 import { shareOrCopyLink } from '../share-link.js';
-import { requireElement } from './dom.js';
-
-/** @param {string} message */
-function showShareStatus(message) {
-  const status = requireElement('#share-status');
-  status.textContent = message;
-  status.hidden = false;
-}
+import { showNotice } from './dom.js';
 
 /** @param {string} id */
 export async function shareRecipe(id) {
@@ -19,6 +12,6 @@ export async function shareRecipe(id) {
     share: typeof navigator.share === 'function' ? data => navigator.share(data) : undefined,
     copy: text => navigator.clipboard.writeText(text),
   });
-  if (outcome === 'copied') showShareStatus(`Link copied: ${url}`);
-  if (outcome === 'not-copied') showShareStatus(`Copy this link: ${url}`);
+  if (outcome === 'copied') showNotice(`Link copied: ${url}`);
+  if (outcome === 'not-copied') showNotice(`Copy this link: ${url}`);
 }

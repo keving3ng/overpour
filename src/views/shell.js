@@ -2,6 +2,7 @@ import { appState, setNotice } from '../app-state.js';
 import { stopBrewActivity } from '../brew-session.js';
 import { requireElement, wireNoticeClose } from './dom.js';
 import { recordScreen } from './history.js';
+import { setTone } from './tone.js';
 
 const APP_TITLE = 'Overpour — Pour-over coffee';
 
@@ -9,7 +10,7 @@ const APP_TITLE = 'Overpour — Pour-over coffee';
 function screenTitle(page) {
   const { name } = appState.currentRecipe;
   /** @type {Record<string, string>} */
-  const names = { library: 'Library', detail: name, brew: `Brewing ${name}`, summary: `Finished ${name}` };
+  const names = { detail: name, brew: `Brewing ${name}`, summary: `Finished ${name}` };
   return names[page] ? `${names[page]} · Overpour` : APP_TITLE;
 }
 
@@ -26,6 +27,7 @@ function focusHeading() {
  */
 export function shell(content, page = 'home') {
   if (page !== 'brew') {
+    setTone(page === 'summary' ? 'ink' : 'paper');
     stopBrewActivity();
     requireElement('#brew-announcer').textContent = '';
   }
@@ -36,7 +38,7 @@ export function shell(content, page = 'home') {
   const enterClass = opening ? ' page-enter' : '';
   const focusedId = opening ? '' : document.activeElement?.id ?? '';
   appState.page = page;
-  requireElement('#app').innerHTML = `<main class="phone ${page}${enterClass}">${content}</main>`;
+  requireElement('#app').innerHTML = `<main class="screen ${page}${enterClass}">${content}</main>`;
   wireNoticeClose();
   setNotice('');
   if (!opening) {
