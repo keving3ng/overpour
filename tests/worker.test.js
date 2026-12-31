@@ -6,6 +6,8 @@ import { POURS_TABLE_SQL, TODAY_SQL, UPSERT_POUR_SQL } from '../worker/schema.js
 
 const ORIGIN = 'https://overpour.cafe';
 const MAX_BODY_BYTES = 256;
+const CHUNK_BYTES = 64;
+const OVERSIZE_CHUNKS = 1000;
 const TWO_BYTE_CHAR = 'é';
 
 /** @param {{ limited?: boolean, todayRows?: object[], schemaFailures?: number, readError?: string }} [options] */
@@ -47,7 +49,7 @@ function fakeEnv({ limited = false, todayRows = [], schemaFailures = 0, readErro
   return { env: { POURS_DB, POUR_LIMITER }, calls, limiterKeys };
 }
 
-/** @param {string} body */
+/** @param {string} [body] */
 function postPour(body) {
   return new Request(`${ORIGIN}${POURS_PATH}`, { method: 'POST', body, headers: { 'cf-connecting-ip': '203.0.113.7' } });
 }
@@ -65,6 +67,7 @@ test('POST /api/pours rejects without writing: rate limited, too large, bad JSON
   const cases = [
     { name: 'rate limited', limited: true, body: JSON.stringify({ method: 'v60', recipeId: 'daily' }), status: 429 },
     { name: 'oversize body', body: oversizeAscii, status: 413 },
+    { name: 'no body', body: undefined, status: 400, error: 'Expected JSON' },
     { name: 'bad JSON', body: '{"method":', status: 400, error: 'Expected JSON' },
     { name: 'unknown method', body: JSON.stringify({ method: 'espresso' }), status: 400, error: 'Unknown method' },
   ];
@@ -86,6 +89,37 @@ test('POUR-63 the body size limit counts bytes, not characters', async () => {
   const { env } = fakeEnv();
   const response = await worker.fetch(postPour(body), env);
   assert.equal(response.status, 413);
+});
+
+test('POUR-131 an oversized body answers 413 without being read past the limit', async () => {
+  const cases = [
+    { name: 'content-length over the limit', headers: { 'content-length': String(OVERSIZE_CHUNKS * CHUNK_BYTES) }, maxBytesRead: 0 },
+    { name: 'no content-length', headers: {}, maxBytesRead: MAX_BODY_BYTES + CHUNK_BYTES },
+    { name: 'content-length understating the body', headers: { 'content-length': '10' }, maxBytesRead: MAX_BODY_BYTES + CHUNK_BYTES },
+  ];
+  for (const { name, headers, maxBytesRead } of cases) {
+    let bytesRead = 0;
+    const body = new ReadableStream({
+      pull(controller) {
+        bytesRead += CHUNK_BYTES;
+        controller.enqueue(new Uint8Array(CHUNK_BYTES));
+        if (bytesRead === OVERSIZE_CHUNKS * CHUNK_BYTES) controller.close();
+      },
+    }, { highWaterMark: 0 });
+    const { env, calls } = fakeEnv();
+    const response = await worker.fetch(new Request(`${ORIGIN}${POURS_PATH}`, { method: 'POST', body, headers, duplex: 'half' }), env);
+    assert.equal(response.status, 413, name);
+    assert.ok(bytesRead <= maxBytesRead, `${name}: read ${bytesRead} bytes`);
+    assert.deepEqual(calls, [], name);
+  }
+});
+
+test('POST /api/pours records a pour whose body arrives in several chunks', async () => {
+  const { env, calls } = fakeEnv();
+  const body = ReadableStream.from(['{"method":"v60",', '"recipeId":', '"daily"}'].map(part => new TextEncoder().encode(part)));
+  const response = await worker.fetch(new Request(`${ORIGIN}${POURS_PATH}`, { method: 'POST', body, duplex: 'half' }), env);
+  assert.equal(response.status, 204);
+  assert.deepEqual(calls.find(call => call.sql === UPSERT_POUR_SQL)?.args, [utcDay(new Date()), 'v60', 'daily']);
 });
 
 test('GET /api/pours/today returns counts per method, cacheable for 60 seconds', async () => {

@@ -28,12 +28,30 @@ function ensureSchema(db) {
   return schemaReady;
 }
 
+/** @param {Request} request @returns {Promise<Uint8Array | null>} */
+async function readBodyWithinLimit(request) {
+  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return null;
+  const bytes = new Uint8Array(MAX_BODY_BYTES);
+  if (!request.body) return bytes.subarray(0, 0);
+  const reader = request.body.getReader();
+  let length = 0;
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    if (length + chunk.value.byteLength > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    bytes.set(chunk.value, length);
+    length += chunk.value.byteLength;
+  }
+  return bytes.subarray(0, length);
+}
+
 /** @param {Request} request @param {Env} env */
 async function recordPour(request, env) {
   const { success } = await env.POUR_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' });
   if (!success) return json({ error: 'Too many requests' }, STATUS.tooMany);
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > MAX_BODY_BYTES) return json({ error: 'Body too large' }, STATUS.tooLarge);
+  const bytes = await readBodyWithinLimit(request);
+  if (!bytes) return json({ error: 'Body too large' }, STATUS.tooLarge);
   let body;
   try {
     body = JSON.parse(new TextDecoder().decode(bytes));
