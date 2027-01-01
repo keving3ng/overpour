@@ -38,7 +38,7 @@ const CLOCK_START_MS = 60_000;
 const CLOCK_JUMP_MS = 600_000;
 const BREW_SECONDS = 210;
 const LAST_SECONDS = 5;
-const HOFFMANN_DRY_PREVIEW_SECONDS = 145;
+const HOFFMANN_DRY_PREVIEW_SECONDS = 97;
 const SUMMARY_SCENE_COUNT = 3;
 const SCENE_PICK_CENTRE = 0.5;
 
@@ -580,8 +580,8 @@ const FLOWS = {
     assert.match((await rows.textContent()) ?? '', /James Hoffmann V60.*Hario V60 · 30 g to 500 g.*3:30/);
     await snap('filtered');
     await chip('20 g').click();
-    assert.equal(await rows.count(), 3);
-    assert.equal(await page.locator('#recipe-count').textContent(), '3 recipes', 'filter results are announced (POUR-88)');
+    assert.equal(await rows.count(), 2);
+    assert.equal(await page.locator('#recipe-count').textContent(), '2 recipes', 'filter results are announced (POUR-88)');
     await recipeRow(page, DEFAULT_RECIPE).click();
     await page.getByRole('button', { name: 'Back' }).click();
     await rows.first().waitFor();
@@ -644,7 +644,7 @@ const FLOWS = {
     await assertNothingIsCutOffOnNarrowPhones(page);
     await page.goto(recipeUrl(CLEAN_RECIPE_ID));
     await brewButton(page).waitFor();
-    assert.equal(await page.getByText('Posted by').count(), 0, 'recipes without a source show no credit');
+    await page.getByRole('link', { name: 'Ozone Coffee' }).waitFor();
     await assertDefaultFollowsOtherTab(page);
     await snap('default-from-other-tab');
     await page.goto(recipeUrl(DEFAULT_RECIPE_ID));
@@ -1202,9 +1202,9 @@ async function assertNoKettleBeforeADryStep(page, snap) {
   await page.getByRole('button', { name: 'Start brew timer' }).click();
   await page.clock.runFor(COUNTDOWN_SETTLE_MS);
   await page.clock.runFor(HOFFMANN_DRY_PREVIEW_SECONDS * SECONDS_TO_MS);
-  await screenText(page, 'Get ready: Drawdown').waitFor();
+  await screenText(page, 'Get ready: Stir, then swirl').waitFor();
   await snap('dry-step-preview');
-  assert.match((await page.locator('#brew-announcer').textContent()) ?? '', /Drawdown\. No water to add\./, 'a step without water says so (POUR-96)');
+  assert.match((await page.locator('#brew-announcer').textContent()) ?? '', /Stir, then swirl\. No water to add\./, 'a step without water says so (POUR-96)');
 }
 
 /** @param {string} flowName @param {{ name: string, width: number, height: number }} viewport @param {import('@playwright/test').Browser} browser */

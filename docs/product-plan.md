@@ -20,7 +20,7 @@ Brew history is intentionally out of scope for the first milestone; there is no 
 ## V1 implementation
 
 - One start screen shows the usual (default) recipe, one tap from brewing, above every built-in recipe. The list can be filtered by coffee dose, and the filter is remembered. There is no separate Library or navigation bar (POUR-132).
-- Recipe details show the pours as bars, coffee dose, water amount, ratio, total time, timed step targets, instructions, and a source link where the recipe has one.
+- Recipe details show coffee dose, water amount, ratio, total time, timed step targets, instructions, and a link to the source. Every recipe's times and weights come from a published source.
 - The guided brew timer has a start countdown and can be paused, resumed and restarted. Its drawing shows the kettle pouring, the dripper draining and the cup filling; orange means pour, green means no water. Returning to a brew in the same page session keeps its elapsed time; reopening the app starts a fresh brew session. The screen stays awake while brewing where the browser allows it. The end of the brew opens the finish screen by itself.
 - Each new step and the end of the brew vibrate on phones that support it. Optional sound cues (off by default, switched on the brew screen) beep once at each new step and twice when the brew is done.
 - Recipes can be shared from the recipe screen with the share sheet or a copied link. Each recipe has its own address (`/r/<recipe id>`) with a link preview.

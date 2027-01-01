@@ -1,6 +1,6 @@
 import dripper from '../art/dripper.svg?raw';
 import { appState } from '../app-state.js';
-import { brewLevels, stepEnd, stepProgress, waterToAdd } from '../brew-shape.js';
+import { brewLevels, stepEnd, stepNote, stepProgress, waterToAdd } from '../brew-shape.js';
 import {
   beginCountdown, brewClockMs, canStartCountdown, countSleepSoFar, hideBrewClock, showBrewClock,
   createBrewState, isBrewComplete, isBrewPaused, decrementCountdown, leaveBrew, syncElapsed, tick, toggleRun,
@@ -18,7 +18,6 @@ import { shell } from './shell.js';
 import { playConfirmation, playCue, prepareAudio } from './sound.js';
 import { reportPour } from './pour-counter.js';
 import { iconButton } from './icons.js';
-import { pourBarsMarkup } from './pour-bars.js';
 import { setTone } from './tone.js';
 import { syncWakeLock } from './wake-lock.js';
 
@@ -81,21 +80,22 @@ function nextMarkup(brew, recipe, view) {
   const time = view.isUnstarted || view.isCountingDown
     ? `at ${fmt(at)}`
     : `in <span id="next-countdown">${timeUntilStep(at, brew.elapsed)}</span>`;
-  return `<p class="brew-next${view.upcomingIndex === null ? '' : ' is-soon'}"><span>${label}</span><span>${time}</span></p>`;
+  const soon = view.upcomingIndex === null ? '' : ' is-soon';
+  return `<div class="brew-next${soon}"><span class="step-bar" aria-hidden="true"></span><p><span>${label}</span><span>${time}</span></p></div>`;
 }
 
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */
 function stepMarkup(brew, recipe, view) {
   const { activeStep } = brew;
   const reading = view.isCountingDown ? `-0:${padTwoDigits(brew.startCountdown ?? 0)}` : fmt(Math.floor(brew.elapsed));
-  const started = !view.isUnstarted && !view.isCountingDown;
   return [
     `<section class="brew-step" data-step="${activeStep}" data-next="${view.upcomingIndex ?? ''}">`,
+    `<p class="brew-count">Step ${activeStep + 1} of ${recipe.steps.length}</p>`,
     `<div class="brew-reading">${goalMarkup(recipe, activeStep)}`,
     `<div class="brew-clock" id="brew-clock" tabindex="-1" role="timer" aria-label="${esc(spokenElapsed(brew, recipe))}">`,
     `<span id="elapsed">${reading}</span></div></div>`,
-    `<p class="brew-note">${esc(itemAt(recipe.steps, activeStep).note)}</p>`,
-    `${pourBarsMarkup(recipe, started ? activeStep : -1)}${nextMarkup(brew, recipe, view)}</section>`,
+    `<p class="brew-note">${esc(stepNote(itemAt(recipe.steps, activeStep)))}</p>`,
+    `${nextMarkup(brew, recipe, view)}</section>`,
   ].join('');
 }
 
@@ -139,7 +139,7 @@ function playBrewAnimations(animateStep, isCountingDown) {
 function spokenStep(recipe, index) {
   const step = itemAt(recipe.steps, index);
   const water = waterToAdd(recipe, index) > 0 ? `Pour to ${step.target} grams.` : 'No water to add.';
-  return `Step ${index + 1} of ${recipe.steps.length}: ${step.title}. ${water} ${step.note}`.trim();
+  return `Step ${index + 1} of ${recipe.steps.length}: ${step.title}. ${water} ${stepNote(step)}`.trim();
 }
 
 /** @param {BrewState} brew @param {Recipe} recipe @param {BrewView} view @returns {string} */

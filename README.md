@@ -5,7 +5,7 @@ Overpour is a pour-over coffee timer web app. One screen lists every recipe with
 <p>
   <img src="docs/screenshots/brew-timer.png" alt="A brew at the third pour: pour to 180 g, next 240 g" width="240">
   <img src="docs/screenshots/home.png" alt="The start screen with the usual recipe and the recipe list" width="240">
-  <img src="docs/screenshots/recipe.png" alt="A recipe with its pours drawn as bars" width="240">
+  <img src="docs/screenshots/recipe.png" alt="A recipe with its steps and the total to pour to at each one" width="240">
 </p>
 
 ## Run locally

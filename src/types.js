@@ -2,6 +2,7 @@
  * @typedef {object} Step
  * @property {string} title
  * @property {number} at
+ * @property {number} [until]
  * @property {string} note
  * @property {number} target
  */

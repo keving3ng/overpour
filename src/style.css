@@ -71,9 +71,6 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
 .top-bar { display: flex; align-items: center; gap: 4px; margin: 0 -11px; }
 .top-bar > :is(span, strong) { flex: 1; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
-.pour-bars { display: flex; align-items: flex-end; gap: 5px; height: 96px; }
-.pour-bars i { flex: 1 1 0; min-width: 2px; min-height: 3px; border-radius: 5px; background: var(--bar); }
-
 .notice {
   position: fixed;
   z-index: 5;
@@ -108,17 +105,13 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
 .usual-open strong { display: block; color: var(--cream); font-size: clamp(34px, 10.2vw, 40px); font-weight: 800; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
 .usual-open span { display: block; margin-top: 8px; font-size: 17px; font-weight: 600; }
 .home-recipes { padding: 20px var(--edge) calc(28px + var(--safe-bottom)); }
-.chips { display: flex; gap: 6px; margin-bottom: 16px; }
-.chip { min-width: 0; height: 44px; padding: 0 clamp(6px, 2.6vw, 14px); border: 2px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.chip { min-width: 0; height: 44px; padding: 0 clamp(5px, 1.6vw, 14px); border: 2px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .chip[aria-pressed='true'] { background: var(--ink); color: var(--cream); }
 .recipe-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; border-top: 2px solid var(--ink); text-align: left; }
 .row-main { flex: 1; min-width: 0; }
 .row-main strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; text-wrap: balance; }
 .row-main small { display: block; margin-top: 3px; font-size: 15px; }
-.row-bars { flex: none; width: 64px; --bar: var(--orange); }
-.row-bars > span { display: block; }
-.row-bars .pour-bars { height: 30px; gap: 2px; }
-.row-bars i { border-radius: 2px; }
 .row-time { flex: none; width: 46px; font-size: 21px; font-weight: 700; text-align: right; }
 .home-footer { display: grid; gap: 10px; padding-top: 18px; border-top: 2px solid var(--ink); font-size: 15px; }
 .switch { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 18px; font-weight: 700; }
@@ -129,7 +122,7 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
 .recipe-hero { padding: calc(8px + var(--safe-top)) var(--edge) 22px; background: var(--orange); }
 .recipe-hero h1 { margin: 8px 0 6px; color: var(--cream); font-size: clamp(40px, 12.8vw, 50px); }
 .recipe-hero > p { font-size: 17px; font-weight: 600; }
-.recipe-hero .pour-bars { margin-top: 24px; }
+.recipe-art { display: none; }
 .recipe-body { display: grid; gap: 30px; padding: 20px var(--edge) 32px; }
 .facts { display: flex; justify-content: space-between; gap: 8px; }
 .facts strong { display: block; font-size: clamp(23px, 7.2vw, 28px); font-weight: 800; line-height: 1; white-space: nowrap; }
@@ -164,12 +157,11 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
 .brew-step h1 .is-words { max-width: calc(100% - var(--goal) * 1); font-size: calc(var(--goal) * .43); line-height: .92; letter-spacing: -.03em; }
 .brew-clock { position: absolute; right: 0; bottom: 0; color: var(--big); font-size: calc(var(--goal) * .4); font-weight: 700; line-height: .9; }
 .brew-note { display: grid; align-items: center; min-height: 64px; padding: 8px 0; font-size: 18px; line-height: 1.3; text-wrap: balance; }
-.brew .pour-bars { height: 26px; gap: 4px; }
-.brew .pour-bars i { border-radius: 3px; background: var(--bar-dim); }
-.brew .pour-bars .is-done { background: var(--bar); }
-.brew .pour-bars .is-now { background: linear-gradient(90deg, var(--bar) var(--step, 0%), var(--bar-dim) var(--step, 0%)); }
-.brew-next { display: flex; justify-content: space-between; margin: 8px -12px 10px; padding: 7px 12px; border-radius: 12px; font-size: 20px; font-weight: 700; }
-.brew-next.is-soon { background: var(--cream); color: var(--ink); }
+.brew-count { font-size: 17px; font-weight: 600; }
+.brew-next { margin: 4px -12px 10px; padding: 10px 12px 7px; border-radius: 12px; font-size: 20px; font-weight: 700; }
+.brew-next p { display: flex; justify-content: space-between; margin-top: 7px; }
+.step-bar { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--bar) var(--step, 0%), var(--bar-dim) var(--step, 0%)); }
+.brew-next.is-soon { --bar: var(--ink); --bar-dim: #d9cdb8; background: var(--cream); color: var(--ink); }
 .brew-controls { flex: none; display: flex; gap: 10px; }
 .side-button { flex: none; min-height: 68px; padding: 0 22px; border: 3px solid var(--text); border-radius: 16px; font-size: 20px; font-weight: 700; }
 .brew-wait { flex: 1; display: grid; place-items: center; min-height: 68px; font-size: 32px; font-weight: 800; }
@@ -187,7 +179,6 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
 
 @media (max-width: 374px) {
   .chip { font-size: 14px; }
-  .row-bars { width: 56px; }
   .side-button { padding: 0 14px; }
 }
 
@@ -198,12 +189,12 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
   .usual-open strong { font-size: clamp(34px, 7vh, 52px); }
   .home-recipes { padding: 44px max(clamp(24px, 4vw, 48px), calc(100% - 760px)) 44px clamp(24px, 4vw, 48px); }
   .chips { gap: 8px; }
-  .row-bars { width: 120px; }
   .row-time { width: 56px; }
   .detail { grid-template-rows: 1fr auto; }
   .recipe-hero { grid-row: 1 / 3; position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 28px 48px 44px; }
   .recipe-hero h1 { margin-top: 28px; font-size: clamp(40px, min(6.2vw, 11vh), 84px); }
-  .recipe-hero .pour-bars { height: 26vh; margin-top: auto; }
+  .recipe-art { display: block; flex: 1; min-height: 0; margin-top: 32px; --cone: .5; --cup: .5; }
+  .recipe-art svg { display: block; width: 100%; height: 100%; }
   .recipe-body { align-content: start; padding: 44px max(48px, calc(100% - 760px)) 32px 48px; }
   .facts strong { font-size: 40px; }
   .recipe-action { padding: 16px max(48px, calc(100% - 760px)) 44px 48px; }
@@ -236,7 +227,6 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
   .brew-step h1 { height: calc(var(--goal) * .86 + 50px); }
   .brew-step h1 span { font-size: 36px; }
   .brew-note { min-height: 84px; font-size: 24px; }
-  .brew .pour-bars { height: 44px; }
   .brew-next { font-size: 26px; }
   .brew-controls { padding-top: 12px; }
   .brew :is(.main-button, .side-button, .brew-wait) { min-height: 84px; }
@@ -247,14 +237,16 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
   .home-hero { flex-direction: row; align-items: center; gap: 32px; }
   .home-hero h1 { flex: none; width: min(38vw, 270px); }
   .usual { flex: 1; min-width: 0; }
-  .recipe-hero .pour-bars { height: 56px; }
   .recipe-action { padding: 8px var(--edge) calc(8px + var(--safe-bottom)); }
   .recipe-action .main-button, .usual .main-button { min-height: 52px; }
   .brew-note { padding: 4px 0; font-size: 16px; }
   .brew-step h1 { height: calc(var(--goal) * .86 + 30px); }
   .brew-step h1 span { font-size: 20px; }
-  .brew .pour-bars { height: 18px; }
-  .brew-next { margin: 4px -10px; padding: 4px 10px; font-size: 17px; }
+  .brew-count { font-size: 15px; line-height: 1.1; }
+  .brew-next { margin: 2px -10px; padding: 5px 10px 3px; font-size: 17px; }
+  .brew-next p { margin-top: 3px; }
+  .step-bar { height: 8px; }
+  .brew-note { line-height: 1.2; }
   .brew :is(.main-button, .side-button, .brew-wait), .summary .main-button { min-height: 52px; }
   .summary-copy p { margin: 8px 0 12px; }
   .quiet-button { margin-top: 2px; }
@@ -273,13 +265,11 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
   .kettle .spout { transition: translate .5s var(--ease-out); translate: 30px -50px; }
   .is-pouring .kettle .spout { translate: 0 0; }
   .page-enter .wordmark-liquid { animation: fill .9s var(--ease-out) both; }
-  .page-enter .pour-bars i { animation: rise .5s var(--ease-out) both; transform-origin: bottom; }
   .notice { animation: notice .2s var(--ease-out) both; }
   .summary-art .steam path { animation: steam 4s ease-in-out infinite alternate; }
   .summary-art .steam path:nth-child(2) { animation-delay: -1.3s; }
 }
 @keyframes fill { from { transform: translateY(140px); } }
-@keyframes rise { from { transform: scaleY(0); } }
 @keyframes notice { from { opacity: 0; transform: translate(-50%, 8px); } }
 @keyframes steam { from { transform: translate(-2px, 3px); opacity: .65; } to { transform: translate(3px, -4px); } }
 @media (prefers-reduced-motion: reduce) {

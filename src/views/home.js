@@ -2,7 +2,7 @@ import wordmark from '../art/wordmark.svg?raw';
 import { appState } from '../app-state.js';
 import { chooseRecipe } from '../brew-session.js';
 import { isBrewPaused } from '../brew-timer.js';
-import { fmt, parseTime } from '../format.js';
+import { fmt } from '../format.js';
 import { itemAt } from '../item-at.js';
 import { coffeeDoses, recipesWithDose } from '../recipe-filter.js';
 import { preferredRecipeId } from '../recipe-store.js';
@@ -56,9 +56,8 @@ function showHero(hero) {
 function showRecipes(dose) {
   const { recipes } = appState;
   const matching = recipesWithDose(recipes, dose);
-  const longestSeconds = Math.max(...recipes.map(recipe => parseTime(recipe.time)));
   queryAll('[data-dose]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.dose === String(dose ?? ''))));
-  requireElement('#recipe-list').innerHTML = matching.map(recipe => recipeRow(recipe, longestSeconds)).join('');
+  requireElement('#recipe-list').innerHTML = matching.map(recipe => recipeRow(recipe)).join('');
   wireOpenButtons('#recipe-list');
 }
 

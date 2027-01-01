@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { brewLevels, pourBars, waterToAdd } from '../src/brew-shape.js';
+import { brewLevels, stepNote, waterToAdd } from '../src/brew-shape.js';
 import { parseTime } from '../src/format.js';
 import { builtInRecipes } from '../src/recipes.js';
 
@@ -22,22 +22,22 @@ test('POUR-132 the drawn cup only fills, the cone never overflows, and every rec
   }
 });
 
-test('POUR-132 the kettle pours as a pour starts, stops before the next one, and never pours in a step without water', () => {
+test('POUR-132 the kettle pours as a pour starts, stops before the next one unless one runs into the other, and never pours in a step without water', () => {
   for (const recipe of builtInRecipes) {
     recipe.steps.forEach((step, index) => {
       const expected = waterToAdd(recipe, index) > 0;
       assert.equal(brewLevels(recipe, step.at).isPouring, expected, `${recipe.id} ${step.title}`);
-      if (index > 0) assert.equal(brewLevels(recipe, step.at - SAMPLE_SECONDS).isPouring, false, `${recipe.id} just before ${step.title}`);
+      const runsOn = recipe.steps[index - 1]?.until === step.at;
+      if (index > 0 && !runsOn) assert.equal(brewLevels(recipe, step.at - SAMPLE_SECONDS).isPouring, false, `${recipe.id} just before ${step.title}`);
     });
   }
 });
 
-test('POUR-132 pour bars span the whole brew, with the largest pour at full height and dry steps at none', () => {
-  for (const recipe of builtInRecipes) {
-    const bars = pourBars(recipe);
-    assert.equal(bars.reduce((sum, bar) => sum + bar.seconds, 0), parseTime(recipe.time), recipe.id);
-    assert.equal(Math.max(...bars.map(bar => bar.height)), 1, recipe.id);
-  }
+test('a step says when to finish its pour, and the kettle stops then', () => {
   const hoffmann = builtInRecipes.find(recipe => recipe.id === 'v60-30-500');
-  assert.deepEqual(pourBars(hoffmann).map(bar => bar.height), [0.25, 1, 200 / 240, 0, 0, 0]);
+  const pour = hoffmann.steps[2];
+  assert.equal(stepNote(pour), 'Finish this pour by 1:45. Pour more gently and keep the cone topped up.');
+  assert.equal(stepNote({ title: '', at: 0, note: 'Swirl.', target: 50 }), 'Swirl.');
+  const joe = builtInRecipes.find(recipe => recipe.id === 'chemex-60-1000');
+  assert.deepEqual([74, 75].map(elapsed => brewLevels(joe, elapsed).isPouring), [true, false]);
 });

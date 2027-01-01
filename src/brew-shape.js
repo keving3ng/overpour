@@ -1,7 +1,8 @@
 import { itemAt } from './item-at.js';
-import { parseTime } from './format.js';
+import { fmt, parseTime } from './format.js';
 
 /** @typedef {import('./types.js').Recipe} Recipe */
+/** @typedef {import('./types.js').Step} Step */
 
 const GRAMS_PER_SECOND = 7;
 const LONGEST_POUR_SHARE = 0.6;
@@ -28,11 +29,9 @@ export function stepProgress(recipe, index, elapsed) {
   return clampShare((elapsed - at) / (stepEnd(recipe, index) - at));
 }
 
-/** @param {Recipe} recipe @returns {{ seconds: number, height: number }[]} */
-export function pourBars(recipe) {
-  const amounts = recipe.steps.map((_, index) => waterToAdd(recipe, index));
-  const largest = Math.max(...amounts);
-  return recipe.steps.map((step, index) => ({ seconds: stepEnd(recipe, index) - step.at, height: itemAt(amounts, index) / largest }));
+/** @param {Step} step @returns {string} */
+export function stepNote(step) {
+  return [step.until ? `Finish this pour by ${fmt(step.until)}.` : '', step.note].filter(Boolean).join(' ');
 }
 
 /**
@@ -45,11 +44,11 @@ export function pourBars(recipe) {
 
 /** @param {Recipe} recipe @returns {Pour[]} */
 function poursOf(recipe) {
-  const wet = recipe.steps.map((step, index) => ({ at: step.at, grams: waterToAdd(recipe, index) })).filter(pour => pour.grams > 0);
+  const wet = recipe.steps.map((step, index) => ({ at: step.at, until: step.until, grams: waterToAdd(recipe, index) })).filter(pour => pour.grams > 0);
   return wet.map((pour, index) => {
     const drainedBy = wet[index + 1]?.at ?? parseTime(recipe.time);
     const pourSeconds = Math.min(pour.grams / GRAMS_PER_SECOND, (drainedBy - pour.at) * LONGEST_POUR_SHARE);
-    return { ...pour, drainedBy, pouredBy: pour.at + pourSeconds };
+    return { at: pour.at, grams: pour.grams, drainedBy, pouredBy: pour.until ?? pour.at + pourSeconds };
   });
 }
 

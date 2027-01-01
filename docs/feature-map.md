@@ -16,21 +16,21 @@ One screen holds everything: the wordmark, the usual recipe and every recipe. Th
 - `Your usual` with the default recipe: button `Open Tetsu Kasuya 4:6 recipe` opens it, button `Brew` goes straight to its brew screen
 - While a brew is paused, `Paused brew` takes that place, and the button is `Return to brew` with the elapsed time
 - Group `Coffee dose` with buttons `All`, `20 g`, `30 g` and one per distinct dose; the choice is remembered on the device, also when it was saved by the old Library, and `All` clears it
-- Each recipe row shows its brewer, coffee and water such as `Hario V60 · 30 g to 500 g`, its pours as bars (width is time, height is water) and its total time
+- Each recipe row shows its brewer, coffee and water such as `Hario V60 · 30 g to 500 g` and its total time
 - Switch `Count my brews` (flow: `pour-counter`), on by default and remembered on the device, with a one-line disclosure; when on, a finished brew adds one to an anonymous count by method and the screen shows today's count for the usual recipe's method, for example `128 V60s brewed today`, or no line when none were brewed (POUR-130); when off, the app sends nothing; it follows a change made in another tab (POUR-99)
 - Line `Offline ready` only once a service worker is active (flow: `offline-shell`), appearing in place; `Not yet available offline` when registration or install fails or service workers are unavailable, and nothing while it is still installing (POUR-104); a release is saved for offline use only once all its files are, the font included, and a stalled network shows the saved app after 3 seconds (POUR-88), and a server error shows it at once (POUR-89); a new release opens only once its files are saved too, so a weak connection shows the saved app and never an empty screen (POUR-98); the app opens offline right after the first visit, whatever Vary header its files came with (POUR-90)
 
 ## Recipe (flow: `detail`)
 
-- Heading with the recipe name, for example `James Hoffmann V60`, above the pours drawn as bars
+- Heading with the recipe name, for example `James Hoffmann V60`
 - Level 2 headings `Prep`, `Steps` and `About` title the recipe's sections, so a screen reader can jump between them (POUR-106)
 - Region `Recipe measurements`
-- Steps show the total to pour to; a step without water shows none
+- Steps show the total to pour to, and when to finish the pour where the source says so; a step without water shows no total
 - Button `Brew`, or `Return to brew` with the elapsed time while a brew of this recipe is paused; it opens the paused brew (POUR-95)
 - Button `Set as default` (a star), which becomes `Default recipe` and says `is now your usual`; it follows a default picked in another tab without redrawing the screen (POUR-105)
 - Button `Back`, which returns to the same place in the list
 - When a choice cannot be saved, a notice says so on that screen until a save works, and the switch keeps its real setting; a notice never follows to the next screen (flow: `settings-not-saved`, POUR-89)
-- Source credit link, such as `@dailycafeclub` or `Hario UK`, on every recipe that names a person or roaster (POUR-86); recipes without a source show none
+- Source credit link, such as `@dailycafeclub` or `Hario UK`, on every recipe (POUR-86)
 
 ## Recipe links (flow: `share-link`)
 
@@ -61,7 +61,8 @@ The drawing is the brew: the kettle pours while water should be going in, the dr
 - Switch `Sound cues` (flow: `sound-cues`), off by default and remembered on the device, following a change made in another tab (POUR-99); when on, a beep at each new step and a double beep when the brew completes
 - There is no Back, Skip, Previous or Next control on this screen (POUR-3)
 - The large goal is the total the scale should read, with the water to add beside the step name, such as `Pour 2 · add 70 g`; a step without water says so and shows its name large instead, on green
-- The next step is always on screen, with the time left. From 10 seconds before it, or for the last third of a step shorter than 30 seconds (POUR-89, POUR-125), that line lights up as `Get ready: 120 g`; the large goal stays the current step's until that step ends, and does not move (POUR-127). The last step counts down to `Done`
+- A line such as Step 2 of 4 shows where the brew is, and a step says when to finish its pour where the source gives a time
+- The next step is always on screen, with the time left and one bar above it that fills until that step starts; there is no chart of the whole brew. From 10 seconds before it, or for the last third of a step shorter than 30 seconds (POUR-89, POUR-125), that line lights up as `Get ready: 120 g`; the large goal stays the current step's until that step ends, and does not move (POUR-127). The last step counts down to `Done`
 - The brew screen opens with focus on Start; keyboard focus stays on the pause control through pause, resume and step changes; starting with Start moves focus to the time during the countdown and then to `Pause timer` (POUR-76); one hidden live region outside the screen announces each status change once (POUR-58), each preview with how many seconds are left, and each step with its total when it starts (POUR-96), and is empty on every other screen
 - A button held down while the countdown or step changes still works when it is released (flow: `brew-press-during-change`, POUR-90)
 - Time spent redrawing the screen still counts as brew time (flow: `brew-slow-screen`)

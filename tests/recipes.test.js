@@ -22,17 +22,27 @@ test('built-in recipes have rising times and water targets ending at the full am
   }
 });
 
-test('POUR-25 POUR-86 every recipe that names a person or roaster links its source, and the generic ones link none', () => {
-  const unsourced = builtInRecipes.filter(recipe => !recipe.source).map(recipe => recipe.id);
-  assert.deepEqual(unsourced, ['clean', 'bright', 'v60-15-250']);
-  const chadWang = builtInRecipes.find(recipe => recipe.id === 'v60-chad-wong');
-  assert.deepEqual(chadWang?.source, { author: '@dailycafeclub', url: 'https://www.instagram.com/p/Dgpa6FTMmjD/' });
-  for (const { id, source } of builtInRecipes) if (source) assert.match(source.url, /^https:\/\//, id);
+test('POUR-25 POUR-86 every recipe links the source its times and weights come from', () => {
+  for (const { id, source } of builtInRecipes) {
+    assert.ok(source?.author, `${id} names no source`);
+    assert.match(source.url, /^https:\/\//, id);
+  }
+});
+
+test('a pour finishes before the next step starts and adds water', () => {
+  for (const recipe of builtInRecipes) {
+    recipe.steps.forEach((step, index) => {
+      if (step.until === undefined) return;
+      const end = recipe.steps[index + 1]?.at ?? parseTime(recipe.time);
+      assert.ok(step.until > step.at && step.until <= end, `${recipe.id} ${step.title}`);
+      assert.ok(step.target > (recipe.steps[index - 1]?.target ?? 0), `${recipe.id} ${step.title} adds no water`);
+    });
+  }
 });
 
 test('coffee filter options are the sorted distinct doses, and a dose shows only its recipes', () => {
-  assert.deepEqual(coffeeDoses(builtInRecipes), [15, 20, 30, 45, 60]);
-  for (const [dose, expected] of [[null, 11], [15, 5], [20, 3], [60, 1], [999, 0]]) {
+  assert.deepEqual(coffeeDoses(builtInRecipes), [15, 16, 20, 30, 45, 50]);
+  for (const [dose, expected] of [[null, 11], [15, 5], [20, 2], [50, 1], [999, 0]]) {
     assert.equal(recipesWithDose(builtInRecipes, dose).length, expected, `dose ${dose}`);
   }
 });
@@ -51,10 +61,8 @@ test('POUR-88 a step note never gives a weight, so it cannot disagree with the t
   }
 });
 
-test('POUR-109 the last step of daily, clean, bright and v60-15-250 starts before the brew ends, so it shows as the current step', () => {
-  for (const id of ['daily', 'clean', 'bright', 'v60-15-250']) {
-    const recipe = builtInRecipes.find(candidate => candidate.id === id);
-    const lastStep = recipe.steps.at(-1);
-    assert.ok(lastStep.at < parseTime(recipe.time), `${id}: last step at ${lastStep.at}s, brew ends at ${recipe.time}`);
+test('POUR-109 the last step of every recipe starts before the brew ends, so it shows as the current step', () => {
+  for (const recipe of builtInRecipes) {
+    assert.ok(recipe.steps.at(-1).at < parseTime(recipe.time), recipe.id);
   }
 });

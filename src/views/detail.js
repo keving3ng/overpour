@@ -1,5 +1,6 @@
+import dripper from '../art/dripper.svg?raw';
 import { appState } from '../app-state.js';
-import { waterToAdd } from '../brew-shape.js';
+import { stepNote, waterToAdd } from '../brew-shape.js';
 import { chooseRecipe } from '../brew-session.js';
 import { isBrewPaused } from '../brew-timer.js';
 import { fmt, ratio } from '../format.js';
@@ -7,7 +8,6 @@ import { preferredRecipeId, savePreferredRecipeId } from '../recipe-store.js';
 import { esc, noticeMarkup, requireElement, showNotice } from './dom.js';
 import { goHome } from './history.js';
 import { iconButton } from './icons.js';
-import { pourBarsMarkup } from './pour-bars.js';
 import { routes } from './routes.js';
 import { shell } from './shell.js';
 import { shareRecipe } from './share.js';
@@ -31,7 +31,7 @@ function prepMarkup(recipe) {
 function stepsMarkup(recipe) {
   const steps = recipe.steps.map((step, index) => [
     `<li><span class="step-at">${fmt(step.at)}</span>`,
-    `<div><strong>${esc(step.title)}</strong>${step.note ? `<p>${esc(step.note)}</p>` : ''}</div>`,
+    `<div><strong>${esc(step.title)}</strong>${stepNote(step) ? `<p>${esc(stepNote(step))}</p>` : ''}</div>`,
     waterToAdd(recipe, index) > 0 ? `<b>${step.target} g</b></li>` : '</li>',
   ].join(''));
   return `<section><h2>Steps</h2><ol class="steps">${steps.join('')}</ol></section>`;
@@ -84,7 +84,7 @@ export function renderDetail() {
     `<section class="recipe-hero"><header class="top-bar">${iconButton({ id: 'back', icon: 'back', label: 'Back' })}<span></span>`,
     favoriteMarkup(recipe),
     `${iconButton({ id: 'share', icon: 'share', label: 'Share recipe' })}</header>`,
-    `<h1>${esc(recipe.name)}</h1><p>${esc(recipe.brewer)}</p>${pourBarsMarkup(recipe)}</section>`,
+    `<h1>${esc(recipe.name)}</h1><p>${esc(recipe.brewer)}</p><figure class="recipe-art" aria-hidden="true">${dripper}</figure></section>`,
     `<div class="recipe-body">${factsMarkup(recipe)}${prepMarkup(recipe)}${stepsMarkup(recipe)}${aboutMarkup(recipe)}</div>`,
     `<div class="recipe-action"><button class="main-button" id="begin" type="button">${beginLabel}</button></div>`,
     noticeMarkup(),
