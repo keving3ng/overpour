@@ -83,19 +83,19 @@ export const builtInRecipes = [
       'James Hoffmann’s HARIO-published V60 recipe uses a bloom swirl, two main pours, then a gentle stir and final swirl to level the bed for an ' +
       'even finish. A clear, balanced baseline for a two-cup brew.',
     prep: [
-      'Water: 97°C (especially useful for light roasts)',
-      'Grind: fine-medium',
+      'Water: just off the boil',
+      'Grind: medium-fine',
       'Rinse the filter; make a small well in the coffee',
     ],
     source: {
-      author: 'Hario UK',
-      url: 'https://www.hario.co.uk/blogs/hario-ambassadors/hario-v60-recipe-interview-with-hario-ambassador-james-hoffmann',
+      author: 'Hario USA',
+      url: 'https://www.hario-usa.com/blogs/recipes-and-more-from-friends/james-hoffmann-uitimate-v60-technique',
     },
     steps: [
       { title: 'Bloom', at: 0, note: 'Swirl the brewer until the coffee is evenly wet.', target: 60 },
       { title: 'Pour 2', at: 45, until: 75, note: '', target: 300 },
-      { title: 'Pour 3', at: 75, until: 105, note: 'Pour more gently and keep the cone topped up.', target: 500 },
-      { title: 'Stir, then swirl', at: 105, note: 'Stir once each way. Let it drain a little, swirl gently, then let it finish.', target: 500 },
+      { title: 'Pour 3', at: 75, until: 105, note: 'Pour a little more gently.', target: 500 },
+      { title: 'Stir, then swirl', at: 105, note: 'Stir once each way. Let it drain a little, swirl gently, then let it finish around 3:30.', target: 500 },
     ],
   },
   {

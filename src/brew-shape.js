@@ -46,9 +46,11 @@ export function stepNote(step) {
 function poursOf(recipe) {
   const wet = recipe.steps.map((step, index) => ({ at: step.at, until: step.until, grams: waterToAdd(recipe, index) })).filter(pour => pour.grams > 0);
   return wet.map((pour, index) => {
-    const drainedBy = wet[index + 1]?.at ?? parseTime(recipe.time);
-    const pourSeconds = Math.min(pour.grams / GRAMS_PER_SECOND, (drainedBy - pour.at) * LONGEST_POUR_SHARE);
-    return { at: pour.at, grams: pour.grams, drainedBy, pouredBy: pour.until ?? pour.at + pourSeconds };
+    const nextPour = wet[index + 1]?.at ?? parseTime(recipe.time);
+    const pourSeconds = Math.min(pour.grams / GRAMS_PER_SECOND, (nextPour - pour.at) * LONGEST_POUR_SHARE);
+    const pouredBy = pour.until ?? pour.at + pourSeconds;
+    const drainedBy = pouredBy < nextPour ? nextPour : pouredBy + pouredBy - pour.at;
+    return { at: pour.at, grams: pour.grams, pouredBy, drainedBy };
   });
 }
 

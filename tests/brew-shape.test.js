@@ -33,10 +33,21 @@ test('POUR-132 the kettle pours as a pour starts, stops before the next one unle
   }
 });
 
+test('the dripper holds water halfway through every pour, also when one pour runs into the next', () => {
+  for (const recipe of builtInRecipes) {
+    recipe.steps.forEach((step, index) => {
+      if (waterToAdd(recipe, index) === 0) return;
+      let end = step.at;
+      while (brewLevels(recipe, end).isPouring && end < (recipe.steps[index + 1]?.at ?? parseTime(recipe.time))) end += SAMPLE_SECONDS;
+      assert.ok(brewLevels(recipe, (step.at + end) / 2).cone > 0.1, `${recipe.id} ${step.title}`);
+    });
+  }
+});
+
 test('a step says when to finish its pour, and the kettle stops then', () => {
   const hoffmann = builtInRecipes.find(recipe => recipe.id === 'v60-30-500');
   const pour = hoffmann.steps[2];
-  assert.equal(stepNote(pour), 'Finish this pour by 1:45. Pour more gently and keep the cone topped up.');
+  assert.equal(stepNote(pour), 'Finish this pour by 1:45. Pour a little more gently.');
   assert.equal(stepNote({ title: '', at: 0, note: 'Swirl.', target: 50 }), 'Swirl.');
   const joe = builtInRecipes.find(recipe => recipe.id === 'chemex-60-1000');
   assert.deepEqual([74, 75].map(elapsed => brewLevels(joe, elapsed).isPouring), [true, false]);
